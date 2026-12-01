@@ -299,7 +299,12 @@ def update_reb(m):
     if not cur['sale'].get('서울'):
         return False
     last = max(cur['sale']['서울'])
-    m['reb'] = {'base': old.get('base', '2026.01=100'), 'last': last, 'sale': cur['sale'], 'jeonse': cur['jeonse']}
+    base = old.get('base', '')
+    for ym in sorted(cur['sale']['서울']):  # 모든 지역이 정확히 100인 달 = 기준시점(부동산원이 기준을 바꾸면 자동 반영)
+        if all(abs(ser.get(ym, 0) - 100) < 1e-9 for ser in cur['sale'].values()):
+            base = f'{ym[:4]}.{ym[4:]}=100'
+    m['reb'] = {'base': base, 'last': last, 'sale': cur['sale'], 'jeonse': cur['jeonse']}
+    changed = changed or base != old.get('base')
     if changed:
         say(f'한국부동산원 구별 지수 갱신: {last[:4]}.{last[4:]}까지')
     return changed
