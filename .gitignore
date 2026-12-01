@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+raw_apt/
+site/apt/data/
+site/lux/data/

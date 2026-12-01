@@ -28,6 +28,7 @@ h2{font-size:24px;line-height:1.2;margin-bottom:6px}
 .top .muted{color:#b9d6cb}
 .bar1{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .brand{font-weight:700;font-size:15px}
+.nav{display:flex;flex-wrap:wrap;gap:4px}.nav a{color:#e6f5c8;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;min-height:36px;display:inline-flex;align-items:center}.nav a:hover{background:rgba(255,255,255,.1)}.nav a[aria-current]{background:#e6f5c8;color:#0c2a23}
 .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;font-size:13px}
 .chip.sample{background:var(--coral);color:#2a0d07;font-weight:700}
 .btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -101,7 +102,7 @@ a{color:inherit}
 <header class="band top" id="top">
 <div class="wrap">
   <div class="bar1">
-    <div class="brand">서울 실거래 동향 · 상담 근거 자료</div>
+    <div class="brand"><nav class="nav"><a href="./" aria-current="page">상업업무용</a><a href="apt/">아파트</a><a href="lux/">고가 아파트</a></nav></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <span class="chip" id="datachip">불러오는 중</span>
       <label class="btn lime" for="file" style="display:inline-flex;align-items:center">실거래 파일 올리기</label>

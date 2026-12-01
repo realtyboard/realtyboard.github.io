@@ -30,18 +30,34 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: 아파트 집계용 도구 설치
+        run: pip install --quiet pandas
+
       - name: 최근 3개월 실거래 다시 받기
         if: github.event_name != 'push'
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python scripts/update.py
 
+      - name: 아파트 원자료 갱신 (매매·전월세 최근 3개월, 금리·KB 지수)
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          RT_NO_FETCH: ${{ github.event_name == 'push' && '1' || '' }}
+        run: python scripts/apt_update.py
+
+      - name: 아파트·고가 아파트 화면 자료 만들기
+        continue-on-error: true
+        run: python scripts/apt_build.py
+
       - name: 바뀐 데이터 저장
         if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data
+          git add site/data data/macro.json
           if git diff --cached --quiet; then
             echo "바뀐 데이터 없음"
           else
