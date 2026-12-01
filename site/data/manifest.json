@@ -1,0 +1,33 @@
+{
+ "kind": "상업업무용",
+ "source": "공공데이터포털 국토교통부 상업업무용 부동산 매매 실거래가 자료(API)",
+ "collected": "2026-12-01",
+ "updated_at": "2026-12-01 10:23",
+ "auto": true,
+ "from": 20060102,
+ "to": 20261130,
+ "n": 304055,
+ "parts": [
+  "part_2026.json",
+  "part_2025.json",
+  "part_2024.json",
+  "part_2023.json",
+  "part_2022.json",
+  "part_2021.json",
+  "part_2020.json",
+  "part_2019.json",
+  "part_2018.json",
+  "part_2017.json",
+  "part_2016.json",
+  "part_2015.json",
+  "part_2014.json",
+  "part_2013.json",
+  "part_2012.json",
+  "part_2011.json",
+  "part_2010.json",
+  "part_2009.json",
+  "part_2008.json",
+  "part_2007.json",
+  "part_2006.json"
+ ]
+}
