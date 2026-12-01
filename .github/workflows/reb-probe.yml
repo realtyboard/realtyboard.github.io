@@ -23,10 +23,10 @@ jobs:
           def wrap(req, timeout=30):
               n[0] += 1; t = time.time()
               try:
-                  r = orig(req, timeout=timeout); print(f'#{n[0]} ok {time.time()-t:.2f}s', req.full_url.split('CLS_ID=')[1][:6], flush=True); return r
+                  r = orig(req, timeout=timeout); print(f'#{n[0]} ok {time.time()-t:.2f}s', flush=True); return r
               except Exception as e:
                   print(f'#{n[0]} FAIL {time.time()-t:.2f}s {type(e).__name__} {e}', req.full_url.split('STATBL_ID=')[1][:30], flush=True); raise
           U.urllib.request.urlopen = wrap
           m = {}
-          print('result', U.update_reb(m), m.get('reb', {}).get('last'))
+          print('result', U.update_reb(m), m.get('reb', {}).get('last'), {k: len(m.get('reb', {}).get(k, {})) for k in ('sale','jeonse')}, m.get('reb',{}).get('sale',{}).get('강남구',{}).get('202610'))
           PY

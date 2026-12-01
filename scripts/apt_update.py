@@ -225,53 +225,84 @@ REB_CLS = {'서울': '500008', '종로구': '530011', '중구': '530012', '용�
            '송파구': '530039', '강동구': '530040'}
 
 
-def reb_series(table, cls, start, end):
-    q = urllib.parse.urlencode({'KEY': REB_KEY, 'Type': 'json', 'STATBL_ID': table, 'DTACYCLE_CD': 'MM', 'CLS_ID': cls,
-                                'ITM_ID': '100001', 'START_WRTTIME': start, 'END_WRTTIME': end, 'pIndex': 1, 'pSize': 1000})
+def reb_call(params, tries=10):
+    """R-ONE 서버가 요청 일부를 응답 없이 끊는 경우가 잦아(약 절반) 짧은 간격으로 여러 번 다시 시도"""
+    q = urllib.parse.urlencode({'KEY': REB_KEY, 'Type': 'json', **params})
     req = urllib.request.Request(REB_URL + '?' + q, headers={'User-Agent': 'Mozilla/5.0 (realtyboard dashboard)', 'Accept': 'application/json'})
-    for i in range(4):  # 연속 호출 시 서버가 연결을 끊는 경우가 있어 간격을 두고 다시 시도
+    for i in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 j = json.loads(r.read().decode('utf-8'))
             break
         except Exception:
-            if i == 3:
+            if i == tries - 1:
                 raise
-            time.sleep(3 * (i + 1))
+            time.sleep(1 + i)
     blk = j.get('SttsApiTblData')
     if not blk:
         raise RuntimeError(json.dumps(j.get('RESULT', j), ensure_ascii=False)[:200])
-    rows = [x for b in blk for x in b.get('row', [])]
-    return rows
+    head = [h for b in blk for h in b.get('head', [])]
+    total = next((h['list_total_count'] for h in head if 'list_total_count' in h), 0)
+    return [x for b in blk for x in b.get('row', [])], total
+
+
+def reb_table(table, start, end):
+    """한 통계표의 전 지역 지수를 기간으로 받아 서울·25개 구만 추림 (페이지 단위 1,000행)"""
+    names = {v: k for k, v in REB_CLS.items()}
+    out, page, got = {}, 1, 0
+    while True:
+        rows, total = reb_call({'STATBL_ID': table, 'DTACYCLE_CD': 'MM', 'ITM_ID': '100001',
+                                'START_WRTTIME': start, 'END_WRTTIME': end, 'pIndex': page, 'pSize': 1000})
+        got += len(rows)
+        for r in rows:
+            name = names.get(str(r.get('CLS_ID')))
+            if not name or r.get('DTA_VAL') in (None, ''):
+                continue
+            full = r.get('CLS_FULLNM', '')
+            if not full.startswith('서울') or not (full == name or full.endswith('>' + name)):
+                raise RuntimeError(f'{table} 지역 코드 불일치: {r.get("CLS_ID")} {full}')
+            out.setdefault(name, {})[str(r['WRTTIME_IDTFR_ID'])] = round(float(r['DTA_VAL']), 3)
+        if not rows or got >= total:
+            break
+        page += 1
+        time.sleep(0.3)
+    return out, page
 
 
 def update_reb(m):
-    """서울·25개 구 아파트 매매·전세가격지수 전체 기간을 다시 받아 교체(수정 공표 반영). 실패 시 기존 값 유지."""
+    """서울·25개 구 아파트 매매·전세가격지수. 처음엔 2019.01부터, 이후엔 최근 6개월만 다시 받아 덮어씀(수정 공표 반영).
+    표 단위로 실패하면 그 표는 기존 값 유지."""
     if not REB_KEY:
         say('REB_KEY가 없어 한국부동산원 구별 지수는 건너뜁니다.')
         return False
+    old = m.get('reb') or {}
     end = f'{now_kst():%Y%m}'
-    new = {k: {} for k in REB_TABLES}
-    try:
-        for kind, table in REB_TABLES.items():
-            for name, cls in REB_CLS.items():
-                rows = reb_series(table, cls, '201901', end)
-                full = rows[0].get('CLS_FULLNM', '') if rows else ''
-                if not rows or not (full == name or full.endswith('>' + name)) or not full.startswith('서울'):
-                    raise RuntimeError(f'{kind} {name}: 지역 확인 실패({full or "자료 없음"})')
-                new[kind][name] = {str(r['WRTTIME_IDTFR_ID']): round(float(r['DTA_VAL']), 3)
-                                   for r in rows if r.get('DTA_VAL') not in (None, '')}
-                time.sleep(0.5)
-    except Exception as e:
-        warn(f'한국부동산원 지수 갱신 실패(기존 값 유지): {e}')
+    cur = {k: {g: dict(v) for g, v in (old.get(k) or {}).items()} for k in REB_TABLES}
+    changed = False
+    for kind, table in REB_TABLES.items():
+        have = cur[kind]
+        full = len(have) < len(REB_CLS) or not have.get('서울')
+        start = '201901' if full else str(add_month(int(max(have['서울'])), -6))
+        try:
+            got, pages = reb_table(table, start, end)
+            if set(got) != set(REB_CLS):
+                raise RuntimeError(f'{kind}: 지역 {len(got)}/{len(REB_CLS)}개만 받음')
+        except Exception as e:
+            warn(f'한국부동산원 {kind} 지수 갱신 실패(기존 값 유지): {e}')
+            continue
+        for g, ser in got.items():
+            for ym, v in ser.items():
+                if have.setdefault(g, {}).get(ym) != v:
+                    have[g][ym] = v
+                    changed = True
+        say(f'한국부동산원 {kind} 지수: {start}~ {pages}쪽 받음')
+    if not cur['sale'].get('서울'):
         return False
-    old = m.get('reb', {})
-    last = max(max(v) for v in new['sale'].values())
-    m['reb'] = {'base': old.get('base', '2026.01=100'), 'last': last, 'sale': new['sale'], 'jeonse': new['jeonse']}
-    if old.get('sale') != new['sale'] or old.get('jeonse') != new['jeonse']:
+    last = max(cur['sale']['서울'])
+    m['reb'] = {'base': old.get('base', '2026.01=100'), 'last': last, 'sale': cur['sale'], 'jeonse': cur['jeonse']}
+    if changed:
         say(f'한국부동산원 구별 지수 갱신: {last[:4]}.{last[4:]}까지')
-        return True
-    return False
+    return changed
 
 
 def update_macro():
