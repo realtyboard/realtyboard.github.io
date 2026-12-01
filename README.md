@@ -5,7 +5,7 @@
 | 페이지 | 주소 | 내용 |
 |---|---|---|
 | 상업업무용 | https://realtyboard.github.io/ | 상업업무용 부동산 매매 (2006년~) |
-| 아파트 | https://realtyboard.github.io/apt/ | 서울 아파트 매매·전월세, 구·동·단지·평형, 금리·KB 지수 (2019년~) |
+| 아파트 | https://realtyboard.github.io/apt/ | 서울 아파트 매매·전월세, 구·동·단지·평형, 금리·한국부동산원 구별 지수 (2019년~) |
 | 고가 아파트 | https://realtyboard.github.io/lux/ | 20억 이상 거래 이력 단지·타입별 실거래, 직전 최고가 대비 |
 
 - 사이트 주소: https://realtyboard.github.io/
@@ -22,9 +22,9 @@
 | `scripts/rtdata.py` | 데이터 파일 읽기/쓰기 |
 | `.github/workflows/update.yml` | 매일 자동 실행 + 사이트 배포 설정 |
 | `site/apt/`, `site/lux/` | 아파트·고가 아파트 화면 (화면용 집계 파일은 매 실행 때 새로 만들어 배포, 저장소에는 없음) |
-| `scripts/apt_update.py` | 아파트 원자료 최근 3개월 교체 + 금리·KB 지수 갱신 |
+| `scripts/apt_update.py` | 아파트 원자료 최근 3개월 교체 + 금리·한국부동산원 지수 갱신 |
 | `scripts/apt_build.py` | 아파트 원자료 → 화면용 집계 (조회·비교 기간은 실행일 기준 자동 계산) |
-| `data/macro.json` | 기준금리 결정 이력, 주담대 금리, KB 아파트 매매가격지수(서울) |
+| `data/macro.json` | 기준금리 결정 이력, 주담대 금리, 한국부동산원 아파트 매매·전세가격지수(서울·25개 구) |
 | Releases → `apt-data` | 아파트 원자료 보관함(연도별 압축 CSV). 매일 최근 3개월 파일만 교체. 직접 수정하지 마세요 |
 
 ## 관리
@@ -33,7 +33,7 @@
 - 실행 결과: Actions 탭에서 각 실행을 누르면 갱신 건수 요약이 보입니다. 실패하면 GitHub이 가입 이메일로 알려줍니다.
 - 인증키: Settings → Secrets and variables → Actions → `DATA_GO_KR_KEY` (사이트·코드에는 들어 있지 않음)
 - 아파트용 API: 같은 인증키로 공공데이터포털에서 「국토교통부_아파트 매매 실거래가 상세 자료」, 「국토교통부_아파트 전월세 실거래가 자료」 활용신청(자동승인)이 되어 있어야 합니다. 안 되어 있으면 아파트는 기존 자료로 화면만 다시 만들고 Actions 요약에 경고가 남습니다(상업용 갱신은 계속 진행).
-- 한국은행 ECOS 인증키(선택): `ECOS_KEY` 비밀값을 등록하면 금리·KB 지수를 안정적으로 받습니다. 없으면 샘플키로 시도합니다.
+- 한국은행 ECOS 인증키(선택): `ECOS_KEY` 비밀값을 등록하면 금리를 안정적으로 받습니다. 없으면 샘플키로 시도합니다.
 - 갱신 기간 바꾸기: `update.yml`의 `python scripts/update.py` 앞에 `RT_MONTHS: '6'` 같은 환경변수를 추가
 
 ## 유의사항

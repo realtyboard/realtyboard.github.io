@@ -1,7 +1,7 @@
-"""아파트 원자료 갱신: 보관함(Release)에서 내려받고, API로 최근 N개월을 다시 받아 교체한 뒤 다시 올림. 금리·KB 지수도 갱신.
+"""아파트 원자료 갱신: 보관함(Release)에서 내려받고, API로 최근 N개월을 다시 받아 교체한 뒤 다시 올림. 금리·한국부동산원 지수도 갱신.
 
 - 아파트 API가 아직 승인 전이거나 오류가 나면 경고만 남기고 기존 원자료를 그대로 씁니다(상업용 갱신·배포는 계속 진행).
-- 환경변수: DATA_GO_KR_KEY(공공데이터포털), ECOS_KEY(한국은행, 없으면 샘플키로 시도), REB_KEY(한국부동산원 R-ONE, 없으면 구별 지수 건너뜀),
+- 환경변수: DATA_GO_KR_KEY(공공데이터포털), ECOS_KEY(한국은행 금리, 없으면 샘플키로 시도), REB_KEY(한국부동산원 R-ONE, 없으면 구별 지수 건너뜀),
   GH_TOKEN(Actions가 자동 제공),
   RT_NO_FETCH=1(API 호출 없이 내려받기만), RT_MONTHS(기본 3)
 """
@@ -313,7 +313,7 @@ def update_reb(m):
 def update_macro():
     m = load_macro()
     changed = False
-    for key, stat, item in [('mort', '121Y006', 'BECBLA0302'), ('kb', '901Y062', 'P63ACA')]:
+    for key, stat, item in [('mort', '121Y006', 'BECBLA0302')]:
         try:
             last = max(int(k) for k in m[key])
             got = ecos_monthly(stat, item, add_month(last, -3))

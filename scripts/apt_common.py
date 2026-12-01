@@ -4,7 +4,7 @@ import pandas as pd
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
 RAW = os.path.join(ROOT, 'raw_apt')            # 작업용 원자료 폴더 (저장소에 올리지 않음)
-MACRO = os.path.join(ROOT, 'data', 'macro.json')  # 금리·KB 지수 (저장소에 보관)
+MACRO = os.path.join(ROOT, 'data', 'macro.json')  # 금리·한국부동산원 지수 (저장소에 보관)
 RELEASE = 'apt-data'                           # 원자료 보관함 이름
 SEED_BRANCH = 'apt-seed'                       # 최초 1회 원자료 전달용 브랜치
 KST = datetime.timezone(datetime.timedelta(hours=9))
