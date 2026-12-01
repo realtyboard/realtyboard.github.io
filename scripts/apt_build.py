@@ -144,7 +144,7 @@ def period_stats(S, s, r, P, level_col, regions, bands):
                 agc = Sb.groupby([level_col, '면적대'], observed=True).size().unstack(fill_value=0).reindex(columns=AREA_LB, fill_value=0)
                 ac = Sb.groupby([level_col, '연식대'], observed=True).size().unstack(fill_value=0).reindex(columns=AGE_LB, fill_value=0)
                 a1 = Sb.groupby([level_col, 'lot'])['평당가'].agg(['median', 'size']); c1 = jb.groupby([level_col, 'lot'])['평당보증금'].agg(['median', 'size'])
-                m_ = a1.join(c1, lsuffix='_s', rsuffix='_j', how='inner'); m_ = m_[(m_['size_s'] >= 3) & (m_['size_j'] >= 3)]
+                m_ = a1.add_suffix('_s').join(c1.add_suffix('_j'), how='inner'); m_ = m_[(m_['size_s'] >= 3) & (m_['size_j'] >= 3)]
                 jr = (m_['median_j'] / m_['median_s']).groupby(level=0).median(); jrn = m_.groupby(level=0).size()
                 R = rb[rb['계약구분'].isin(['신규', '갱신'])]
                 rg = R.groupby(level_col)['계약구분'].apply(lambda v: (v == '갱신').mean())
