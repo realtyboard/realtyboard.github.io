@@ -13,7 +13,7 @@ from apt_common import *
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ECOS_KEY = os.environ.get('ECOS_KEY', '').strip() or 'sample'
-REB_KEY = os.environ.get('REB_KEY', '').strip()
+REB_KEY = ''.join(ch for ch in os.environ.get('REB_KEY', '') if ch.isascii() and ch.isalnum())  # 붙여넣기 중 섞인 공백·줄바꿈 제거
 MONTHS = int(os.environ.get('RT_MONTHS', '3'))
 NO_FETCH = os.environ.get('RT_NO_FETCH') == '1'
 URLS = {'trade': os.environ.get('RT_APT_TRADE_URL', 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev'),
