@@ -1,7 +1,8 @@
 """아파트 원자료 갱신: 보관함(Release)에서 내려받고, API로 최근 N개월을 다시 받아 교체한 뒤 다시 올림. 금리·KB 지수도 갱신.
 
 - 아파트 API가 아직 승인 전이거나 오류가 나면 경고만 남기고 기존 원자료를 그대로 씁니다(상업용 갱신·배포는 계속 진행).
-- 환경변수: DATA_GO_KR_KEY(공공데이터포털), ECOS_KEY(한국은행, 없으면 샘플키로 시도), GH_TOKEN(Actions가 자동 제공),
+- 환경변수: DATA_GO_KR_KEY(공공데이터포털), ECOS_KEY(한국은행, 없으면 샘플키로 시도), REB_KEY(한국부동산원 R-ONE, 없으면 구별 지수 건너뜀),
+  GH_TOKEN(Actions가 자동 제공),
   RT_NO_FETCH=1(API 호출 없이 내려받기만), RT_MONTHS(기본 3)
 """
 import os, sys, glob, json, time, datetime, urllib.parse, urllib.request, tempfile, shutil, subprocess
@@ -12,6 +13,7 @@ from apt_common import *
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ECOS_KEY = os.environ.get('ECOS_KEY', '').strip() or 'sample'
+REB_KEY = os.environ.get('REB_KEY', '').strip()
 MONTHS = int(os.environ.get('RT_MONTHS', '3'))
 NO_FETCH = os.environ.get('RT_NO_FETCH') == '1'
 URLS = {'trade': os.environ.get('RT_APT_TRADE_URL', 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev'),
@@ -20,7 +22,9 @@ SUMMARY = []
 
 
 def warn(msg):
-    msg = msg.replace(KEY, '***') if KEY else msg
+    for k in (KEY, REB_KEY):
+        if k:
+            msg = msg.replace(k, '***')
     print('::warning::' + msg)
     SUMMARY.append('- ⚠️ ' + msg)
 
@@ -211,6 +215,57 @@ def ecos_monthly(stat, item, start):
     return out
 
 
+# ---------- 한국부동산원 R-ONE (전국주택가격동향조사 월간 아파트 지수) ----------
+REB_URL = 'https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do'
+REB_TABLES = {'sale': 'A_2024_00045', 'jeonse': 'A_2024_00050'}  # (월) 매매가격지수_아파트, (월) 전세가격지수_아파트
+REB_CLS = {'서울': '500008', '종로구': '530011', '중구': '530012', '용산구': '530013', '성동구': '530015', '광진구': '530016',
+           '동대문구': '530017', '중랑구': '530018', '성북구': '530019', '강북구': '530020', '도봉구': '530021', '노원구': '530022',
+           '은평구': '530024', '서대문구': '530025', '마포구': '530026', '양천구': '530029', '강서구': '530030', '구로구': '530031',
+           '금천구': '530032', '영등포구': '530033', '동작구': '530034', '관악구': '530035', '서초구': '530037', '강남구': '530038',
+           '송파구': '530039', '강동구': '530040'}
+
+
+def reb_series(table, cls, start, end):
+    q = urllib.parse.urlencode({'KEY': REB_KEY, 'Type': 'json', 'STATBL_ID': table, 'DTACYCLE_CD': 'MM', 'CLS_ID': cls,
+                                'ITM_ID': '100001', 'START_WRTTIME': start, 'END_WRTTIME': end, 'pIndex': 1, 'pSize': 1000})
+    with urllib.request.urlopen(REB_URL + '?' + q, timeout=30) as r:
+        j = json.loads(r.read().decode('utf-8'))
+    blk = j.get('SttsApiTblData')
+    if not blk:
+        raise RuntimeError(json.dumps(j.get('RESULT', j), ensure_ascii=False)[:200])
+    rows = [x for b in blk for x in b.get('row', [])]
+    return rows
+
+
+def update_reb(m):
+    """서울·25개 구 아파트 매매·전세가격지수 전체 기간을 다시 받아 교체(수정 공표 반영). 실패 시 기존 값 유지."""
+    if not REB_KEY:
+        say('REB_KEY가 없어 한국부동산원 구별 지수는 건너뜁니다.')
+        return False
+    end = f'{now_kst():%Y%m}'
+    new = {k: {} for k in REB_TABLES}
+    try:
+        for kind, table in REB_TABLES.items():
+            for name, cls in REB_CLS.items():
+                rows = reb_series(table, cls, '201901', end)
+                full = rows[0].get('CLS_FULLNM', '') if rows else ''
+                if not rows or not (full == name or full.endswith('>' + name)) or not full.startswith('서울'):
+                    raise RuntimeError(f'{kind} {name}: 지역 확인 실패({full or "자료 없음"})')
+                new[kind][name] = {str(r['WRTTIME_IDTFR_ID']): round(float(r['DTA_VAL']), 3)
+                                   for r in rows if r.get('DTA_VAL') not in (None, '')}
+            time.sleep(0.2)
+    except Exception as e:
+        warn(f'한국부동산원 지수 갱신 실패(기존 값 유지): {e}')
+        return False
+    old = m.get('reb', {})
+    last = max(max(v) for v in new['sale'].values())
+    m['reb'] = {'base': old.get('base', '2026.01=100'), 'last': last, 'sale': new['sale'], 'jeonse': new['jeonse']}
+    if old.get('sale') != new['sale'] or old.get('jeonse') != new['jeonse']:
+        say(f'한국부동산원 구별 지수 갱신: {last[:4]}.{last[4:]}까지')
+        return True
+    return False
+
+
 def update_macro():
     m = load_macro()
     changed = False
@@ -237,10 +292,11 @@ def update_macro():
                 say(f'기준금리 변경 반영: {v:.2f}%')
     except Exception as e:
         warn(f'ECOS 기준금리 확인 실패(기존 값 유지): {e}')
+    changed = update_reb(m) or changed
     if changed:
         m['updated'] = now_kst().strftime('%Y-%m-%d')
         save_macro(m)
-        say('금리·KB 지수 갱신됨')
+        say('금리·지수 자료 갱신됨')
 
 
 def main():

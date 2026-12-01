@@ -39,11 +39,12 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python scripts/update.py
 
-      - name: 아파트 원자료 갱신 (매매·전월세 최근 3개월, 금리·KB 지수)
+      - name: 아파트 원자료 갱신 (매매·전월세 최근 3개월, 금리·KB·부동산원 지수)
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
           GH_TOKEN: ${{ github.token }}
           RT_NO_FETCH: ${{ github.event_name == 'push' && '1' || '' }}
         run: python scripts/apt_update.py
