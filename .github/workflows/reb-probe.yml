@@ -15,26 +15,18 @@ jobs:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: |
           python3 - <<'PY'
-          import os, sys, json, urllib.request, urllib.parse
+          import sys, time, json
           sys.path.insert(0, 'scripts')
           import apt_update as U
-          K = U.REB_KEY; print('len', len(K))
-          base = U.REB_URL
-          def go(label, q, headers):
+          orig = U.urllib.request.urlopen
+          n = [0]
+          def wrap(req, timeout=30):
+              n[0] += 1; t = time.time()
               try:
-                  req = urllib.request.Request(base + '?' + q, headers=headers)
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      b = r.read(); print(label, 'OK', len(b), b[:60])
+                  r = orig(req, timeout=timeout); print(f'#{n[0]} ok {time.time()-t:.2f}s', req.full_url.split('CLS_ID=')[1][:6], flush=True); return r
               except Exception as e:
-                  print(label, 'FAIL', type(e).__name__, str(e)[:120].replace(K, 'KEY'))
-          p = dict(KEY=K, Type='json', STATBL_ID='A_2024_00045', DTACYCLE_CD='MM', CLS_ID='500008', ITM_ID='100001', START_WRTTIME='201901', END_WRTTIME='202612', pIndex=1, pSize=1000)
-          q = urllib.parse.urlencode(p)
-          go('기본 UA', q, {})
-          go('custom UA', q, {'User-Agent': 'Mozilla/5.0 (realtyboard dashboard)', 'Accept': 'application/json'})
-          go('브라우저 UA', q, {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'})
-          go('Accept만', q, {'Accept': 'application/json'})
-          try:
-              rows = U.reb_series('A_2024_00045', '500008', '201901', '202612'); print('reb_series OK', len(rows))
-          except Exception as e:
-              print('reb_series FAIL', e)
+                  print(f'#{n[0]} FAIL {time.time()-t:.2f}s {type(e).__name__} {e}', req.full_url.split('STATBL_ID=')[1][:30], flush=True); raise
+          U.urllib.request.urlopen = wrap
+          m = {}
+          print('result', U.update_reb(m), m.get('reb', {}).get('last'))
           PY
