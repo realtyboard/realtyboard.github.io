@@ -228,8 +228,16 @@ REB_CLS = {'서울': '500008', '종로구': '530011', '중구': '530012', '용�
 def reb_series(table, cls, start, end):
     q = urllib.parse.urlencode({'KEY': REB_KEY, 'Type': 'json', 'STATBL_ID': table, 'DTACYCLE_CD': 'MM', 'CLS_ID': cls,
                                 'ITM_ID': '100001', 'START_WRTTIME': start, 'END_WRTTIME': end, 'pIndex': 1, 'pSize': 1000})
-    with urllib.request.urlopen(REB_URL + '?' + q, timeout=30) as r:
-        j = json.loads(r.read().decode('utf-8'))
+    req = urllib.request.Request(REB_URL + '?' + q, headers={'User-Agent': 'Mozilla/5.0 (realtyboard dashboard)', 'Accept': 'application/json'})
+    for i in range(4):  # 연속 호출 시 서버가 연결을 끊는 경우가 있어 간격을 두고 다시 시도
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                j = json.loads(r.read().decode('utf-8'))
+            break
+        except Exception:
+            if i == 3:
+                raise
+            time.sleep(3 * (i + 1))
     blk = j.get('SttsApiTblData')
     if not blk:
         raise RuntimeError(json.dumps(j.get('RESULT', j), ensure_ascii=False)[:200])
@@ -253,7 +261,7 @@ def update_reb(m):
                     raise RuntimeError(f'{kind} {name}: 지역 확인 실패({full or "자료 없음"})')
                 new[kind][name] = {str(r['WRTTIME_IDTFR_ID']): round(float(r['DTA_VAL']), 3)
                                    for r in rows if r.get('DTA_VAL') not in (None, '')}
-            time.sleep(0.2)
+                time.sleep(0.5)
     except Exception as e:
         warn(f'한국부동산원 지수 갱신 실패(기존 값 유지): {e}')
         return False
