@@ -1,0 +1,16 @@
+name: R-ONE 접속 시험 (임시)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 접속 시험
+        run: |
+          U='https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do?Type=json&STATBL_ID=A_2024_00045&DTACYCLE_CD=MM&CLS_ID=500008&ITM_ID=100001&START_WRTTIME=202601&END_WRTTIME=202612'
+          echo "== curl 기본"; curl -s -m 30 -o /tmp/a -w "%{http_code} %{size_download} %{time_total}\n" "$U" || echo "curl 실패 $?"; head -c 200 /tmp/a; echo
+          echo "== curl 브라우저 UA"; curl -s -m 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" -o /tmp/b -w "%{http_code} %{size_download} %{time_total}\n" "$U" || echo "curl 실패 $?"; head -c 200 /tmp/b; echo
+          echo "== python 기본"; python3 -c "import urllib.request as u;print(u.urlopen('$U',timeout=30).read()[:200])" 2>&1 | tail -1
+          echo "== python 브라우저 UA"; python3 -c "import urllib.request as u;r=u.Request('$U',headers={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36','Accept':'application/json,*/*'});print(u.urlopen(r,timeout=30).read()[:200])" 2>&1 | tail -1
+          echo "== 러너 위치"; curl -s -m 10 https://ipinfo.io/country || true
