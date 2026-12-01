@@ -1,0 +1,22 @@
+name: R-ONE 접속 시험 (임시)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 키 넣은 호출 시험
+        env:
+          K: ${{ secrets.REB_KEY }}
+        run: |
+          B='https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do'
+          P='Type=json&STATBL_ID=A_2024_00045&DTACYCLE_CD=MM&CLS_ID=500008&ITM_ID=100001'
+          echo "key length: ${#K}"
+          t(){ echo "== $1"; curl -s -m 40 -o /tmp/o -w "http %{http_code} bytes %{size_download} t %{time_total}\n" "$2" || echo "curl exit $?"; head -c 160 /tmp/o | sed "s/$K/KEY/g"; echo; }
+          t "키 없음" "$B?$P&START_WRTTIME=202601&END_WRTTIME=202612"
+          t "키, 짧은 기간" "$B?KEY=$K&$P&START_WRTTIME=202601&END_WRTTIME=202612"
+          t "키, pSize=1000" "$B?KEY=$K&$P&START_WRTTIME=202601&END_WRTTIME=202612&pIndex=1&pSize=1000"
+          t "키, 2019~ pSize=1000" "$B?KEY=$K&$P&START_WRTTIME=201901&END_WRTTIME=202612&pIndex=1&pSize=1000"
+          t "키, 2019~ pSize=100" "$B?KEY=$K&$P&START_WRTTIME=201901&END_WRTTIME=202612&pIndex=1&pSize=100"
+          t "키 뒤에 붙임" "$B?$P&START_WRTTIME=201901&END_WRTTIME=202612&pIndex=1&pSize=1000&KEY=$K"
