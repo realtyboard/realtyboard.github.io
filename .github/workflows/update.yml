@@ -70,7 +70,7 @@ jobs:
             echo "바뀐 데이터 없음"
           else
             git commit -m "실거래 데이터 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
-            git push
+            git pull --rebase origin main && git push
           fi
 
       - uses: actions/configure-pages@v5
