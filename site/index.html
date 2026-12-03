@@ -50,6 +50,7 @@ h2{font-size:24px;line-height:1.2;margin-bottom:6px}
 .kpi i{font-style:normal;font-size:13px;color:var(--lime);white-space:nowrap}
 .kpi i.dn{color:#ffb4a6}
 .chartbox{background:rgba(0,0,0,.16);border-radius:14px;padding:14px 14px 6px}
+.fig2{position:relative;height:130px}.fig2>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#cfe5dc;margin-bottom:6px}
 .legend em{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#10201c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;display:none;z-index:2}
@@ -134,8 +135,12 @@ a{color:inherit}
   <div class="chartbox" id="trend">
     <div class="legend"><span><em style="background:#e6f5c8"></em>월별 거래건수</span><span><em style="background:#ff9f8f;height:3px;width:16px;vertical-align:3px"></em><span id="lg-line">중위 평당가</span></span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="월별 거래건수와 중위 평당가"></svg><div class="tip" id="tip"></div></div>
+    <div id="land-box" class="hide">
+      <div class="legend" style="margin-top:10px"><span><em style="background:#9dc8f7;height:3px;width:16px;vertical-align:3px"></em><span id="lg-land">지가 누적 변동률</span></span></div>
+      <div class="fig2"><svg id="svg2" role="img" aria-label="한국부동산원 지가 누적 변동률"></svg></div>
+    </div>
   </div>
-  <p class="note">계약일 기준. 신고기한(계약 후 30일) 때문에 흐리게 표시한 최근 2개월은 건수가 적게 잡히며, 제목의 증감 비교에서는 빼고 계산합니다.</p>
+  <p class="note">계약일 기준. 신고기한(계약 후 30일) 때문에 흐리게 표시한 최근 2개월은 건수가 적게 잡히며, 제목의 증감 비교에서는 빼고 계산합니다.<span id="land-note"></span></p>
   <div class="files" id="files"></div>
 </div>
 </header>
@@ -333,6 +338,21 @@ async function loadBase(){
   catch(e){BASE=null;return false}}
 const fmtD=n=>{const d=String(n);return d.slice(0,4)+'.'+d.slice(4,6)};
 
+/* ---------- 한국부동산원 지가변동률 (월, %) ---------- */
+let LAND=null;
+async function loadLand(){try{const r=await fetch('data/land.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();
+  if(d&&d.rates&&d.rates['서울'])LAND={...d,st:d.start.slice(0,4)+'-'+d.start.slice(4,6),lastM:d.last.slice(0,4)+'-'+d.last.slice(4,6)}}catch(e){}}
+const mIdx=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5));
+function landArea(){if(!LAND)return null;const R=LAND.rates;
+  if(S.dong&&R[`${S.gu} ${S.dong}`])return{key:`${S.gu} ${S.dong}`,label:`${S.gu} ${S.dong}`,fb:''};
+  if(S.gu&&R[S.gu])return{key:S.gu,label:S.gu,fb:S.dong?`${S.dong}: 부동산원 동 단위 자료 없음 → ${S.gu} 기준`:''};
+  return{key:'서울',label:'서울',fb:S.gu?`${S.gu}: 부동산원 자료 없음 → 서울 기준`:''}}
+const landRate=(key,ym)=>{if(!LAND||!ym)return null;const i=mIdx(LAND.st,ym),a=LAND.rates[key];return a&&i>=0&&i<a.length&&a[i]!=null?a[i]:null};
+function landCum(key,a,b){if(!LAND||!a||!b)return null;if(b>LAND.lastM)b=LAND.lastM;if(a<LAND.st)a=LAND.st;if(a>b)return null;
+  let f=1,n=0,from='',to='';for(let m=a;m<=b;m=addM(m,1)){const r=landRate(key,m);if(r==null)continue;f*=1+r/100;n++;if(!from)from=m;to=m}
+  return n?{v:(f-1)*100,from,to,n}:null}
+const pp=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+nf(v,2)+'%';
+
 /* ---------- 가상 예시 데이터 ---------- */
 function loadSample(){
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -410,6 +430,12 @@ function render(){
   const pyChg=pyL&&pyP&&sumN(L3)>=5&&sumN(P3)>=5?pyL/pyP-1:null;
   const bl=b==='land'?'대지':'건물';
   $('#lg-line').textContent=`중위 평당가(${bl} 기준)`;
+  const LA=landArea();let LC=null,L12=null;
+  if(LA){MONTHLY.forEach(d=>d.lr=landRate(LA.key,d.m));LC=landCum(LA.key,first,lastM);L12=landCum(LA.key,addM(LAND.lastM,-11),LAND.lastM);
+    $('#lg-land').textContent=`지가 누적 변동률 · 한국부동산원 ${LA.label} (기간 시작=0%)`;
+    $('#land-note').textContent=` 아래 파란 선은 한국부동산원 지가변동률(${LA.label})을 기간 시작부터 누적한 값으로, 거래된 건물 구성과 무관한 땅값 변화입니다.${LA.fb?' '+LA.fb+'.':''} ${ymLabel(LAND.lastM)}까지 공표.`}
+  else $('#land-note').textContent='';
+  $('#land-box').classList.toggle('hide',!LA);
 
   $('#headline').textContent=!rows.length?`${place} ${kindL}: 조건에 맞는 거래가 없습니다`:
     chg!=null?`${place} ${kindL} ${ymLabel(L3[0].m)}~${ymLabel(L3[2].m)} 월평균 ${nf(r3,1)}건, 직전 3개월 대비 ${pct(chg)}`:`${place} ${kindL} 거래 ${nf(A.n)}건`;
@@ -417,12 +443,13 @@ function render(){
   const k=[['거래 건수',nf(A.n)+'건',''],['거래 총액',eok(A.sum),''],['중위 거래금액',eok(A.medAmt),''],
     [`중위 평당가 (${bl})`,pyf(A.medPy),pyChg==null?'':`<i class="${pyChg<0?'dn':''}">${ymLabel(L3[0].m).slice(2)}~${ymLabel(L3[2].m).slice(2)} 직전 대비 ${pct(pyChg)}</i>`],
     ['법인 매수 비중',A.corp==null?'—':nf(A.corp*100,0)+'%','']];
+  if(LA)k.push([`지가 변동률 (${esc(LA.label)})`,pp(LC&&LC.v),LC?`<i class="${LC.v<0?'dn':''}">${ymLabel(LC.from).slice(2)}~${ymLabel(LC.to).slice(2)} 누적</i>${L12?`<br><i class="${L12.v<0?'dn':''}">최근 1년 ${pp(L12.v)}</i>`:''}`:'']);
   $('#kpis').innerHTML=k.map(([l,v,x])=>`<div class="kpi"><span>${l}</span><b>${v}</b>${x}</div>`).join('');
 
   $('#datachip').className='chip'+(SAMPLE?' sample':'');
   $('#datachip').textContent=SAMPLE?'가상 예시 데이터 — 실제 거래 아님':BASE?`${BASE.meta.kind} ${nf(BASE.meta.n)}건 · ${fmtD(BASE.meta.from)}~${fmtD(BASE.meta.to)} 계약 · ${BASE.meta.auto?(BASE.meta.updated_at||BASE.meta.collected)+' 자동 갱신':BASE.meta.collected+' 수집'}${EXTRA.length?` + 올린 자료 ${nf(EXTRA.length)}건`:''}`:`올린 자료 ${nf(ALL.length)}건 · 최종 계약일 ${ALL.reduce((m,r)=>r.date>m?r.date:m,'')}`;
   $('#files').innerHTML=FILES.map(f=>`<span class="chip">${esc(f.name)} · ${esc(f.kind)} ${nf(f.n)}건</span>`).join('');
-  draw();renderCompare(b);renderBands(rows,b);renderParties(rows);renderMemo(rows,A,b,{place,kindL,first,lastM,L3,P3,r3,chg,pyL,pyChg});renderList(rows,b);
+  draw();renderCompare(b);renderBands(rows,b);renderParties(rows);renderMemo(rows,A,b,{place,kindL,first,lastM,L3,P3,r3,chg,pyL,pyChg,LA,LC,L12});renderList(rows,b);
 }
 
 const svg=$('#svg'),fig=$('#fig'),tip=$('#tip');
@@ -442,11 +469,25 @@ function draw(){
   s+=`<path d="${path}" fill="none" stroke="#ff9f8f" stroke-width="2.5" stroke-linejoin="round"/>`+pts.map(p=>p?`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#ff9f8f"/>`:'').join('');
   s+=`<rect id="hit" x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent"/>`;
   svg.innerHTML=s;
+  const cum=drawLand(D,W,pl,pr,bw,x,narrow);
   svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),i=Math.min(D.length-1,Math.max(0,Math.floor((e.clientX-r.left-pl)/bw))),d=D[i];
-    tip.innerHTML=`<b>${esc(ymLabel(d.m))}</b><br>거래 ${nf(d.n)}건 · 총액 ${esc(eok(d.sum))}<br>중위 평당가 ${esc(pyf(d.py))}`;tip.style.display='block';
+    tip.innerHTML=`<b>${esc(ymLabel(d.m))}</b><br>거래 ${nf(d.n)}건 · 총액 ${esc(eok(d.sum))}<br>중위 평당가 ${esc(pyf(d.py))}`+(cum?`<br>지가 ${d.lr==null?'미공표':pp(d.lr)}${cum[i]!=null?` · 누적 ${pp(cum[i])}`:''}`:'');tip.style.display='block';
     const tx=Math.min(W-tip.offsetWidth-4,Math.max(4,x(i)-tip.offsetWidth/2));tip.style.left=tx+'px';tip.style.top=Math.max(0,yN(d.n)-tip.offsetHeight-10)+'px'};
   svg.onmouseleave=()=>tip.style.display='none';
 }
+const svg2=$('#svg2');
+function drawLand(D,W,pl,pr,bw,x,narrow){
+  if(!LAND||$('#land-box').classList.contains('hide')){svg2.innerHTML='';return null}
+  const H=svg2.clientHeight;if(!H)return null;const pt=10,pb=8,ih=H-pt-pb;
+  let f=1,any=false;const cum=D.map(d=>{if(d.lr==null)return any&&d.m<=LAND.lastM?(f-1)*100:null;f*=1+d.lr/100;any=true;return(f-1)*100});
+  const vs=cum.filter(v=>v!=null);if(!vs.length){svg2.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#cfe5dc" text-anchor="middle" font-size="13">이 기간 지가변동률 자료가 없습니다</text>`;return cum}
+  let lo=Math.min(0,...vs),hi=Math.max(0,...vs);if(hi-lo<1){const c=(hi+lo)/2;lo=c-.5;hi=c+.5}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const y=v=>pt+ih-(v-lo)/(hi-lo)*ih;let s='';
+  [lo+pad,0,hi-pad].filter((v,i,a)=>a.findIndex(w=>Math.abs(w-v)<(hi-lo)*.15)===i).forEach(v=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${Math.abs(v)<1e-9?.3:.12})"/><text x="${pl-6}" y="${y(v)+4}" fill="#9dc8f7" font-size="11" text-anchor="end">${narrow?nf(v,0):pp(v).replace('+','')}</text>`});
+  let path='',pen=false;cum.forEach((v,i)=>{if(v==null){pen=false;return}path+=(pen?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1);pen=true});
+  s+=`<path d="${path}" fill="none" stroke="#9dc8f7" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const li=cum.reduce((m,v,i)=>v!=null?i:m,-1);if(li>=0&&!narrow)s+=`<circle cx="${x(li)}" cy="${y(cum[li])}" r="3.5" fill="#9dc8f7"/><text x="${Math.min(W-4,x(li)+6)}" y="${y(cum[li])-6}" fill="#9dc8f7" font-size="12" text-anchor="${x(li)>W-pr-30?'end':'start'}">${pp(cum[li])}</text>`;
+  svg2.innerHTML=s;return cum}
 const ro=new ResizeObserver(draw);ro.observe(fig);
 
 function renderCompare(b){
@@ -483,11 +524,13 @@ function renderMemo(rows,A,b,c){
     lines.push(`- 중위 거래금액 ${eok(A.medAmt)}원 / ${bl} 평당가 중위 ${pyf(A.medPy)}`);
     if(c.chg!=null)lines.push(`- 신고 완료 최근 3개월(${ymLabel(c.L3[0].m)}~${ymLabel(c.L3[2].m)}) 월평균 ${nf(c.r3,1)}건, 직전 3개월 대비 ${pct(c.chg)}${c.pyChg!=null?` / 중위 평당가 ${pyf(c.pyL)} (${pct(c.pyChg)})`:''}`);
     if(A.corp!=null)lines.push(`- 법인 매수 비중 ${nf(A.corp*100,0)}%`);
+    if(c.LC)lines.push(`- 지가변동률(한국부동산원, ${c.LA.label}): ${ymLabel(c.LC.from)}~${ymLabel(c.LC.to)} 누적 ${pp(c.LC.v)}${c.L12?`, 최근 1년(${ymLabel(c.L12.from)}~${ymLabel(c.L12.to)}) ${pp(c.L12.v)}`:''}${c.LA.fb?` ※ ${c.LA.fb}`:''}`);
     if(top)lines.push(`- 최고가 거래: ${top.dong} ${top.jibun}${top.name?' '+top.name:''}${top.use?' ('+top.use+')':''} ${eok(top.amt)}원, ${top.date.slice(0,7).replace('-','.')} 계약`);
   }
   const api=!!BASE||FILES.some(f=>/API/i.test(f.name)),web=SAMPLE||FILES.some(f=>!/API/i.test(f.name));
   const srcT=[web&&'국토교통부 실거래가 공개시스템(rt.molit.go.kr) 조건별 자료제공',api&&'공공데이터포털 국토교통부 실거래가 자료(API)'].filter(Boolean).join(' 및 ');
   lines.push('',`출처: ${srcT}, 계약일 기준${S.exC?', 해제 거래 제외':''}${S.exS?', 지분 거래 제외':''}`);
+  if(c.LC)lines.push(`지가변동률 출처: 한국부동산원 전국지가변동률조사(R-ONE, 월간, 국가승인통계), ${ymLabel(LAND.lastM)}까지 공표분. 중위 평당가는 거래된 물건 구성에 따라 움직이며, 땅값 변화는 지가변동률로 판단`);
   if(S.ptype==='일반')lines.push('※ 일반건물(통건물) 거래만 집계, 집합건물(구분상가·오피스 호실) 제외');
   if(S.ptype==='집합')lines.push('※ 집합건물(구분소유) 거래만 집계, 평당가는 전용면적 기준');
   lines.push('※ 공개 자료 기반 참고용 집계로 공식 통계(신고일 기준)와 다를 수 있음. 최근 1~2개월은 신고기한(30일) 내 미신고분 존재 가능');
@@ -525,7 +568,7 @@ $('#copy-tsv').onclick=()=>{const b=basisOf();const h=['계약일','유형','건
   const rows=LIST.map(r=>[r.date,r.kind,r.ptype,r.gu,r.dong,r.jibun,r.use,r.name,r.zone,r.land??'',r.bldg??'',r.amt,pyOf(r,b)?Math.round(pyOf(r,b)):'',r.built,r.buyer,r.seller,r.cancel?'Y':'',r.share?'Y':'',r.deal].map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t'));
   copy([h.join('\t'),...rows].join('\n'),`${nf(LIST.length)}건을 복사했습니다. 엑셀에 붙여넣으세요`)};
 
-(async()=>{const[ok,d]=await Promise.all([loadBase(),load()]);EXTRA=(d&&d.EXTRA)||[];FILES=(d&&d.FILES)||[];
+(async()=>{const[ok,d]=await Promise.all([loadBase(),load(),loadLand()]);EXTRA=(d&&d.EXTRA)||[];FILES=(d&&d.FILES)||[];
   if(ok){ALL=BASE.rows.concat(EXTRA);SAMPLE=false}else if(EXTRA.length){ALL=EXTRA.slice();SAMPLE=false}else loadSample();
   resetFilters();render()})();
 window.__rt={normalize,parseCSV,decode,get ALL(){return ALL},addFiles};

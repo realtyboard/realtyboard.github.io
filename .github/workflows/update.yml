@@ -49,6 +49,13 @@ jobs:
           RT_NO_FETCH: ${{ github.event_name == 'push' && '1' || '' }}
         run: python scripts/apt_update.py
 
+      - name: 지가변동률 갱신 (한국부동산원 R-ONE)
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python scripts/land_update.py
+
       - name: 아파트·고가 아파트 화면 자료 만들기
         continue-on-error: true
         run: python scripts/apt_build.py
