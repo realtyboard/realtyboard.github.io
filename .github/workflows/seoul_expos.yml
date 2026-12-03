@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write     # 남은 블록이 있으면 스스로 다시 실행(정기 실행이 자주 누락되어서)
 
 concurrency:
   group: seoul-expos
@@ -23,10 +24,12 @@ jobs:
           python-version: '3.12'
       - run: pip install --quiet pandas
       - name: 전유공유면적표 블록 이어받기 → 다 모이면 단지·평형별 세대수 집계
+        id: collect
         env:
           SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
           GH_TOKEN: ${{ github.token }}
           EXPOS_MINUTES: '320'
+          EXPOS_WORKERS: '5'
         run: python scripts/seoul_expos.py
       - name: 저장
         run: |
@@ -37,3 +40,8 @@ jobs:
             git commit -m "타입별 세대수 집계 $(TZ=Asia/Seoul date +%Y-%m-%d)"
             git pull --rebase origin main && git push
           fi
+      - name: 남은 블록이 있으면 이어서 다시 실행
+        if: steps.collect.outputs.left != '0' && steps.collect.outputs.done != '0' && steps.collect.outputs.done != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run seoul_expos.yml --ref main
