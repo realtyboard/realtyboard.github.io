@@ -59,11 +59,14 @@ def http(url, params, tries=3):
     for i in range(tries):
         try:
             with urllib.request.urlopen(url + '?' + q, timeout=30) as r:
-                return r.read().decode('utf-8', 'replace')
+                txt = r.read().decode('utf-8', 'replace')
+            if not txt.strip():
+                raise RuntimeError('빈 응답')
+            return txt
         except Exception as e:
             if i == tries - 1:
-                raise RuntimeError(str(e).replace(KEY, '***'))
-            time.sleep(2 * (i + 1))
+                raise RuntimeError((str(e) or type(e).__name__).replace(KEY, '***'))
+            time.sleep(3 * (i + 1))
 
 
 def hub(op, base, page=1):
