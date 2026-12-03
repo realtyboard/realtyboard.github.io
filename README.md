@@ -47,3 +47,8 @@
 ### 한국부동산원 구별 지수
 - R-ONE Open API(전국주택가격동향조사 (월) 매매가격지수_아파트 A_2024_00045, (월) 전세가격지수_아파트 A_2024_00050), 서울·25개 구.
 - Secrets에 `REB_KEY`(R-ONE 인증키)를 등록하면 매일 전체 기간을 다시 받아 `data/macro.json`의 `reb`에 저장합니다. 키가 없거나 실패하면 기존 값 유지.
+
+
+### 단지 기본정보 (건축물대장)
+- `scripts/apt_bldg.py` + `.github/workflows/bldg.yml`(매일 03:37 KST): 국토교통부 건축HUB 건축물대장정보 서비스(data.go.kr 15134735, 실거래와 같은 `DATA_GO_KR_KEY`)로 단지별 사용승인일·세대수·동수·최고 층·주차·용적률과 타입별 세대수(전유면적 호별 합산)를 하루 한도 안에서 고가 단지부터 채움.
+- 결과는 `data/bldg.json`(법정동 코드는 `data/bjd.json`), 화면용은 `apt_build.py`가 `site/apt/data/bldg.json`으로 만듦.

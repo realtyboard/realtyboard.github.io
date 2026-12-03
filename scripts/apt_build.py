@@ -331,12 +331,22 @@ def build_lux(S, r, meta):
     print(f'고가 아파트 집계 완료: 단지 {len(LOTS):,}, 타입 {len(types):,}')
 
 
+def build_bldg():
+    """건축물대장 기본정보(data/bldg.json, apt_bldg.py가 채움) → 화면용 축약본"""
+    src = os.path.join(ROOT, 'data', 'bldg.json')
+    B = json.load(open(src, encoding='utf-8')) if os.path.exists(src) else {}
+    out = {k: [v.get('u', ''), v.get('h', 0), v.get('dc', 0), v.get('fl', 0), v.get('pk', 0), v.get('vr', 0), v.get('ty')] for k, v in B.items() if v.get('s') == 'y'}
+    dump(out, os.path.join(OUT_APT, 'bldg.json'))
+    print(f'단지 기본정보 {len(out):,}곳 (타입별 세대수 {sum(1 for v in out.values() if v[6]):,}곳)')
+
+
 def main():
     s, S, r = load()
     P, cm, last_ym, years = periods(S, r)
     meta = build_apt(s, S, r, P, cm, last_ym, years)
     build_trades(S, r)
     build_lux(S, r, meta)
+    build_bldg()
 
 
 if __name__ == '__main__':
