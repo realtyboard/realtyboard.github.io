@@ -20,19 +20,14 @@ jobs:
               except Exception as e:
                   return 'ERR '+str(e)[:200].replace(K,'KEY')
               return b.decode('utf-8','replace')
-          t=get('https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev', LAWD_CD='11170', DEAL_YMD='202610', numOfRows=5, pageNo=1)
-          x=ET.fromstring(t); it=x.find('.//item')
-          print('TRADE fields:', [c.tag for c in it]); print({c.tag:c.text for c in it})
           H='https://apis.data.go.kr/1613000/BldRgstHubService/'
-          for op in ['getBrRecapTitleInfo','getBrTitleInfo','getBrExposPubuseAreaInfo']:
-              for n in (1000,100):
-                  r=get(H+op, sigunguCd='11170', bjdongCd='13100', platGbCd='0', bun='0829', ji='0000', numOfRows=n, pageNo=1, _type='json')
-                  print('==',op,n,len(r)); print(r[:700].replace(K,'KEY'))
-                  try:
-                      j=json.loads(r); b=j['response']['body']; print('totalCount',b.get('totalCount'),'numOfRows',b.get('numOfRows'))
-                      items=b['items']['item'] if b.get('items') else []
-                      items=items if isinstance(items,list) else [items]
-                      print('rows',len(items)); 
-                      if items: print(json.dumps(items[0],ensure_ascii=False)[:1500])
-                  except Exception as e: print('parse',e)
+          base=dict(sigunguCd='11170', bjdongCd='13100', platGbCd='0', bun='0829', ji='0000', numOfRows=100, pageNo=1, _type='json')
+          for label,op,extra in [('expos-gb1','getBrExposPubuseAreaInfo',{'exposPubuseGbCd':'1'}),('expos-dong','getBrExposPubuseAreaInfo',{'dongNm':'105동'}),('exposInfo','getBrExposInfo',{}),('hsprc','getBrHsprcInfo',{})]:
+              r=get(H+op, **base, **extra)
+              try:
+                  j=json.loads(r); bd=j['response']['body']; items=bd['items']['item'] if bd.get('items') else []
+                  items=items if isinstance(items,list) else [items]
+                  gb=sorted(set(i.get('exposPubuseGbCd') for i in items))
+                  print('==',label,'total',bd.get('totalCount'),'gb',gb); print(json.dumps(items[0],ensure_ascii=False)[:900] if items else r[:300])
+              except Exception as e: print('==',label,'ERR',r[:300].replace(K,'KEY'))
           PY
