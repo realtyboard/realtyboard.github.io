@@ -7,7 +7,8 @@
 - 결과: data/bldg.json (저장소에 보관), data/bjd.json (법정동 코드)
 - 환경변수: DATA_GO_KR_KEY, BLDG_BUDGET(1회 최대 호출, 기본 8000), BLDG_MINUTES(최대 실행 분, 기본 90)
 """
-import os, sys, json, time, math, re, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+import os, sys, json, time, math, re, threading, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 from apt_common import *
 
@@ -21,6 +22,10 @@ BJD = os.path.join(ROOT, 'data', 'bjd.json')
 REFRESH_BASIC, REFRESH_TYPES, RETRY_NONE = 180, 365, 60   # 다시 확인 주기(일)
 T0 = time.time()
 CALLS = {'hub': 0, 'trade': 0}
+LAT = []          # 건축HUB 응답 시간(초)
+LOCK = threading.Lock()
+STOP = {'why': ''}
+WORKERS = int(os.environ.get('BLDG_WORKERS', '6'))
 
 
 class Stop(Exception):
@@ -43,15 +48,17 @@ def age(d):
 
 
 def left():
+    if STOP['why']:
+        raise Stop(STOP['why'])
     if CALLS['hub'] >= BUDGET or time.time() - T0 > MINUTES * 60:
-        raise Stop()
+        raise Stop('예산·시간 소진')
 
 
-def http(url, params, tries=4):
+def http(url, params, tries=3):
     q = urllib.parse.urlencode({'serviceKey': KEY, **params})
     for i in range(tries):
         try:
-            with urllib.request.urlopen(url + '?' + q, timeout=60) as r:
+            with urllib.request.urlopen(url + '?' + q, timeout=30) as r:
                 return r.read().decode('utf-8', 'replace')
         except Exception as e:
             if i == tries - 1:
@@ -61,15 +68,20 @@ def http(url, params, tries=4):
 
 def hub(op, base, page=1):
     left()
-    CALLS['hub'] += 1
+    with LOCK:
+        CALLS['hub'] += 1
+    t = time.time()
     txt = http(HUB + op, {**base, 'numOfRows': 100, 'pageNo': page, '_type': 'json'})
+    LAT.append(time.time() - t)
     if 'LIMITED' in txt or 'EXCEEDS' in txt:
+        STOP['why'] = '호출 한도 초과'
         raise Stop('호출 한도 초과')
     try:
         j = json.loads(txt)
     except Exception:
         if 'SERVICE_KEY' in txt or 'NOT_REGISTERED' in txt or 'Unauthorized' in txt:
-            raise Stop('건축HUB 인증 실패(활용신청 확인 필요)')
+            STOP['why'] = '건축HUB 인증 실패(활용신청 확인 필요)'
+            raise Stop(STOP['why'])
         raise RuntimeError(txt[:200])
     body = j.get('response', {}).get('body', {})
     rc = j.get('response', {}).get('header', {}).get('resultCode')
@@ -204,46 +216,54 @@ def main():
         g, d, _ = k.split('|', 2); need.setdefault(g, set()).add(d)
     bjd = ensure_bjd(need)
     done = {'basic': 0, 'types': 0, 'none': 0, 'err': 0}
-    stop = ''
-    try:
-        for phase, group in (('basic', lux), ('types', lux), ('basic', rest), ('types', rest)):
-            for k in group:
-                g, d, j = k.split('|', 2)
-                rec = B.get(k, {})
-                code = bjd.get(f'{g}|{d}'); pj = parse_jibun(j)
-                if not code or not pj:
-                    continue
-                base = {'sigunguCd': code[:5], 'bjdongCd': code[5:], **pj}
-                try:
-                    if phase == 'basic':
-                        if rec.get('s') == 'n' and age(rec.get('t')) < RETRY_NONE:
-                            continue
-                        if rec.get('s') == 'y' and age(rec.get('t')) < REFRESH_BASIC:
-                            continue
-                        o = fetch_basic(base)
-                        if o:
-                            rec.update(o); rec['s'] = 'y'; done['basic'] += 1
-                        else:
-                            rec['s'] = 'n'; done['none'] += 1
-                        rec['t'] = today(); B[k] = rec
-                    else:
-                        if rec.get('s') != 'y' or age(rec.get('tt')) < REFRESH_TYPES:
-                            continue
-                        ty, total = fetch_types(base)
-                        rec['ty'] = ty; rec['tt'] = today(); B[k] = rec; done['types'] += 1
-                except Stop:
-                    raise
-                except Exception as e:
-                    done['err'] += 1
-                    if done['err'] <= 20:
-                        warn(f'{k}: {e}')
-    except Stop as e:
-        stop = str(e) or '예산·시간 소진'
+
+    def work(phase, k):
+        if STOP['why']:
+            return
+        g, d, j = k.split('|', 2)
+        rec = dict(B.get(k, {}))
+        code = bjd.get(f'{g}|{d}'); pj = parse_jibun(j)
+        if not code or not pj:
+            return
+        base = {'sigunguCd': code[:5], 'bjdongCd': code[5:], **pj}
+        try:
+            if phase == 'basic':
+                if rec.get('s') == 'n' and age(rec.get('t')) < RETRY_NONE:
+                    return
+                if rec.get('s') == 'y' and age(rec.get('t')) < REFRESH_BASIC:
+                    return
+                o = fetch_basic(base)
+                if o:
+                    rec.update(o); rec['s'] = 'y'; key = 'basic'
+                else:
+                    rec['s'] = 'n'; key = 'none'
+                rec['t'] = today()
+            else:
+                if rec.get('s') != 'y' or age(rec.get('tt')) < REFRESH_TYPES:
+                    return
+                ty, total = fetch_types(base)
+                rec['ty'] = ty; rec['tt'] = today(); key = 'types'
+            with LOCK:
+                B[k] = rec; done[key] += 1
+        except Stop as e:
+            STOP['why'] = STOP['why'] or str(e)
+        except Exception as e:
+            with LOCK:
+                done['err'] += 1; n = done['err']
+            if n <= 20:
+                warn(f'{k}: {e}')
+
+    for phase, group in (('basic', lux), ('types', lux), ('basic', rest), ('types', rest)):
+        if STOP['why']:
+            break
+        with ThreadPoolExecutor(WORKERS) as ex:
+            list(ex.map(lambda k: work(phase, k), group))
+    stop = STOP['why']
     with open(BLDG, 'w', encoding='utf-8') as f:
         json.dump(dict(sorted(B.items())), f, ensure_ascii=False, separators=(',', ':'))
     have = sum(1 for v in B.values() if v.get('s') == 'y'); havet = sum(1 for v in B.values() if 'ty' in v)
     msg = (f'건축물대장: 이번 실행 기본정보 {done["basic"]:,} · 타입별 {done["types"]:,} · 대장 없음 {done["none"]:,} · 오류 {done["err"]:,}'
-           f' (호출 {CALLS["hub"]:,}회, 법정동 확인 {CALLS["trade"]:,}회){" · 중단: " + stop if stop else ""}'
+           f' (호출 {CALLS["hub"]:,}회, 응답 중앙 {sorted(LAT)[len(LAT)//2] if LAT else 0:.1f}초·동시 {WORKERS}, 법정동 확인 {CALLS["trade"]:,}회){" · 중단: " + stop if stop else ""}'
            f' / 누적 기본정보 {have:,}/{len(lots):,} · 타입별 {havet:,}')
     print(msg, flush=True)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
