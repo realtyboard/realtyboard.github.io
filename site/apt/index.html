@@ -200,7 +200,7 @@ a{color:inherit}
 <div class="wrap">
   <h2>주요 단지</h2>
   <p class="sub" id="rk-sub">자료 불러오는 중</p>
-  <div class="fsel"><div class="seg2" id="rk-u" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="rk-sort" class="note">정렬 기준</label><select id="rk-sort"></select></div>
+  <div class="fsel"><div class="seg2" id="rk-u" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="rk-sort" class="note">정렬 기준</label><select id="rk-sort"></select><input id="rk-q" type="search" placeholder="단지명·동 검색" aria-label="주요 단지에서 단지명·동 검색" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1;min-width:180px"></div>
   <div id="rk-pins"></div>
   <div class="cards" id="rk-cards"><p class="loading">불러오는 중</p></div>
   <div class="toolrow"><button class="btn" id="rk-more" type="button">더 보기</button></div>
@@ -529,9 +529,9 @@ const rmed=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.leng
 const dstr=d=>{const t=String(d);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)};
 const D0=Date.UTC(2019,0,1);const dnum=n=>{const x=new Date(D0+n*864e5);return x.getUTCFullYear()*1e4+(x.getUTCMonth()+1)*100+x.getUTCDate()};
 const manw=v=>fin(v)?nf(v,v%1?1:0)+'만':'—';
-const RV={s:{nm:'매매',p:'거래가',pf:eok,rank:[['mq','중위 평당가'],['mx','최고 거래가'],['sum','거래 총액'],['n','거래 건수']]},
-  j:{nm:'전세',p:'보증금',pf:eok,rank:[['mp','중위 보증금'],['mx','최고 보증금'],['n','거래 건수']]},
-  w:{nm:'월세',p:'월세',pf:manw,rank:[['mp','중위 월세'],['mx','최고 월세'],['n','거래 건수']]}};
+const RV={s:{nm:'매매',p:'거래가',pf:eok,rank:[['n','거래 건수'],['mq','중위 평당가'],['mx','최고 거래가'],['sum','거래 총액']]},
+  j:{nm:'전세',p:'보증금',pf:eok,rank:[['n','거래 건수'],['mp','중위 보증금'],['mx','최고 보증금']]},
+  w:{nm:'월세',p:'월세',pf:manw,rank:[['n','거래 건수'],['mp','중위 월세'],['mx','최고 월세']]}};
 const PBR={'6억 이하':[0,6e4],'6~9억':[6e4,9e4],'9~15억':[9e4,15e4],'15~25억':[15e4,25e4],'25~50억':[25e4,50e4],'50억 초과':[50e4,1e12],'15억 초과':[15e4,1e12],'25억 초과':[25e4,1e12]};
 const BANDR={'60㎡ 이하':[0,60],'60~85㎡':[60,85],'85~102㎡':[85,102],'102~135㎡':[102,135],'135㎡ 초과':[135,1e9]};
 async function loadTrd(kind,gi){if(TRD[kind][gi])return TRD[kind][gi];
@@ -551,6 +551,7 @@ async function renderRank(){
   const br=S.band!=='전체'?BANDR[S.band]:null,pr=kind==='s'&&S.price!=='전체'?PBR[S.price]:null;
   const aOk=a=>!br||(a>br[0]&&a<=br[1]),pOk=p=>!pr||(p>pr[0]&&p<=pr[1]);
   RKT=gis.flatMap(gi=>TRD[kind][gi]).filter(t=>!S.dong||t.d===S.dong);
+  const qw=($('#rk-q').value||'').trim().split(/\s+/).filter(Boolean),qOk=t=>!qw.length||qw.every(w=>(t.n+' '+t.g+' '+t.d+' '+t.j).includes(w));
   // 카드
   if(!v.rank.some(([k])=>k===RK.sort))RK.sort=v.rank[0][0];
   $('#rk-sort').innerHTML=v.rank.map(([k,l])=>`<option value="${k}"${k===RK.sort?' selected':''}>${l}</option>`).join('');
@@ -564,9 +565,9 @@ async function renderRank(){
   const cc=(c,st)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span><button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const tc=(t,st)=>{const k=t.k+'#'+t.t,pin=RKPINS.includes(k);return`<div class="card" role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}"><b>${esc(t.n)} <span style="font-weight:600">${t.t}㎡형</span></b><span class="m">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년${bTy(t.k,t.t)?' · '+nf(bTy(t.k,t.t))+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · 중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${dstr(st.top.d)})</span>`:''}</span><button type="button" class="pin" data-pin="${esc(k)}" aria-pressed="${pin}" aria-label="관심 타입 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n}[RK.sort],ty=RK.unit==='ty';
-  const list=(ty?RKT.map(t=>({t,st:tyS(t)})):Object.values(CXM).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
+  const list=(ty?RKT.filter(qOk).map(t=>({t,st:tyS(t)})):Object.values(CXM).filter(c=>qOk({...c,n:c.n})).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
   const fl=(S.band!=='전체'?` · 전용 ${S.band}`:'')+(pr?` · 거래금액 ${S.price}`:'');
-  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음). 위 필터(구·동·면적·금액대·기간)를 따릅니다. ※ 표본 3건 미만 중위값. ${ty?'':'단지 단위 값은 여러 평형이 섞인 값이니 평형을 맞춰 보려면 「타입 단위」나 전용면적 필터를 쓰세요. '}카드를 누르면 아래 단지 조회에 상세가 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
+  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. 위 필터(구·동·면적·금액대·기간)를 따릅니다. ※ 표본 3건 미만 중위값. ${ty?'':'단지 단위 값은 여러 평형이 섞인 값이니 평형을 맞춰 보려면 「타입 단위」나 전용면적 필터를 쓰세요. '}카드를 누르면 아래 단지 조회에 상세가 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
   const pins=RKPINS.map(k=>{const[lk,py]=k.split('#');if(py){const t=RKT.find(t=>t.k===lk&&t.t===+py);return t?tc(t,tyS(t)):''}return CXM[lk]?cc(CXM[lk],cxS(CXM[lk])):''}).filter(Boolean);
   $('#rk-pins').innerHTML=pins.length?`<h3>내 관심 단지·타입${S.gu?' ('+esc(S.gu)+(S.dong?' '+esc(S.dong):'')+' 안)':''}</h3><div class="cards">${pins.join('')}</div><h3>자동 정렬</h3>`:'';
   $('#rk-cards').innerHTML=list.length?list.slice(0,RK.cshown).map(x=>ty?tc(x.t,x.st):cc(x.c,x.st)).join(''):`<p class="empty">조회 기간에 조건에 맞는 ${v.nm} 거래가 없습니다</p>`;
@@ -601,6 +602,7 @@ function openLot(k,t){S.lot=k;S.ltype=t;renderLots();$('#lots').scrollIntoView({
 document.querySelectorAll('#rk-u button').forEach(b=>b.onclick=()=>{RK.unit=b.dataset.u;RK.cshown=24;renderRank()});
 $('#rk-sort').onchange=e=>{RK.sort=e.target.value;RK.cshown=24;renderRank()};
 $('#rk-more').onclick=()=>{RK.cshown+=24;renderRank()};
+let rkT;$('#rk-q').oninput=()=>{clearTimeout(rkT);rkT=setTimeout(()=>{RK.cshown=24;renderRank()},250)};
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{RK.pk=b.dataset.m;RK.pkn=30;renderRank()});
 $('#pk-sort').onchange=e=>{RK.pks=e.target.value;renderRank()};
 $('#pk-dir').onchange=e=>{RK.pkDir=e.target.checked;renderRank()};
