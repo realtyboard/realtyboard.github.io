@@ -49,6 +49,8 @@
 - Secrets에 `REB_KEY`(R-ONE 인증키)를 등록하면 매일 전체 기간을 다시 받아 `data/macro.json`의 `reb`에 저장합니다. 키가 없거나 실패하면 기존 값 유지.
 
 
-### 단지 기본정보 (건축물대장)
-- `scripts/apt_bldg.py` + `.github/workflows/bldg.yml`(매일 03:37 KST): 국토교통부 건축HUB 건축물대장정보 서비스(data.go.kr 15134735, 실거래와 같은 `DATA_GO_KR_KEY`)로 단지별 사용승인일·세대수·동수·최고 층·주차·용적률과 타입별 세대수(전유면적 호별 합산)를 하루 한도 안에서 고가 단지부터 채움.
-- 결과는 `data/bldg.json`(법정동 코드는 `data/bjd.json`), 화면용은 `apt_build.py`가 `site/apt/data/bldg.json`으로 만듦.
+### 단지 기본정보 (서울시 건축물대장)
+- 원천: 서울 열린데이터광장 서울시 건축물대장(인증키 `SEOUL_KEY`).
+- `scripts/seoul_bldg.py` + `bldg.yml`(매일 03:37 KST): 총괄표제부(aiVBigDjrRecapTitle)·표제부(vBigDjrTitle) 전체를 받아 단지(구|법정동|지번)별 사용승인일·세대수·동수·최고층·주차·용적률 → `data/bldg.json`. 몇 분 걸림.
+- `scripts/seoul_expos.py` + `seoul_expos.yml`(6시간마다): 전유공유면적표(vBigDjrExposPubuseArea, 약 2천만 줄)를 200쪽 블록으로 이어받아 Release `bldg-expos`에 임시 저장, 다 모이면 호(대장일련번호)별 전유면적 합 → 단지·평형별 세대수 `data/bldg_types.json`. 다 모은 뒤 180일마다 다시 받음.
+- 화면용은 `apt_build.py`가 두 파일을 합쳐 `site/apt/data/bldg.json`으로 만듦.

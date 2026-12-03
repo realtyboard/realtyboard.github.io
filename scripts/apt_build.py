@@ -335,7 +335,10 @@ def build_bldg():
     """건축물대장 기본정보(data/bldg.json, apt_bldg.py가 채움) → 화면용 축약본"""
     src = os.path.join(ROOT, 'data', 'bldg.json')
     B = json.load(open(src, encoding='utf-8')) if os.path.exists(src) else {}
-    out = {k: [v.get('u', ''), v.get('h', 0), v.get('dc', 0), v.get('fl', 0), v.get('pk', 0), v.get('vr', 0), v.get('ty')] for k, v in B.items() if v.get('s') == 'y'}
+    tsrc = os.path.join(ROOT, 'data', 'bldg_types.json')   # 서울시 전유공유면적표 집계(seoul_expos.py)
+    TY = json.load(open(tsrc, encoding='utf-8')) if os.path.exists(tsrc) else {}
+    TY.pop('_meta', None)
+    out = {k: [v.get('u', ''), v.get('h', 0), v.get('dc', 0), v.get('fl', 0), v.get('pk', 0), v.get('vr', 0), TY.get(k) or v.get('ty')] for k, v in B.items() if v.get('s') == 'y'}
     dump(out, os.path.join(OUT_APT, 'bldg.json'))
     print(f'단지 기본정보 {len(out):,}곳 (타입별 세대수 {sum(1 for v in out.values() if v[6]):,}곳)')
 

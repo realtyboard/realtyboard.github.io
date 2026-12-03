@@ -252,7 +252,7 @@ a{color:inherit}
     <article><h3>원천</h3><p id="src1"></p><p id="src2"></p></article>
     <article><h3>지표 정의</h3><p>금액 단위 만원(억 표기 병행). 평당가 = 금액 ÷ (전용면적 ÷ 3.3058), 전용 기준. 전세 = 월세 0원, 월세 = 월세 &gt; 0(보증부월세 포함).</p><p>모든 가격은 보정 없이 실거래 원자료의 중위값입니다. 중위값은 거래 구성(지역·면적·연식) 변화의 영향을 받으므로 가격지수와 다릅니다.</p></article>
     <article><h3>금리</h3><p>기준금리: 한국은행 금융통화위원회 결정 이력, 월별 값은 그 달 말일 적용 금리.</p><p>주담대 금리: 한국은행 ECOS 「예금은행 가중평균금리 – 대출금리(신규취급액 기준) – 주택담보대출」, 월별(매월 말 전월분 공표).</p></article>
-    <article><h3>단지 기본정보</h3><p>사용승인일·세대수·동수·최고 층·주차대수·용적률은 국토교통부 건축HUB 건축물대장(총괄표제부·표제부), 타입별 세대수는 전유공용면적의 전유 면적을 호별로 합산해 전용면적 정수 단위로 센 값입니다. 실거래 지번으로 대장을 찾으므로, 여러 지번에 걸친 단지는 대장의 대표 지번과 다르면 비어 있을 수 있습니다. 하루 호출 한도 안에서 고가 단지부터 조금씩 채웁니다.</p></article>
+    <article><h3>단지 기본정보</h3><p>사용승인일·세대수·동수·최고 층·주차대수·용적률은 서울 열린데이터광장 서울시 건축물대장 총괄표제부·표제부, 타입별 세대수는 같은 곳의 전유공유면적표에서 아파트 전유 면적을 호(대장)별로 합산해 전용면적 정수 단위로 센 값입니다. 실거래 지번으로 대장을 찾으므로, 여러 지번에 걸친 단지는 대장의 대표 지번과 다르면 비어 있을 수 있습니다. 기본정보는 매일, 타입별 세대수는 전체 수집이 끝난 뒤 180일마다 갱신합니다.</p></article>
     <article><h3>주요 단지 · 직전 최고가</h3><p>주요 단지는 화면에서 고른 기준으로 조회 기간 거래를 자동 정렬한 목록이며 선정 판단은 없습니다. 직전 최고가 = 조회 기간 안 가장 최근 거래일 이전(2019.01 이후) 같은 타입의 최고 거래가(전세는 최고 보증금). 2018년 이전 거래는 자료에 없습니다. ☆ 관심 단지는 이 브라우저에만 저장됩니다.</p></article>
     <article><h3>가격지수</h3><p id="rebnote">한국부동산원 아파트 매매·전세가격지수(서울·25개 구): R-ONE Open API 「전국주택가격동향조사」 (월) 매매가격지수_아파트·(월) 전세가격지수_아파트. 구를 고르면 해당 구 지수로 바뀝니다(동을 골라도 구 지수). 실거래 중위값과 달리 같은 표본 주택의 시세 변동을 지수로 만든 정부 공식 통계입니다(조사원이 실거래·신고 자료를 검증해 산정, 기준시점 <span id="rebbase"></span>).</p></article>
     <article><h3>표본 수 표시</h3><p>지역 단위 중위값은 거래 10건 미만, 단지·평형 단위 중위값은 3건 미만이면 회색과 ※로 표시합니다. 값은 그대로 두고 표본이 적다는 사실만 알립니다.</p></article>
@@ -505,7 +505,7 @@ async function renderLotDetail(){
   const rows=ys.map(y=>{const[sn,sp,smax,jn,jp,wn,wr,wd]=t[3][y];const gap=fin(sp)&&fin(jp)?sp-jp:null,jr=fin(sp)&&fin(jp)&&sp>0?jp/sp:null;return{y,sn,sp,smax,jn,jp,wn,wr,wd,gap,jr}});
   const bi=bInfo(l.k),tyc=bi?.ty,tsum=tyc?Object.values(tyc).reduce((x,v)=>x+v[0],0):0;
   $('#lotdetail').innerHTML=`<h3 style="font-size:20px">${esc(l.n)}</h3><p class="note" style="margin:0 0 4px">${esc(l.g)} ${esc(l.d)} ${esc(l.j)} · ${esc(l.b)}년 준공(실거래 신고 기준) · 거래 평형 ${D.length}개</p>
-   <p class="note" style="margin:0 0 10px">${bi?'건축물대장: '+bLine(bi):BLD?'건축물대장 기본정보: 아직 수집 전이거나 이 지번으로 대장을 찾지 못했습니다(매일 조금씩 채워짐)':''}</p>
+   <p class="note" style="margin:0 0 10px">${bi?'건축물대장: '+bLine(bi):BLD?'건축물대장 기본정보: 이 지번으로 서울시 건축물대장을 찾지 못했습니다(여러 지번 단지는 대표 지번이 다를 수 있음)':''}</p>
    <div class="typebar" role="group" aria-label="평형">${[...D].sort((a,b)=>a[0]-b[0]).map(x=>`<button type="button" data-t="${x[0]}" aria-pressed="${x[0]===S.ltype}">${x[0]}㎡${tyc?.[x[0]]?` · ${nf(tyc[x[0]][0])}세대`:''}</button>`).join('')}</div>
    <div class="facts"><div><span class="note">전용면적</span><b>${ar}㎡</b></div><div><span class="note">2019년 이후 최고가</span><b>${t[4]?eok(t[4][0]):'—'}</b><span class="note">${t[4]?esc(t[4][1])+' · '+esc(t[4][2])+'층':'매매 없음'}</span></div>
    <div><span class="note">최근 매매</span>${t[5].length?t[5].map(d=>`<div style="border:0;padding:0;background:none">${esc(d[0])} <b style="display:inline;font-size:15px">${eok(d[1])}</b> ${esc(d[2])}층</div>`).join(''):'<b>—</b>'}</div></div>
