@@ -1,0 +1,27 @@
+name: 서울시 건축물대장 API 시험 (임시)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 시험
+        env:
+          K: ${{ secrets.SEOUL_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, time
+          K=(os.environ.get('K') or '').strip() or 'sample'
+          print('key', 'own' if K!='sample' else 'sample')
+          for svc in ['aiVBigDjrRecapTitle','vBigDjrTitle','vBigDjrExposPubuseArea']:
+              u=f'http://openapi.seoul.go.kr:8088/{K}/json/{svc}/1/5/'
+              t=time.time()
+              try:
+                  with urllib.request.urlopen(u, timeout=60) as r: j=json.loads(r.read().decode('utf-8'))
+              except Exception as e:
+                  print(svc,'ERR',str(e)[:200].replace(K,'KEY')); continue
+              b=j.get(svc,{}); print('==',svc,'total',b.get('list_total_count'),'res',b.get('RESULT'),f'{time.time()-t:.1f}s')
+              for row in b.get('row',[])[:2]: print(json.dumps(row,ensure_ascii=False)[:900])
+              if not b: print(json.dumps(j,ensure_ascii=False)[:300])
+          PY
