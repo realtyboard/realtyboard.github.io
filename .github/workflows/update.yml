@@ -18,13 +18,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update-and-deploy:
+  update:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # 시작 커밋이 아니라 그 시점 main 최신본으로 만듦(앞선 실행이 저장한 데이터를 옛것으로 덮지 않게)
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -75,9 +75,18 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+          retention-days: 1
 
+  # 배포는 별도 작업(공식 권장 구조): 같은 작업 안에서 올린 묶음을 못 찾는 문제(Found 0 artifact) 회피
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
