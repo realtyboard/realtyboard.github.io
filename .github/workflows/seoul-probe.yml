@@ -14,14 +14,23 @@ jobs:
           import os, json, urllib.request, time
           K=(os.environ.get('K') or '').strip() or 'sample'
           print('key', 'own' if K!='sample' else 'sample')
-          for svc in ['aiVBigDjrRecapTitle','vBigDjrTitle','vBigDjrExposPubuseArea']:
-              u=f'http://openapi.seoul.go.kr:8088/{K}/json/{svc}/1/5/'
+          def get(svc,a,b):
+              u=f'http://openapi.seoul.go.kr:8088/{K}/json/{svc}/{a}/{b}/'
               t=time.time()
               try:
-                  with urllib.request.urlopen(u, timeout=60) as r: j=json.loads(r.read().decode('utf-8'))
+                  with urllib.request.urlopen(u, timeout=120) as r: raw=r.read()
+                  j=json.loads(raw.decode('utf-8')); bd=j.get(svc,{})
+                  return f'{time.time()-t:.1f}s rows={len(bd.get("row",[]))} total={bd.get("list_total_count")} {len(raw)//1024}KB res={bd.get("RESULT",j.get("RESULT"))}'
               except Exception as e:
-                  print(svc,'ERR',str(e)[:200].replace(K,'KEY')); continue
-              b=j.get(svc,{}); print('==',svc,'total',b.get('list_total_count'),'res',b.get('RESULT'),f'{time.time()-t:.1f}s')
-              for row in b.get('row',[])[:2]: print(json.dumps(row,ensure_ascii=False)[:900])
-              if not b: print(json.dumps(j,ensure_ascii=False)[:300])
+                  return f'{time.time()-t:.1f}s ERR {str(e)[:150].replace(K,"KEY")}'
+          print('recap 1-1000', get('aiVBigDjrRecapTitle',1,1000))
+          print('title 1-1000', get('vBigDjrTitle',1,1000))
+          print('title 500001-501000', get('vBigDjrTitle',500001,501000))
+          for a in (1, 1000001, 10000001, 19000001):
+              print('expos', a, get('vBigDjrExposPubuseArea',a,a+999))
+          from concurrent.futures import ThreadPoolExecutor
+          t=time.time()
+          with ThreadPoolExecutor(8) as ex:
+              res=list(ex.map(lambda a: get('vBigDjrExposPubuseArea',a,a+999), [5000001+i*1000 for i in range(16)]))
+          print('expos 16 pages x8 parallel', f'{time.time()-t:.1f}s'); [print(' ',r) for r in res[:4]]
           PY
