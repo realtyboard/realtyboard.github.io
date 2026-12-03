@@ -94,28 +94,38 @@ def hub_all(op, base, max_pages=None):
 
 
 # ---------- 법정동 코드 (실거래 API 응답의 sggCd+umdCd) ----------
-def ensure_bjd(need):
-    """need: {구: set(법정동)} → data/bjd.json 갱신. 최근 달부터 거슬러 올라가며 빠진 동을 채움."""
+def ensure_bjd(need, months_per_run=6):
+    """need: {구: set(법정동)} → data/bjd.json 갱신. 법정동 코드는 실거래 API 응답(sggCd+umdCd)에서 얻는데,
+    최근 거래가 없는 동은 과거 달까지 거슬러 봐야 해서 실행마다 구별로 몇 달씩만 더 거슬러 확인(진행 위치는 _scan에 저장)."""
     bjd = json.load(open(BJD, encoding='utf-8')) if os.path.exists(BJD) else {}
+    scan = bjd.pop('_scan', {})
+    cur = int(now_kst().strftime('%Y%m'))
     for gu, dongs in need.items():
-        miss = {d for d in dongs if f'{gu}|{d}' not in bjd}
-        ym = int(now_kst().strftime('%Y%m'))
-        while miss and ym >= 201901:
-            if CALLS['trade'] > 1500:
-                warn('법정동 코드 확인 호출이 많아 다음 실행으로 넘김'); break
+        if not {d for d in dongs if f'{gu}|{d}' not in bjd}:
+            continue
+        ym = add_month(int(scan[gu]), -1) if gu in scan else cur
+        for _ in range(months_per_run):
+            if ym < 201901 or time.time() - T0 > MINUTES * 60 / 3:
+                break
             CALLS['trade'] += 1
             try:
                 x = ET.fromstring(http(TRADE, {'LAWD_CD': SEOUL[gu], 'DEAL_YMD': ym, 'numOfRows': 1000, 'pageNo': 1}))
             except Exception as e:
                 warn(f'법정동 코드 확인 실패 {gu} {ym}: {e}'); break
             for it in x.iter('item'):
-                d = (it.findtext('umdNm') or '').strip(); s = (it.findtext('sggCd') or '').strip(); u = (it.findtext('umdCd') or '').strip()
-                if d and s and u:
-                    bjd[f'{gu}|{d}'] = s + u
-            miss = {d for d in dongs if f'{gu}|{d}' not in bjd}
+                d = (it.findtext('umdNm') or '').strip(); sg = (it.findtext('sggCd') or '').strip(); u = (it.findtext('umdCd') or '').strip()
+                if d and sg and u:
+                    bjd[f'{gu}|{d}'] = sg + u
+            scan[gu] = ym
+            if not {d for d in dongs if f'{gu}|{d}' not in bjd}:
+                break
             ym = add_month(ym, -1)
+    out = dict(sorted(bjd.items())); out['_scan'] = scan
     with open(BJD, 'w', encoding='utf-8') as f:
-        json.dump(dict(sorted(bjd.items())), f, ensure_ascii=False, indent=0)
+        json.dump(out, f, ensure_ascii=False, indent=0)
+    miss = sum(1 for g, ds in need.items() for d in ds if f'{g}|{d}' not in bjd)
+    if miss:
+        print(f'법정동 코드 아직 못 찾은 동 {miss}곳 — 다음 실행에서 더 거슬러 확인', flush=True)
     return bjd
 
 
@@ -235,7 +245,7 @@ def main():
     msg = (f'건축물대장: 이번 실행 기본정보 {done["basic"]:,} · 타입별 {done["types"]:,} · 대장 없음 {done["none"]:,} · 오류 {done["err"]:,}'
            f' (호출 {CALLS["hub"]:,}회, 법정동 확인 {CALLS["trade"]:,}회){" · 중단: " + stop if stop else ""}'
            f' / 누적 기본정보 {have:,}/{len(lots):,} · 타입별 {havet:,}')
-    print(msg)
+    print(msg, flush=True)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
             f.write(msg + '\n')
