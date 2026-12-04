@@ -114,6 +114,10 @@ th.sort{cursor:pointer}th.sort:hover{color:var(--ink)}
 .pk .chgc{font-size:17px;font-weight:700;white-space:nowrap;text-align:right}.pk .chgc small{display:block;font-size:13px;font-weight:500}
 .sumline{background:var(--soft);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
 #rk-pins h3{margin:4px 0 10px}
+.cards.cx{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.tyl{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);display:grid;gap:1px;font-size:13px;font-variant-numeric:tabular-nums}
+.tyl li{display:grid;grid-template-columns:4.6em 3.4em minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 4px;border-radius:6px;cursor:pointer;min-height:30px}
+.tyl li:hover,.tyl li:focus-visible{background:var(--soft)}.tyl li b{font-size:13px}.tyl .r{color:var(--muted);text-align:right;white-space:nowrap}
 .loading{color:var(--muted);font-size:14px;padding:12px 0}
 a{color:inherit}
 .hide{display:none!important}
@@ -556,23 +560,27 @@ async function renderRank(){
   if(!v.rank.some(([k])=>k===RK.sort))RK.sort=v.rank[0][0];
   $('#rk-sort').innerHTML=v.rank.map(([k,l])=>`<option value="${k}"${k===RK.sort?' selected':''}>${l}</option>`).join('');
   document.querySelectorAll('#rk-u button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===RK.unit));
-  const stat=rows=>{const n=rows.length,top=n?rows.reduce((m,r)=>r.p>m.p?r:m,rows[0]):null;return{n,top,mx:top?top.p:null,sum:rows.reduce((x,r)=>x+r.p,0),mp:rmed(rows.map(r=>r.p)),mq:kind==='s'?rmed(rows.map(r=>r.q)):kind==='w'?rmed(rows.map(r=>r.dep)):null}};
+  const stat=rows=>{const n=rows.length,top=n?rows.reduce((m,r)=>r.p>m.p?r:m,rows[0]):null;return{n,top,mx:top?top.p:null,mn:n?rows.reduce((m,r)=>Math.min(m,r.p),Infinity):null,sum:rows.reduce((x,r)=>x+r.p,0),mp:rmed(rows.map(r=>r.p)),mq:kind==='s'?rmed(rows.map(r=>r.q)):kind==='w'?rmed(rows.map(r=>r.dep)):null}};
   const rowsOf=t=>t.tr.filter(r=>inP(r)&&aOk(r.a)&&pOk(r.p));
   const CXM={};RKT.forEach(t=>{(CXM[t.k]=CXM[t.k]||{k:t.k,n:t.n,b:t.b,g:t.g,d:t.d,j:t.j,types:[]}).types.push(t)});
   const cxS=c=>{const rows=c.types.flatMap(t=>rowsOf(t).map(r=>({...r,t})));return stat(rows)};
   const tyS=t=>stat(rowsOf(t).map(r=>({...r,t})));
   const mid=st=>kind==='s'?`평당 ${lowU(st.n,pyf(st.mq))}`:kind==='j'?`중위 ${lowU(st.n,eok(st.mp))}`:`중위 ${lowU(st.n,manw(st.mp))} · 보증금 ${lowU(st.n,eok(st.mq))}`;
-  const cc=(c,st)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span><button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
+  // 단지 카드 안 타입(전용㎡)별 줄: 같은 필터·기간의 건수·중위·가격 범위(작은 면적부터, 거래 있는 타입 모두)
+  const tyRows=c=>{const L=c.types.map(t=>({t,st:tyS(t)})).filter(x=>x.st.n>0).sort((a,b)=>a.t.t-b.t.t);if(!L.length)return'';
+    return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400"> ${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span>중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="r">${st.n>1?v.pf(st.mn)+'~'+v.pf(st.mx):''}</span></li>`}).join('')+'</ul>'};
+  const cc=(c,st)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span>${tyRows(c)}<button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const tc=(t,st)=>{const k=t.k+'#'+t.t,pin=RKPINS.includes(k);return`<div class="card" role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}"><b>${esc(t.n)} <span style="font-weight:600">${t.t}㎡형</span></b><span class="m">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년${bTy(t.k,t.t)?' · '+nf(bTy(t.k,t.t))+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · 중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${dstr(st.top.d)})</span>`:''}</span><button type="button" class="pin" data-pin="${esc(k)}" aria-pressed="${pin}" aria-label="관심 타입 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n}[RK.sort],ty=RK.unit==='ty';
   const list=(ty?RKT.filter(qOk).map(t=>({t,st:tyS(t)})):Object.values(CXM).filter(c=>qOk({...c,n:c.n})).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
   const fl=(S.band!=='전체'?` · 전용 ${S.band}`:'')+(pr?` · 거래금액 ${S.price}`:'');
-  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. 위 필터(구·동·면적·금액대·기간)를 따릅니다. ※ 표본 3건 미만 중위값. ${ty?'':'단지 단위 값은 여러 평형이 섞인 값이니 평형을 맞춰 보려면 「타입 단위」나 전용면적 필터를 쓰세요. '}카드를 누르면 아래 단지 조회에 상세가 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
+  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. 위 필터(구·동·면적·금액대·기간)를 따릅니다. ※ 표본 3건 미만 중위값. ${ty?'':'단지 카드의 첫 줄은 여러 타입이 섞인 단지 전체 값이고, 아래 줄은 같은 조건의 타입(전용㎡)별 건수·중위·가격 범위입니다(줄을 누르면 그 타입 상세). '}카드를 누르면 아래 단지 조회에 상세가 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
   const pins=RKPINS.map(k=>{const[lk,py]=k.split('#');if(py){const t=RKT.find(t=>t.k===lk&&t.t===+py);return t?tc(t,tyS(t)):''}return CXM[lk]?cc(CXM[lk],cxS(CXM[lk])):''}).filter(Boolean);
-  $('#rk-pins').innerHTML=pins.length?`<h3>내 관심 단지·타입${S.gu?' ('+esc(S.gu)+(S.dong?' '+esc(S.dong):'')+' 안)':''}</h3><div class="cards">${pins.join('')}</div><h3>자동 정렬</h3>`:'';
+  $('#rk-pins').innerHTML=pins.length?`<h3>내 관심 단지·타입${S.gu?' ('+esc(S.gu)+(S.dong?' '+esc(S.dong):'')+' 안)':''}</h3><div class="cards${pins.length&&RKPINS.some(k=>!k.includes('#'))?' cx':''}">${pins.join('')}</div><h3>자동 정렬</h3>`:'';
+  $('#rk-cards').classList.toggle('cx',!ty);
   $('#rk-cards').innerHTML=list.length?list.slice(0,RK.cshown).map(x=>ty?tc(x.t,x.st):cc(x.c,x.st)).join(''):`<p class="empty">조회 기간에 조건에 맞는 ${v.nm} 거래가 없습니다</p>`;
   $('#rk-more').classList.toggle('hide',list.length<=RK.cshown);
-  document.querySelectorAll('#rank .card').forEach(el=>{const go=()=>openLot(el.dataset.k,el.dataset.t?+el.dataset.t:null);el.onclick=e=>{if(e.target.closest('.pin'))return;go()};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go()}});
+  document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#rank .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;RKPINS=RKPINS.includes(k)?RKPINS.filter(x=>x!==k):[...RKPINS,k];saveRk();renderRank()});
   renderPeakA(kind,v,inP,aOk,pOk,ymTxt(m0,m1),fl);
 }
