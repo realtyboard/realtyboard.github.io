@@ -29,7 +29,7 @@ jobs:
           SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
           GH_TOKEN: ${{ github.token }}
           EXPOS_MINUTES: '320'
-          EXPOS_WORKERS: '5'
+          EXPOS_WORKERS: '8'
         run: python scripts/seoul_expos.py
       - name: 저장
         run: |
