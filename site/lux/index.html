@@ -72,6 +72,8 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .low{color:var(--muted)}.low::after{content:'※';font-size:11px;margin-left:1px}
 .toolrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.pkper{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-bottom:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}.pkper .pkl{font-weight:600;font-size:14px}.pkper .pkin{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.pkper input{padding:0 8px}.pkper .note{margin:0 0 0 4px}
+@media(max-width:640px){.pkper{grid-template-columns:1fr}.pkper .pkl{margin-top:6px}}
 .toolrow input[type=search]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1 1 240px}
 .toolrow label{display:inline-flex;gap:6px;align-items:center;font-size:14px;min-height:44px}
 .toolrow input[type=checkbox]{width:20px;height:20px;accent-color:#00463c}
@@ -156,10 +158,13 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <h2 id="pk-title">직전 최고가 대비 최근 거래</h2>
   <p class="sub" id="pk-sub"></p>
   <div id="pk-body">
+  <div class="pkper">
+    <span class="pkl">최근 거래 기간</span><span class="pkin"><input type="month" id="pa0" class="btn" aria-label="최근 거래 기간 시작월">~<input type="month" id="pa1" class="btn" aria-label="최근 거래 기간 종료월"><span class="note">= 위 조회 기간(바꾸면 함께 바뀜)</span></span>
+    <span class="pkl" id="pk-p-l">직전 최고가 기간</span><span class="pkin"><input type="month" id="pk0" class="btn" aria-label="직전 최고가 기간 시작월" min="2019-01">~<input type="month" id="pk1" class="btn" aria-label="직전 최고가 기간 종료월" min="2019-01"><button type="button" class="btn" id="pk-clr">전체 기간</button><span class="note">비우면 2019년~최근 거래 직전</span></span>
+  </div>
   <div class="toolrow">
     <div class="seg2" id="pk-mode" role="group" aria-label="보기"><button type="button" data-m="dn" aria-pressed="true">최고가 아래</button><button type="button" data-m="up" aria-pressed="false">최고가 이상</button><button type="button" data-m="all" aria-pressed="false">전체</button></div>
     <select id="pk-sort" class="btn" style="padding:0 10px"><option value="amt">변동폭(억) 큰 순</option><option value="pct">변동률(%) 큰 순</option><option value="date">최근 거래일 순</option><option value="max">직전 최고가 높은 순</option></select>
-    <span id="pk-p" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px"><span id="pk-p-l">직전 최고가 기간</span><input type="month" id="pk0" class="btn" style="padding:0 8px" aria-label="직전 최고가 기간 시작월" min="2019-01">~<input type="month" id="pk1" class="btn" style="padding:0 8px" aria-label="직전 최고가 기간 종료월" min="2019-01"><button type="button" class="btn" id="pk-clr">전체 기간</button></span>
     <label id="pk-dir-l"><input type="checkbox" id="pk-dir">직거래는 최근 거래에서 제외</label>
     <button class="btn" id="copy-pk" type="button">표 복사</button>
   </div>
@@ -390,7 +395,7 @@ function renderPeak(){
     if(S.v==='s'&&Math.max(top.p,rec.p)<S.x*1e4)return;const an=t.tr.filter(r=>inA(r.ym)).length;
     rows.push({t,rec,top,diff:rec.p-top.p,pct:rec.p/top.p-1,an})});
   const dn=rows.filter(r=>r.diff<0),up=rows.filter(r=>r.diff>=0);
-  const pkOn=S.pkP[0]||S.pkP[1],pkL=pkOn?`${ymL(S.pkP[0]||201901)}~${S.pkP[1]?ymL(S.pkP[1]):''}`:'';$('#pk-p-l').textContent=hi==='최고가'?'직전 최고가 기간':'직전 최고 보증금 기간';$('#pk-clr').disabled=!pkOn;
+  const pkOn=S.pkP[0]||S.pkP[1],pkL=pkOn?`${ymL(S.pkP[0]||201901)}~${S.pkP[1]?ymL(S.pkP[1]):''}`:'';$('#pk-p-l').textContent=hi==='최고가'?'직전 최고가 기간':'직전 최고 보증금 기간';$('#pk-clr').disabled=!pkOn;$('#pa0').value=i2m(S.a[0]);$('#pa1').value=i2m(S.a[1]);
   $('#pk-sub').textContent=S.v==='j'?`조회 기간 ${perL(...S.a)} 안에서 타입별 가장 최근 전세 계약을, 그 이전(2019년 이후) 같은 타입 전세 최고 보증금과 비교합니다${pkOn?` (최고 보증금은 ${pkL} 계약 중에서만, 최근 계약 이전)`:''}. 매매 최고가 ${S.x}억 이상 이력 타입${S.gu?' · '+S.gu:''}${S.area?' · 전용 '+$('#f-area').selectedOptions[0].text:''}. 신규·갱신 계약 구분 없이 모두 포함.`:`조회 기간 ${perL(...S.a)} 안에서 타입별 가장 최근 매매를, 그 이전(2019년 이후) 같은 타입 최고가와 비교합니다${pkOn?` (최고가는 ${pkL} 계약 중에서만, 최근 거래 이전)`:''}. 직전 최고가 또는 최근 거래가가 ${S.x}억 이상인 타입${S.gu?' · '+S.gu:''}${S.area?' · 전용 '+$('#f-area').selectedOptions[0].text:''}. 실거래 기준(호가 미포함).`;
   $('#pk-sum').innerHTML=rows.length?`비교 가능한 타입 <b>${nf(rows.length)}개</b> 중 직전 ${hi}보다 낮게 계약 <b>${nf(dn.length)}개(${nf(dn.length/rows.length*100,1)}%)</b>, 같거나 높게 계약 <b>${nf(up.length)}개(${nf(up.length/rows.length*100,1)}%)</b> · 최근/직전 ${hi} 중위 <b class="${cls(med(rows.map(r=>r.pct)))}">${sg(med(rows.map(r=>r.pct)))}</b>`:'조건에 맞는 타입이 없습니다';
   let L=S.pk==='dn'?dn:S.pk==='up'?up:rows;
@@ -512,6 +517,7 @@ document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{S.pk=b.da
 $('#pk-sort').onchange=e=>{S.pks=e.target.value;renderPeak()};
 $('#pk-dir').onchange=e=>{S.pkDir=e.target.checked;renderPeak()};
 ['#pk0','#pk1'].forEach(i=>$(i).onchange=()=>{let a=m2i($('#pk0').value)||0,b=m2i($('#pk1').value)||0;if(a&&b&&a>b){[a,b]=[b,a];$('#pk0').value=i2m(a);$('#pk1').value=i2m(b)}S.pkP=[a,b];S.pkn=30;renderPeak()});
+['#pa0','#pa1'].forEach(i=>$(i).onchange=()=>{const a=$('#pa0').value,b=$('#pa1').value;if(!a||!b)return;$('#a0').value=a;$('#a1').value=b;if(readInputs()){S.pkn=30;render()}});
 $('#pk-clr').onclick=()=>{$('#pk0').value='';$('#pk1').value='';S.pkP=[0,0];S.pkn=30;renderPeak()};
 $('#pkmore').onclick=()=>{S.pkn+=50;renderPeak()};
 $('#copy-pk').onclick=()=>copy([`${$('#pk-title').textContent} · 조회 기간 ${perL(...S.a)} · ${S.x}억 이상${S.v==='s'?'':' 매매 이력 타입'}${S.gu?' · '+S.gu:''}${S.pkP[0]||S.pkP[1]?' · 직전 최고 기간 '+ymL(S.pkP[0]||201901)+'~'+(S.pkP[1]?ymL(S.pkP[1]):''):''}`,['구','법정동','단지명','전용(㎡형)',S.v==='s'?'직전 최고가(만원)':'직전 최고 보증금(만원)','최고 일자','최고 층',S.v==='s'?'최근 거래가(만원)':'최근 보증금(만원)','최근 계약일','최근 층','직거래','변동(만원)','변동률','조회 기간 '+V().nm].join('\t'),...PK.map(r=>[r.t.g,r.t.d,r.t.n,r.t.t,r.top.p,dstr(r.top.d),r.top.f,r.rec.p,dstr(r.rec.d),r.rec.f,r.rec.z?'Y':'',r.diff,(r.pct*100).toFixed(1)+'%',r.an].join('\t'))].join('\n'),`${nf(PK.length)}개 타입을 복사했습니다`);
@@ -544,7 +550,7 @@ document.querySelectorAll('#f-cu button').forEach(b=>b.onclick=()=>{S.cu=b.datas
    Y0=m.years[0];YN=LYr-Y0+1;Q=[];for(let y=Y0;y<=LYr;y++)for(let q=1;q<=4;q++){if(y===LYr&&(q-1)*3+1>LMo)break;Q.push([y,q])}
    PRE={l12:[P.L12,P.P12],ytd:[P['T'+CY],P['T'+(CY-1)]||P['T'+CY]],l3:[P.L3,P.PY3],y25:[P['Y'+fy],P['Y'+(fy-1)]||P['Y'+fy]]};
    $('#pb-ytd').textContent=`${CY}년 1~${cmM}월 vs 전년 동기`;$('#pb-y').textContent=`${fy}년 vs ${fy-1}년`;
-   S.a=[...P.L12];S.b=[...P.P12];['#a0','#a1','#b0','#b1'].forEach(i=>{$(i).min=`${Y0}-01`;$(i).max=i2m(m.last_ym)});
+   S.a=[...P.L12];S.b=[...P.P12];['#a0','#a1','#b0','#b1','#pa0','#pa1','#pk0','#pk1'].forEach(i=>{$(i).min=`${Y0}-01`;$(i).max=i2m(m.last_ym)});
    const lq=Q[Q.length-1],qm0=(lq[1]-1)*3+1;
    $('#qnote').textContent=`분기별, 계약일 기준, 해제 거래 제외. ${lq[0]}년 ${lq[1]}분기는 ${qm0===LMo?LMo+'월':qm0+'~'+LMo+'월'}만 있고, ${ymL(m.cm%100===12?m.cm+89:m.cm+1)} 이후 계약은 신고기한 미도래로 일부만 반영된 잠정치입니다. 매일 오전 6시경 자동 갱신(${m.built_at}). 증감 색: 상승 빨강 · 하락 파랑.`;
    $('#chip').textContent=`국토부 실거래 ${dd(m.from).slice(0,7)}~${dd(m.to)} · 대상 ${nf(m.lux.lots)}개 단지 · ${nf(m.lux.types)}개 타입 · ${m.built_at} 갱신`;
