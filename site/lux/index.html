@@ -159,6 +159,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="toolrow">
     <div class="seg2" id="pk-mode" role="group" aria-label="보기"><button type="button" data-m="dn" aria-pressed="true">최고가 아래</button><button type="button" data-m="up" aria-pressed="false">최고가 이상</button><button type="button" data-m="all" aria-pressed="false">전체</button></div>
     <select id="pk-sort" class="btn" style="padding:0 10px"><option value="amt">변동폭(억) 큰 순</option><option value="pct">변동률(%) 큰 순</option><option value="date">최근 거래일 순</option><option value="max">직전 최고가 높은 순</option></select>
+    <span id="pk-p" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px"><span id="pk-p-l">직전 최고가 기간</span><input type="month" id="pk0" class="btn" style="padding:0 8px" aria-label="직전 최고가 기간 시작월" min="2019-01">~<input type="month" id="pk1" class="btn" style="padding:0 8px" aria-label="직전 최고가 기간 종료월" min="2019-01"><button type="button" class="btn" id="pk-clr">전체 기간</button></span>
     <label id="pk-dir-l"><input type="checkbox" id="pk-dir">직거래는 최근 거래에서 제외</label>
     <button class="btn" id="copy-pk" type="button">표 복사</button>
   </div>
@@ -232,7 +233,7 @@ const ymL=ym=>String(ym).slice(0,4)+'.'+String(ym).slice(4);
 const perL=(a,b)=>a===b?ymL(a):`${ymL(a)}~${ymL(b)}`;
 
 let T=[],ALL=[];const RENT={};
-const S={v:'s',cu:'cx',x:30,gu:'',area:'',a:[0,0],b:[0,0],bOn:true,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30};
+const S={v:'s',cu:'cx',x:30,gu:'',area:'',a:[0,0],b:[0,0],bOn:true,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
 let CX={};let PINS=[];try{PINS=JSON.parse(localStorage.getItem('lux-pins')||'[]')}catch(e){}
 let BLD={};
 const bInfo=k=>{const b=BLD?.[k];if(!b)return null;const[u,h,dc,fl,pk,vr,ty]=b;return{u,h,dc,fl,pk,vr,ty}};
@@ -385,11 +386,12 @@ function renderPeak(){
   document.querySelectorAll('#pk-mode button').forEach(b=>b.textContent={dn:hi+' 아래',up:hi+' 이상',all:'전체'}[b.dataset.m]);
   const rows=[];
   T.forEach(t=>{if(!typeOk(t)||!t.tr.length||(S.v!=='s'&&t.max<S.x*1e4))return;let ri=-1;for(let i=t.tr.length-1;i>=0;i--){const r=t.tr[i];if(inA(r.ym)&&!(S.pkDir&&r.z)){ri=i;break}}if(ri<0)return;
-    const rec=t.tr[ri],prev=t.tr.filter(r=>r.d<rec.d);if(!prev.length)return;const top=prev.reduce((m,r)=>r.p>m.p?r:m,prev[0]);
+    const rec=t.tr[ri],prev=t.tr.filter(r=>r.d<rec.d&&(!S.pkP[0]||r.ym>=S.pkP[0])&&(!S.pkP[1]||r.ym<=S.pkP[1]));if(!prev.length)return;const top=prev.reduce((m,r)=>r.p>m.p?r:m,prev[0]);
     if(S.v==='s'&&Math.max(top.p,rec.p)<S.x*1e4)return;const an=t.tr.filter(r=>inA(r.ym)).length;
     rows.push({t,rec,top,diff:rec.p-top.p,pct:rec.p/top.p-1,an})});
   const dn=rows.filter(r=>r.diff<0),up=rows.filter(r=>r.diff>=0);
-  $('#pk-sub').textContent=S.v==='j'?`조회 기간 ${perL(...S.a)} 안에서 타입별 가장 최근 전세 계약을, 그 이전(2019년 이후) 같은 타입 전세 최고 보증금과 비교합니다. 매매 최고가 ${S.x}억 이상 이력 타입${S.gu?' · '+S.gu:''}${S.area?' · 전용 '+$('#f-area').selectedOptions[0].text:''}. 신규·갱신 계약 구분 없이 모두 포함.`:`조회 기간 ${perL(...S.a)} 안에서 타입별 가장 최근 매매를, 그 이전(2019년 이후) 같은 타입 최고가와 비교합니다. 직전 최고가 또는 최근 거래가가 ${S.x}억 이상인 타입${S.gu?' · '+S.gu:''}${S.area?' · 전용 '+$('#f-area').selectedOptions[0].text:''}. 실거래 기준(호가 미포함).`;
+  const pkOn=S.pkP[0]||S.pkP[1],pkL=pkOn?`${ymL(S.pkP[0]||201901)}~${S.pkP[1]?ymL(S.pkP[1]):''}`:'';$('#pk-p-l').textContent=hi==='최고가'?'직전 최고가 기간':'직전 최고 보증금 기간';$('#pk-clr').disabled=!pkOn;
+  $('#pk-sub').textContent=S.v==='j'?`조회 기간 ${perL(...S.a)} 안에서 타입별 가장 최근 전세 계약을, 그 이전(2019년 이후) 같은 타입 전세 최고 보증금과 비교합니다${pkOn?` (최고 보증금은 ${pkL} 계약 중에서만, 최근 계약 이전)`:''}. 매매 최고가 ${S.x}억 이상 이력 타입${S.gu?' · '+S.gu:''}${S.area?' · 전용 '+$('#f-area').selectedOptions[0].text:''}. 신규·갱신 계약 구분 없이 모두 포함.`:`조회 기간 ${perL(...S.a)} 안에서 타입별 가장 최근 매매를, 그 이전(2019년 이후) 같은 타입 최고가와 비교합니다${pkOn?` (최고가는 ${pkL} 계약 중에서만, 최근 거래 이전)`:''}. 직전 최고가 또는 최근 거래가가 ${S.x}억 이상인 타입${S.gu?' · '+S.gu:''}${S.area?' · 전용 '+$('#f-area').selectedOptions[0].text:''}. 실거래 기준(호가 미포함).`;
   $('#pk-sum').innerHTML=rows.length?`비교 가능한 타입 <b>${nf(rows.length)}개</b> 중 직전 ${hi}보다 낮게 계약 <b>${nf(dn.length)}개(${nf(dn.length/rows.length*100,1)}%)</b>, 같거나 높게 계약 <b>${nf(up.length)}개(${nf(up.length/rows.length*100,1)}%)</b> · 최근/직전 ${hi} 중위 <b class="${cls(med(rows.map(r=>r.pct)))}">${sg(med(rows.map(r=>r.pct)))}</b>`:'조건에 맞는 타입이 없습니다';
   let L=S.pk==='dn'?dn:S.pk==='up'?up:rows;
   const k={amt:r=>S.pk==='up'?-r.diff:r.diff,pct:r=>S.pk==='up'?-r.pct:r.pct,date:r=>-r.rec.d,max:r=>-r.top.p}[S.pks];
@@ -509,8 +511,10 @@ $('#presets').querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{const p=b.data
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{S.pk=b.dataset.m;S.pkn=30;renderPeak()});
 $('#pk-sort').onchange=e=>{S.pks=e.target.value;renderPeak()};
 $('#pk-dir').onchange=e=>{S.pkDir=e.target.checked;renderPeak()};
+['#pk0','#pk1'].forEach(i=>$(i).onchange=()=>{let a=m2i($('#pk0').value)||0,b=m2i($('#pk1').value)||0;if(a&&b&&a>b){[a,b]=[b,a];$('#pk0').value=i2m(a);$('#pk1').value=i2m(b)}S.pkP=[a,b];S.pkn=30;renderPeak()});
+$('#pk-clr').onclick=()=>{$('#pk0').value='';$('#pk1').value='';S.pkP=[0,0];S.pkn=30;renderPeak()};
 $('#pkmore').onclick=()=>{S.pkn+=50;renderPeak()};
-$('#copy-pk').onclick=()=>copy([`${$('#pk-title').textContent} · 조회 기간 ${perL(...S.a)} · ${S.x}억 이상${S.v==='s'?'':' 매매 이력 타입'}${S.gu?' · '+S.gu:''}`,['구','법정동','단지명','전용(㎡형)',S.v==='s'?'직전 최고가(만원)':'직전 최고 보증금(만원)','최고 일자','최고 층',S.v==='s'?'최근 거래가(만원)':'최근 보증금(만원)','최근 계약일','최근 층','직거래','변동(만원)','변동률','조회 기간 '+V().nm].join('\t'),...PK.map(r=>[r.t.g,r.t.d,r.t.n,r.t.t,r.top.p,dstr(r.top.d),r.top.f,r.rec.p,dstr(r.rec.d),r.rec.f,r.rec.z?'Y':'',r.diff,(r.pct*100).toFixed(1)+'%',r.an].join('\t'))].join('\n'),`${nf(PK.length)}개 타입을 복사했습니다`);
+$('#copy-pk').onclick=()=>copy([`${$('#pk-title').textContent} · 조회 기간 ${perL(...S.a)} · ${S.x}억 이상${S.v==='s'?'':' 매매 이력 타입'}${S.gu?' · '+S.gu:''}${S.pkP[0]||S.pkP[1]?' · 직전 최고 기간 '+ymL(S.pkP[0]||201901)+'~'+(S.pkP[1]?ymL(S.pkP[1]):''):''}`,['구','법정동','단지명','전용(㎡형)',S.v==='s'?'직전 최고가(만원)':'직전 최고 보증금(만원)','최고 일자','최고 층',S.v==='s'?'최근 거래가(만원)':'최근 보증금(만원)','최근 계약일','최근 층','직거래','변동(만원)','변동률','조회 기간 '+V().nm].join('\t'),...PK.map(r=>[r.t.g,r.t.d,r.t.n,r.t.t,r.top.p,dstr(r.top.d),r.top.f,r.rec.p,dstr(r.rec.d),r.rec.f,r.rec.z?'Y':'',r.diff,(r.pct*100).toFixed(1)+'%',r.an].join('\t'))].join('\n'),`${nf(PK.length)}개 타입을 복사했습니다`);
 $('#f-rank').onchange=e=>{S.rank=e.target.value;S.cshown=24;renderFeat()};
 $('#cmore').onclick=()=>{S.cshown+=24;renderFeat()};
 $('#q').addEventListener('input',e=>{S.q=e.target.value;S.shown=60;renderTypes()});
