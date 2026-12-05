@@ -16,9 +16,18 @@ jobs:
               u=f'http://openapi.seoul.go.kr:8088/{K}/json/{S}/{a}/{b}/{d}/'
               with urllib.request.urlopen(u, timeout=180) as r: j=json.loads(r.read().decode())
               b=j.get(S,{}); return b.get('list_total_count'), b.get('row',[])
-          import re
-          for fmt in ('json','xml'):
-              u=f'http://openapi.seoul.go.kr:8088/{K}/{fmt}/{S}/2001/2005/2026-12-05/'
-              raw=urllib.request.urlopen(u, timeout=180).read().decode()
-              print(fmt, ' '.join(raw[:1800].split()), flush=True)
+          def cnt(d, a=1, b=1000):
+              u=f'http://openapi.seoul.go.kr:8088/{K}/json/{S}/{a}/{b}/{d}/'
+              try:
+                  j=json.loads(urllib.request.urlopen(u, timeout=180).read().decode()); blk=j.get(S) or {}
+                  rows=blk.get('row',[]); big=sum(1 for r in rows if float(r.get('EXPOS_CMAR_SN') or 0)>9e15)
+                  return blk.get('list_total_count',0), len(rows), big
+              except Exception as e: return str(e)[:60],0,0
+          tot=0
+          for y in range(2000,2027):
+              t,n,big=cnt(str(y)); print('Y',y,t,'sample big',big,'/',n, flush=True)
+              if isinstance(t,int): tot+=t
+          print('sum',tot)
+          for d in ('20','2'):
+              print('P',d,cnt(d,1,5), flush=True)
           PY
