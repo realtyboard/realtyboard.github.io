@@ -37,6 +37,7 @@ h3{font-size:16px;margin:0 0 8px}
 .top select option{background:#ffffff;color:#10201c}
 .top select{color-scheme:light}
 .rng{display:flex;align-items:center;gap:6px}.rng input{width:100%;min-width:0}.rng i{font-style:normal;color:#cfe5dc}
+.xbase{margin:-2px 0 14px;font-size:14px;color:#e6f5c8;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px}.xbase b{color:#fff}
 #f-x-l{grid-column:span 2}#f-x-l select{margin-top:4px}
 @media(max-width:520px){#f-x-l{grid-column:1/-1}}
 .per{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;margin-bottom:10px}
@@ -125,6 +126,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
     <label>자치구<select id="f-gu"></select></label>
     <label>전용면적<select id="f-area"><option value="">전체</option><option value="0-85">85㎡ 이하</option><option value="85-135">85~135㎡</option><option value="135-200">135~200㎡</option><option value="200-9999">200㎡ 초과</option></select></label>
   </div>
+  <p class="xbase" id="x-base">고가 아파트 기준: <b>2019년 이후 매매 거래금액 20억원 이상</b> 거래가 1건 이상 있었던 단지(해당 단지의 모든 타입). 금액 범위 하한은 20억부터 입력됩니다.</p>
   <div class="per">
     <fieldset><legend>조회 기간</legend><label>시작월<input type="month" id="a0"></label><label>종료월<input type="month" id="a1"></label></fieldset>
     <fieldset><legend>비교 기간</legend><label>시작월<input type="month" id="b0"></label><label>종료월<input type="month" id="b1"></label><label class="chk"><input type="checkbox" id="b-on" checked>비교 사용</label></fieldset>
@@ -558,7 +560,7 @@ document.querySelectorAll('#f-cu button').forEach(b=>b.onclick=()=>{S.cu=b.datas
   T.forEach(t=>{(CX[t.k]=CX[t.k]||{k:t.k,n:t.n,b:t.b,g:t.g,d:t.d,j:t.j,types:[]}).types.push(t)});
   $('#f-gu').innerHTML='<option value="">서울 전체</option>'+GU.filter(g=>T.some(t=>t.g===g)).map(g=>`<option>${esc(g)}</option>`).join('');
   {const m=META,P=m.periods,LYr=Math.floor(m.last_ym/100),LMo=m.last_ym%100,CY=Math.floor(m.cm/100),cmM=m.cm%100,fy=LMo===12?LYr:LYr-1,dd=v=>{const t=String(v);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)};
-   Y0=m.years[0];YN=LYr-Y0+1;Q=[];for(let y=Y0;y<=LYr;y++)for(let q=1;q<=4;q++){if(y===LYr&&(q-1)*3+1>LMo)break;Q.push([y,q])}
+   Y0=m.years[0];$('#x-base').innerHTML=`고가 아파트 기준: <b>${Y0}년 이후 매매 거래금액 20억원 이상</b> 거래가 1건 이상 있었던 단지(해당 단지의 모든 타입). 금액 범위 하한은 20억부터 입력됩니다.`;YN=LYr-Y0+1;Q=[];for(let y=Y0;y<=LYr;y++)for(let q=1;q<=4;q++){if(y===LYr&&(q-1)*3+1>LMo)break;Q.push([y,q])}
    PRE={l12:[P.L12,P.P12],ytd:[P['T'+CY],P['T'+(CY-1)]||P['T'+CY]],l3:[P.L3,P.PY3],y25:[P['Y'+fy],P['Y'+(fy-1)]||P['Y'+fy]]};
    $('#pb-ytd').textContent=`${CY}년 1~${cmM}월 vs 전년 동기`;$('#pb-y').textContent=`${fy}년 vs ${fy-1}년`;
    S.a=[...P.L12];S.b=[...P.P12];['#a0','#a1','#b0','#b1','#pa0','#pa1','#pk0','#pk1'].forEach(i=>{$(i).min=`${Y0}-01`;$(i).max=i2m(m.last_ym)});
