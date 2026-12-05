@@ -12,6 +12,7 @@ from apt_common import *
 
 OUT_APT = os.path.join(ROOT, 'site', 'apt', 'data')
 OUT_LUX = os.path.join(ROOT, 'site', 'lux', 'data')
+LUX_MIN = 500000   # 고가 아파트 대상: 2019년 이후 이 금액(만원) 이상 매매가 1건 이상 있었던 단지
 PY = 3.3058
 REGION = {'종로구': '도심권', '중구': '도심권', '용산구': '도심권',
           '성동구': '동북권', '광진구': '동북권', '동대문구': '동북권', '중랑구': '동북권', '성북구': '동북권', '강북구': '동북권', '도봉구': '동북권', '노원구': '동북권',
@@ -282,7 +283,7 @@ def build_trades(S, r):
 def build_lux(S, r, meta):
     S = S.copy(); r = r.copy()
     S['평형'] = np.floor(S['전용면적']).astype(int); r['평형'] = np.floor(r['전용면적']).astype(int)
-    mx = S.groupby(['lot', '평형'])['가격'].max(); LOTS = set(mx[mx >= 200000].index.get_level_values(0))
+    mx = S.groupby(['lot', '평형'])['가격'].max(); LOTS = set(mx[mx >= LUX_MIN].index.get_level_values(0))
     S2 = S[S['lot'].isin(LOTS)].sort_values('계약일자'); R2 = r[r['lot'].isin(LOTS)]
     types = sorted(set(zip(S2['lot'], S2['평형'])))
     name = pd.concat([S[['lot', '아파트명']], r[['lot', '아파트명']]]).groupby('lot')['아파트명'].agg(lambda v: v.value_counts().index[0])
@@ -292,7 +293,7 @@ def build_lux(S, r, meta):
     TR = {k: [[int(str(d).replace('-', '')), int(p), fl(f), 1 if z == '직거래' else 0] for d, p, f, z in zip(g['계약일자'], g['가격'], g['층'], g['거래유형'])]
           for k, g in S2.groupby(['lot', '평형'])}
     sale = [[lot, name[lot], built[lot], int(py), round(float(area.loc[(lot, py), 'min']), 2), round(float(area.loc[(lot, py), 'max']), 2), TR[(lot, py)]] for lot, py in types]
-    lm = dict(meta, lux={'lots': len(LOTS), 'types': len(types), 'trades': int(sum(len(x[6]) for x in sale))})
+    lm = dict(meta, lux={'min': LUX_MIN // 10000, 'lots': len(LOTS), 'types': len(types), 'trades': int(sum(len(x[6]) for x in sale))})
     dump({'meta': lm, 'types': sale}, os.path.join(OUT_LUX, 'lux_sale.json'))
     rent = {}
     for (lot, py), g in R2.groupby(['lot', '평형']):

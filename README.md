@@ -6,7 +6,7 @@
 |---|---|---|
 | 상업업무용 | https://realtyboard.github.io/ | 상업업무용 부동산 매매 (2006년~) |
 | 아파트 | https://realtyboard.github.io/apt/ | 서울 아파트 매매·전월세, 구·동·단지·평형, 금리·한국부동산원 구별 지수 (2019년~) |
-| 고가 아파트 | https://realtyboard.github.io/lux/ | 20억 이상 거래 이력 단지·타입별 실거래, 직전 최고가 대비 |
+| 고가 아파트 | https://realtyboard.github.io/lux/ | 50억 이상 거래 이력 단지·타입별 실거래, 직전 최고가 대비 |
 
 - 사이트 주소: https://realtyboard.github.io/
 - 데이터: 국토교통부 상업업무용 부동산 매매 실거래가 자료(공공데이터포털 API), 2006년 1월~
