@@ -132,9 +132,9 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="bar1"><div class="brand"><nav class="nav"><a href="../">상업업무용</a><a href="../apt/">아파트</a><a href="./" aria-current="page">고가 아파트</a></nav></div><span class="chip" id="chip">자료 불러오는 중</span></div>
   <div class="vrow"><span>거래 유형</span><div class="seg2" id="f-v" role="group" aria-label="거래 유형"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div><span class="note" id="v-note"></span></div>
   <div class="filters">
-    <label id="f-x-l"><span id="f-x-t">거래금액 범위(억, 이상~이하)</span><span class="rng"><input type="number" id="f-x0" min="50" step="1" inputmode="decimal" value="100" aria-label="최소 금액(억, 이상)"><i>~</i><input type="number" id="f-x1" min="50" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
+    <label id="f-x-l"><span id="f-x-t">거래금액 범위(억, 이상~이하)</span><span class="rng"><input type="number" id="f-x0" min="50" step="1" inputmode="decimal" value="50" aria-label="최소 금액(억, 이상)"><i>~</i><input type="number" id="f-x1" min="50" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
       <span id="x-dr"></span>
-      <select id="f-xp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="50-">50억 이상</option><option value="70-">70억 이상</option><option value="100-">100억 이상</option><option value="150-">150억 이상</option><option value="50-70">50~70억</option><option value="70-100">70~100억</option><option value="100-150">100~150억</option></select></label>
+      <select id="f-xp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="50-">50억 이상</option><option value="70-">70억 이상</option><option value="150-">150억 이상</option><option value="50-70">50~70억</option><option value="70-100">70~100억</option><option value="100-">100억~</option></select></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>전용면적<select id="f-area"><option value="">전체</option><option value="0-85">85㎡ 이하</option><option value="85-135">85~135㎡</option><option value="135-200">135~200㎡</option><option value="200-9999">200㎡ 초과</option></select></label>
   </div>
@@ -256,7 +256,7 @@ const ymL=ym=>String(ym).slice(0,4)+'.'+String(ym).slice(4);
 const perL=(a,b)=>a===b?ymL(a):`${ymL(a)}~${ymL(b)}`;
 
 let T=[],ALL=[];const RENT={};
-let XMIN=50;const S={v:'s',cu:'cx',x:100,xh:null,gu:'',area:'',a:[0,0],b:[0,0],bOn:true,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
+let XMIN=50;const S={v:'s',cu:'cx',x:50,xh:null,gu:'',area:'',a:[0,0],b:[0,0],bOn:true,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
 const xOk=p=>p>=S.x*1e4&&(S.xh==null||p<=S.xh*1e4);   // 금액 범위: 하한 이상 ~ 상한 이하(만원)
 const ek=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2}),xL=()=>S.xh==null?`${ek(S.x)}억 이상`:`${ek(S.x)}~${ek(S.xh)}억`;
 let CX={};let PINS=[];try{PINS=JSON.parse(localStorage.getItem('lux-pins')||'[]')}catch(e){}
