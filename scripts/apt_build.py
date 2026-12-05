@@ -315,7 +315,7 @@ def build_lux(S, r, meta):
           for k, g in S2.groupby(['lot', '평형'])}
     sale = [[lot, name[lot], built[lot], int(py), round(float(area.loc[(lot, py), 'min']), 2), round(float(area.loc[(lot, py), 'max']), 2), TR[(lot, py)]] for lot, py in types]
     lm = dict(meta, lux={'min': LUX_MIN // 10000, 'lots': len(LOTS), 'types': len(types), 'trades': int(sum(len(x[6]) for x in sale))})
-    dump({'meta': lm, 'types': sale}, os.path.join(OUT_LUX, 'lux_sale.json'))
+    dump({'meta': lm, 'macro': load_macro(), 'types': sale}, os.path.join(OUT_LUX, 'lux_sale.json'))
     rent = {}
     for (lot, py), g in R2.groupby(['lot', '평형']):
         if (lot, py) not in TR:
