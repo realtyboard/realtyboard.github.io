@@ -2,8 +2,13 @@ name: 타입별 세대수(서울시 전유공유면적표) 수집
 
 on:
   schedule:
-    - cron: '23 */6 * * *'   # 6시간마다 이어받기. 다 모은 뒤에는 바로 끝남(180일마다 다시 받음)
+    - cron: '23 19 * * *'   # 매일 04:23 KST: 그날 바뀐 줄(변경분)만 받음(1분 안팎). 06:07 갱신 때 사이트에 반영
   workflow_dispatch:
+    inputs:
+      full:
+        description: '전체 다시 받기(약 2천만 줄, 수십 시간 — 보통은 필요 없음)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,19 +28,20 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet pandas
-      - name: 전유공유면적표 블록 이어받기 → 다 모이면 단지·평형별 세대수 집계
+      - name: 변경분 받기(평소) / 전체 블록 이어받기(전체 다시 받기 중일 때)
         id: collect
         env:
           SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
           GH_TOKEN: ${{ github.token }}
           EXPOS_MINUTES: '320'
           EXPOS_WORKERS: '8'
+          EXPOS_FULL: ${{ inputs.full && '1' || '' }}
         run: python scripts/seoul_expos.py
       - name: 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f data/bldg_types.json ]; then git add data/bldg_types.json; fi
+          git add -A data/bldg_types.json data/bldg_types_inc.json 2>/dev/null || git add -A data/
           if git diff --cached --quiet; then echo "바뀐 것 없음"; else
             git commit -m "타입별 세대수 집계 $(TZ=Asia/Seoul date +%Y-%m-%d)"
             git pull --rebase origin main && git push

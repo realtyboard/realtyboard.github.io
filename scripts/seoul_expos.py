@@ -9,10 +9,16 @@
 - 실행 시간이 다 되면 멈추고, 다음 실행이 빠진 블록부터 이어서 받음
 - 모든 블록이 모이면: 면적일련번호로 중복 제거 → 호(대장일련번호)별 전유면적 합 → 단지·전용면적 정수(㎡)별 세대수
   → data/bldg_types.json {단지: {평형: [세대수, 최소면적, 최대면적]}, '_meta': {...}}
-- 다 모은 뒤 180일이 지나면 블록을 지우고 처음부터 다시 받음
-- 환경변수: SEOUL_KEY, GH_TOKEN, EXPOS_MINUTES(최대 실행 분, 기본 320), EXPOS_WORKERS(기본 5)
+- 다 모은 뒤에는 전체를 다시 받지 않음(약 2천만 줄·수십 시간). 대신 매일 '변경분'만 받음:
+  WORK_DTTM(작업일시) 조건으로 그날 바뀐 줄만 조회(하루 1~2만 줄 = 십여 번 호출, 1분 안팎)
+  → 아파트 전유 줄을 Release의 delta.csv.gz(면적일련번호 기준 최신값)에 쌓음
+  → 전체 집계본에 없던 단지(새로 사용승인된 단지)는 쌓인 변경분으로 타입별 세대수를 만들어 bldg_types.json에 추가
+  → 이미 있는 단지는 전체 집계본 값을 그대로 씀(전체를 다시 받을 때만 바뀜)
+  진행 상태: data/bldg_types_inc.json {until: 마지막으로 받은 날, new: 변경분으로 만든 단지 목록, rows: 쌓인 줄 수}
+- 전체 다시 받기는 수동 실행(EXPOS_FULL=1)일 때만
+- 환경변수: SEOUL_KEY, GH_TOKEN, EXPOS_MINUTES(최대 실행 분, 기본 320), EXPOS_WORKERS(기본 5), EXPOS_FULL(1이면 전체 다시 받기)
 """
-import os, sys, csv, gzip, json, time, math, shutil, subprocess, threading, urllib.request
+import os, sys, csv, gzip, json, time, math, shutil, datetime, subprocess, threading, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 from apt_common import ROOT, now_kst
@@ -26,7 +32,9 @@ MINUTES = float(os.environ.get('EXPOS_MINUTES', '320'))
 WORKERS = int(os.environ.get('EXPOS_WORKERS', '5'))
 OUT = os.path.join(ROOT, 'data', 'bldg_types.json')
 WORK = os.path.join(ROOT, 'expos_work')
-REFRESH_DAYS = 180
+INC = os.path.join(ROOT, 'data', 'bldg_types_inc.json')
+DELTA = 'delta.csv.gz'
+FULL = os.environ.get('EXPOS_FULL', '').strip() == '1'
 T0 = time.time()
 LOCK = threading.Lock()
 STAT = {'pages': 0, 'retry_pages': 0, 'retry_ok': 0, 'nonjson': 0, 'timeout': 0, 'other': 0}
@@ -77,10 +85,10 @@ def keep(r):
     return (str(r.get('EXPOS_CMAR_SN') or ''), k, str(r.get('BDRG_SN') or ''), round(a, 4))
 
 
-def get_page(p, total, waits):
-    """p쪽(1,000줄) 받기. waits = 실패 뒤 기다릴 초 목록(길이 = 재시도 횟수)"""
+def get_page(p, total, waits, day=None):
+    """p쪽(1,000줄) 받기. waits = 실패 뒤 기다릴 초 목록(길이 = 재시도 횟수). day='YYYY-MM-DD'면 그날 바뀐 줄만"""
     a, b = p * 1000 + 1, min(p * 1000 + 1000, total)
-    url = SB.API.format(key=SB.SKEY, svc=SVC, a=a, b=b)
+    url = SB.API.format(key=SB.SKEY, svc=SVC, a=a, b=b) + (urllib.parse.quote(day) + '/' if day else '')
     for i in range(len(waits) + 1):
         body = ''
         try:
@@ -99,9 +107,10 @@ def get_page(p, total, waits):
             if not blk:
                 res = j.get('RESULT', {})
                 if res.get('CODE') == 'INFO-200':
-                    return []
+                    return ([], 0) if day else []
                 raise RuntimeError(f"{res.get('CODE')} {res.get('MESSAGE')}")
-            return [x for x in map(keep, blk.get('row', [])) if x]
+            rows = [x for x in map(keep, blk.get('row', [])) if x]
+            return (rows, int(blk.get('list_total_count') or 0)) if day else rows
         except Exception as e:
             msg = (str(e) or type(e).__name__).replace(SB.SKEY, '***')
             if 'JSON' not in msg:
@@ -163,20 +172,107 @@ def aggregate(names, total):
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     shutil.rmtree(WORK, ignore_errors=True)
-    for n in names:   # 집계가 끝난 블록은 지움(다음 갱신 주기에 처음부터 다시 받음)
+    for n in list(names) + [DELTA]:   # 집계가 끝난 블록·변경분은 지움(이후는 변경분만 매일 받음)
         ghc('release', 'delete-asset', TAG, n, '-y', check=False)
+    save_inc({'until': now_kst().strftime('%Y-%m-%d'), 'new': [], 'rows': 0})
     return len(ho), len(T)
+
+
+# ---------- 매일 변경분 ----------
+def save_inc(d):
+    with open(INC, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+
+
+def fetch_day(day):
+    """WORK_DTTM이 day인 줄 전부(아파트 전유만). 쪽 하나라도 끝내 실패하면 예외(그날을 처리하지 않음)"""
+    rows, total = get_page(0, 1000, [10, 30, 60], day)
+    if total <= 1000:
+        return rows, total
+    with ThreadPoolExecutor(WORKERS) as ex:
+        rest = list(ex.map(lambda p: get_page(p, total, [10, 30, 60], day)[0], range(1, math.ceil(total / 1000))))
+    return rows + [x for r in rest for x in r], total
+
+
+def types_of(rows):
+    """[(면적일련번호, 대장일련번호, 면적)] → {평형: [세대수, 최소, 최대]}"""
+    ho = {}
+    for sn, bd, a in rows:
+        ho[bd] = ho.get(bd, 0) + a
+    t = {}
+    for a in ho.values():
+        c = t.setdefault(str(int(math.floor(a))), [0, a, a])
+        c[0] += 1; c[1] = min(c[1], a); c[2] = max(c[2], a)
+    return {py: [v[0], round(v[1], 2), round(v[2], 2)] for py, v in sorted(t.items(), key=lambda x: int(x[0]))}
+
+
+def incremental():
+    T = json.load(open(OUT, encoding='utf-8'))
+    meta = T.get('_meta', {})
+    inc = json.load(open(INC, encoding='utf-8')) if os.path.exists(INC) else \
+        {'until': datetime.datetime.strptime(meta['built'], '%Y%m%d').strftime('%Y-%m-%d'), 'new': [], 'rows': 0}
+    today = now_kst().date()
+    d = datetime.date.fromisoformat(inc['until'])   # 마지막 날은 다시 받음(그날 뒤늦게 바뀐 줄까지)
+    days = []
+    while d <= today:
+        days.append(d.isoformat()); d += datetime.timedelta(days=1)
+    os.makedirs(WORK, exist_ok=True)
+    have = ghc('release', 'download', TAG, '-D', WORK, '--pattern', DELTA, '--clobber', check=False).returncode == 0
+    D = {}
+    if have and os.path.exists(os.path.join(WORK, DELTA)):
+        with gzip.open(os.path.join(WORK, DELTA), 'rt', encoding='utf-8') as f:
+            for sn, k, bd, a in csv.reader(f):
+                D[sn] = (k, bd, float(a))
+    n0, got, calls, until = len(D), 0, 0, inc['until']
+    for day in days:
+        try:
+            rows, total = fetch_day(day)
+        except Exception as e:
+            say(f'::warning::{day} 변경분 받기 실패(다음 실행에서 다시): {e}'); break
+        calls += max(1, math.ceil(total / 1000))
+        for sn, k, bd, a in rows:
+            D[sn] = (k, bd, a)
+        got += len(rows); until = day
+        say(f'{day}: 바뀐 줄 {total:,} 중 아파트 전유 {len(rows):,}')
+    base = set(T) - {'_meta'} - set(inc.get('new', []))
+    by = {}
+    for sn, (k, bd, a) in D.items():
+        if k not in base:
+            by.setdefault(k, []).append((sn, bd, a))
+    changed = 0
+    for k, rows in by.items():
+        t = types_of(rows)
+        if T.get(k) != t:
+            T[k] = t; changed += 1
+    new = sorted(by)
+    if changed:
+        with open(OUT, 'w', encoding='utf-8') as f:
+            json.dump(T, f, ensure_ascii=False, separators=(',', ':'))
+    if len(D) != n0:
+        path = os.path.join(WORK, DELTA)
+        with gzip.open(path, 'wt', encoding='utf-8', newline='') as f:
+            csv.writer(f).writerows([sn, k, bd, a] for sn, (k, bd, a) in D.items())
+        ghc('release', 'upload', TAG, path, '--clobber')
+    shutil.rmtree(WORK, ignore_errors=True)
+    save_inc({'until': until, 'new': new, 'rows': len(D)})
+    msg = (f'타입별 세대수 변경분: {days[0]}~{until} 호출 {calls}번, 아파트 전유 {got:,}줄'
+           f' → 쌓인 변경분 {len(D):,}줄, 전체 집계본에 없던 단지 {len(new)}곳(이번에 바뀐 단지 {changed}곳)'
+           f' / 전체 집계본 {meta.get("built")}')
+    say(msg)
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+            f.write('left=0\ndone=0\n')
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+            f.write(msg + '\n')
 
 
 def main():
     if not SB.SKEY:
         say('SEOUL_KEY 없음 — 건너뜀'); return
     have = assets()
-    if os.path.exists(OUT):
-        meta = json.load(open(OUT, encoding='utf-8')).get('_meta', {})
-        age = (now_kst().date() - datetime_from(meta.get('built'))).days if meta.get('built') else 9999
-        if age < REFRESH_DAYS:
-            say(f'타입별 세대수: {meta.get("built")} 집계본 사용 중(다시 받기까지 {REFRESH_DAYS - age}일)'); return
+    if os.path.exists(OUT) and not (FULL or have):   # 전체 집계본이 있고, 전체 다시 받기 중이 아니면 변경분만
+        incremental(); return
     _, total = SB.page(SVC, 1, 1)
     nblocks = math.ceil(math.ceil(total / 1000) / BLOCK)
     todo = [b for b in range(nblocks) if b not in covered(have)]
@@ -211,11 +307,6 @@ def main():
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
             f.write(msg + '\n')
-
-
-def datetime_from(s):
-    import datetime
-    return datetime.datetime.strptime(s, '%Y%m%d').date()
 
 
 if __name__ == '__main__':

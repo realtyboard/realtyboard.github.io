@@ -20,6 +20,6 @@
 - 워크플로
   - `update.yml`: 매일 06:07 KST 실거래 갱신+배포. `site/`·`scripts/`·워크플로 push 때는 데이터를 새로 받지 않고 다시 빌드·배포만. update→deploy 두 job.
   - `bldg.yml`: 03:37 KST 서울시 건축물대장 기본정보(`scripts/seoul_bldg.py`).
-  - `seoul_expos.yml`: 타입별 세대수(`scripts/seoul_expos.py`, 전유공유면적표 약 2천만 줄). 블록 단위로 Release `bldg-expos`에 이어받기, 남은 블록이 있으면 스스로 다시 실행. 다 모이면 `data/bldg_types.json` 집계.
+  - `seoul_expos.yml`: 타입별 세대수(`scripts/seoul_expos.py`, 전유공유면적표 약 2천만 줄). 전체 집계(2026-12-05 완료)는 다시 받지 않고, 매일 04:23 KST에 WORK_DTTM(작업일시) 조건으로 그날 바뀐 줄만 받음(1분 안팎). 변경분은 Release `bldg-expos`의 delta.csv.gz에 쌓고, 전체 집계본에 없던 새 단지만 `data/bldg_types.json`에 추가. 진행 상태 `data/bldg_types_inc.json`. 전체 다시 받기는 수동 실행 때 full 체크(수십 시간, 블록 이어받기·자동 재실행).
   - `update.yml`·`bldg.yml`은 concurrency `rt-update` 공유(대기 실행은 1개만 남음).
 - GitHub 예약 실행(schedule)은 가끔 안 돈다 — 실행 기록을 확인하고 빠졌으면 수동 실행(workflow_dispatch).
