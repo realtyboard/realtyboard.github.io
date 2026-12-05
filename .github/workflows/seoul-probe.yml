@@ -16,14 +16,9 @@ jobs:
               u=f'http://openapi.seoul.go.kr:8088/{K}/json/{S}/{a}/{b}/{d}/'
               with urllib.request.urlopen(u, timeout=180) as r: j=json.loads(r.read().decode())
               b=j.get(S,{}); return b.get('list_total_count'), b.get('row',[])
-          for d in ['2026-12-05']:
-              sets=[]
-              for a in (1,1001,2001,12001):
-                  t,rows=get(a,a+999,d)
-                  sn=[r.get('EXPOS_CMAR_SN') for r in rows]
-                  print(d,a,'total',t,'rows',len(rows),'uniq sn',len(set(sn)),'first',sn[:2],'wd',rows[0].get('WORK_DTTM') if rows else None, flush=True)
-                  sets.append(set(sn))
-              print('overlap 1-2',len(sets[0]&sets[1]),'1-3',len(sets[0]&sets[2]))
-              apt=[r for r in rows if r.get('EPCM_SE_CD_NM')=='전유']
-              print('sample keys', list(rows[0].keys()) if rows else None)
+          import re
+          for fmt in ('json','xml'):
+              u=f'http://openapi.seoul.go.kr:8088/{K}/{fmt}/{S}/2001/2005/2026-12-05/'
+              raw=urllib.request.urlopen(u, timeout=180).read().decode()
+              print(fmt, ' '.join(raw[:1800].split()), flush=True)
           PY
