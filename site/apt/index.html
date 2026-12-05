@@ -60,8 +60,8 @@ h3{font-size:16px;margin:0 0 8px}
 .dr>input:disabled{opacity:.5}
 .drs{display:flex;justify-content:space-between;font-size:12px;color:#b9d6cb;margin-top:-2px}
 .rng{display:flex;align-items:center;gap:6px}.rng i{font-style:normal;color:#cfe5dc}
-#f-pr-l{grid-column:span 2}#f-pr-l select{margin-top:4px}
-@media(max-width:520px){#f-pr-l{grid-column:1/-1}}
+#f-pr-l,#f-ar-l{grid-column:span 2}#f-pr-l select,#f-ar-l select{margin-top:4px}
+@media(max-width:520px){#f-pr-l,#f-ar-l{grid-column:1/-1}}
 .seg{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:10px;overflow:hidden;min-height:44px}
 .seg button{flex:1;font:inherit;font-size:15px;border:0;background:rgba(0,0,0,.18);color:#e6f5c8;cursor:pointer;padding:0 8px}
 .seg button[aria-pressed=true]{background:var(--lime);color:#0c2a23;font-weight:700}
@@ -161,11 +161,13 @@ a{color:inherit}
     <label>보기<div class="seg" id="f-view" role="group" aria-label="보기"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
-    <label>전용면적<select id="f-band"></select></label>
+    <label>기간<select id="f-per"></select></label>
+    <label id="f-ar-l">전용면적(㎡, 초과~이하 · 60·85·102·135 경계)<span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span>
+      <span id="a-dr"></span>
+      <select id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="전체">전체 면적</option><option>60㎡ 이하</option><option>60~85㎡</option><option>85~102㎡</option><option>102~135㎡</option><option>135㎡ 초과</option><option>85㎡ 이하</option><option>85㎡ 초과</option></select></label>
     <label id="f-pr-l">매매 거래금액(억, 초과~이하)<span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
       <span id="p-dr"></span>
       <select id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></label>
-    <label>기간<select id="f-per"></select></label>
   </div>
 
   <div class="headline">
@@ -387,7 +389,8 @@ function syncFilters(){
   const ds=S.gu&&DG?DG.dongs.filter(d=>d.startsWith(S.gu+'|')).map(d=>d.split('|')[1]):[];
   fillSel($('#f-dong'),S.gu?(DG?[['','구 전체'],...ds.map(d=>[d,d])]:[['','동 자료 불러오는 중']]):[['','구를 먼저 선택']],S.dong);
   $('#f-dong').disabled=!S.gu||!DG;
-  fillSel($('#f-band'),C.bands.map(b=>[b,b==='전체'?'전체 면적':b]),S.band);$('#f-band').disabled=!!S.dong;
+  {const ad=!!S.dong,[a,b]=bandR(S.band)||[0,1e9];['#f-a0','#f-a1','#f-ap'].forEach(id=>$(id).disabled=ad);ARR&&ARR.disable(ad);
+   if(document.activeElement!==$('#f-a0'))$('#f-a0').value=a||'';if(document.activeElement!==$('#f-a1'))$('#f-a1').value=b>=1e9?'':b;ARR&&ARR.set(a||null,b>=1e9?null:b)}
   const pd=!!S.dong||S.view!=='s';['#f-p0','#f-p1','#f-pp'].forEach(id=>$(id).disabled=pd);PRR&&PRR.disable(pd);
   if(document.activeElement!==$('#f-p0'))$('#f-p0').value=S.p0??'';if(document.activeElement!==$('#f-p1'))$('#f-p1').value=S.p1??'';
   fillSel($('#f-per'),PER.map(p=>[p.id,p.c?`${p.l} vs ${p.cl}`:p.l]),S.per);
@@ -401,13 +404,14 @@ function saveURL(){const q=new URLSearchParams();if(S.view!=='s')q.set('v',S.vie
   const u=location.pathname+(q.toString()?'?'+q:'')+location.hash;if(u!==location.pathname+location.search+location.hash)history.replaceState(null,'',u)}
 function loadURL(){const q=new URLSearchParams(location.search);if(!q.toString())return;const n=x=>{const y=parseFloat(x);return Number.isFinite(y)&&y>0?y:null};
   if(['s','j','w'].includes(q.get('v')))S.view=q.get('v');if(C.gus.includes(q.get('gu')))S.gu=q.get('gu');if(S.gu&&q.get('dong'))S.dong=q.get('dong');
-  if(C.bands.includes(q.get('band')))S.band=q.get('band');if(S.view==='s'){S.p0=n(q.get('p0'));S.p1=n(q.get('p1'));if(S.p0!=null&&S.p1!=null&&S.p1<=S.p0)S.p1=null;PRR.set(S.p0,S.p1)}
+  {const b=q.get('band'),r=bandR(b);if(r&&bandOf(...r)===b&&r.every(v=>AST.includes(v)))S.band=b}if(S.view==='s'){S.p0=n(q.get('p0'));S.p1=n(q.get('p1'));if(S.p0!=null&&S.p1!=null&&S.p1<=S.p0)S.p1=null;PRR.set(S.p0,S.p1)}
   if(PER.some(x=>x.id===q.get('per')))S.per=q.get('per')}
 function render(){
   if(!C)return;syncFilters();saveURL();
   const p=per(),key=regKey(),cur=getP(key,p.k),cmp=getP(key,p.c),V=VIEW[S.view];
   const bandL=(S.band==='전체'||S.dong?'':` 전용 ${S.band}`)+(priceOn()?` 거래금액 ${priceL()}`:'');
   if(S.dong&&!DG){$('#headline').textContent='동 자료 불러오는 중';return}
+  if(!S.dong&&S.band!=='전체'&&!C.P['서울']?.[S.band]){$('#headline').textContent='면적 범위 자료 불러오는 중';loadB2();return}
   if(priceOn()&&PRCK!==prcKey()){buildPRC();return}
   if(!cur){$('#headline').textContent=`${place()}: 해당 기간 거래가 없습니다`;$('#kpis').innerHTML='';return}
   const n=cur[V.cnt],nc=cmp?.[V.cnt],v=cur[V.val],vc=cmp?.[V.val];
@@ -602,7 +606,18 @@ const manw=v=>fin(v)?nf(v,v%1?1:0)+'만':'—';
 const RV={s:{nm:'매매',p:'거래가',pf:eok,rank:[['n','거래 건수'],['mq','중위 평당가'],['mx','최고 거래가'],['sum','거래 총액']]},
   j:{nm:'전세',p:'보증금',pf:eok,rank:[['n','거래 건수'],['mp','중위 보증금'],['mx','최고 보증금']]},
   w:{nm:'월세',p:'월세',pf:manw,rank:[['n','거래 건수'],['mp','중위 월세'],['mx','최고 월세']]}};
-const BANDR={'60㎡ 이하':[0,60],'60~85㎡':[60,85],'85~102㎡':[85,102],'102~135㎡':[102,135],'135㎡ 초과':[135,1e9]};
+// 전용면적 범위: 구간 경계(60·85·102·135㎡)로 이어진 범위만 고를 수 있음(사전 집계값 사용). 라벨 ↔ [하한, 상한]
+const AST=[0,60,85,102,135,1e9];
+function bandR(b){if(!b||b==='전체')return null;let m;if(m=b.match(/^(\d+)㎡ 이하$/))return[0,+m[1]];if(m=b.match(/^(\d+)㎡ 초과$/))return[+m[1],1e9];if(m=b.match(/^(\d+)~(\d+)㎡$/))return[+m[1],+m[2]];return null}
+const bandOf=(lo,hi)=>{lo=lo||0;hi=hi==null||hi>=1e9?1e9:hi;return lo===0&&hi>=1e9?'전체':lo===0?`${hi}㎡ 이하`:hi>=1e9?`${lo}㎡ 초과`:`${lo}~${hi}㎡`};
+// 입력값을 경계로 맞춤: 하한은 그 값 이하의 가장 가까운 경계, 상한은 그 값 이상의 가장 가까운 경계(입력한 범위를 포함하도록)
+const snapLo=v=>v==null?null:[...AST].reverse().find(x=>x<=v)??0,snapHi=v=>v==null?null:AST.find(x=>x>=v)??1e9;
+const BANDR=new Proxy({},{get:(_,b)=>bandR(b)});
+let B2=null,B2L=null;
+function loadB2(){if(B2L)return B2L;B2L=get('data/site_band2.json').then(j=>{B2=j;for(const[reg,o]of Object.entries(j.P))Object.assign(C.P[reg]||(C.P[reg]={}),o);
+  for(const[reg,o]of Object.entries(j.M))Object.assign(C.M[reg]||(C.M[reg]={}),o);render()}).catch(()=>{B2L=null;toast('면적 범위 자료를 불러오지 못했습니다')});return B2L}
+function setArea(lo,hi){lo=snapLo(lo);hi=snapHi(hi);if(hi!=null&&lo!=null&&hi<=lo)hi=null;if(hi===0)hi=null;
+  S.band=bandOf(lo,hi);{const r=bandR(S.band)||[0,1e9];$('#f-a0').value=r[0]||'';$('#f-a1').value=r[1]>=1e9?'':r[1]}$('#f-ap').value='';S.shown=100;render()}
 async function loadTrd(kind,gi){if(TRD[kind][gi])return TRD[kind][gi];
   const J=await get(`data/tr_${kind}_g${String(gi).padStart(2,'0')}.json`),g=C.gus[gi],out=[];
   for(const[k,ts]of Object.entries(J.t)){const[,d,j]=k.split('|'),[n,b]=J.n[k];for(const[py,rows]of Object.entries(ts)){const t=+py;
@@ -684,7 +699,7 @@ $('#copy-pk').onclick=()=>{const kind=S.view;copy([`${$('#pk-title').textContent
 
 /* ---------- 최근 거래 ---------- */
 let LIST=[];
-const inBand=a=>S.band==='전체'||S.dong?true:({'60㎡ 이하':a<=60,'60~85㎡':a>60&&a<=85,'85~102㎡':a>85&&a<=102,'102~135㎡':a>102&&a<=135,'135㎡ 초과':a>135})[S.band];
+const inBand=a=>{if(S.band==='전체'||S.dong)return true;const r=bandR(S.band);return a>r[0]&&a<=r[1]};
 function renderList(){
   if(!REC){$('#tx').innerHTML='<tbody><tr><td class="loading">최근 거래 불러오는 중</td></tr></tbody>';return}
   const q=S.q.trim();LIST=REC.rows.filter(r=>(!S.gu||r[1]===S.gu)&&(!S.dong||r[2]===S.dong)&&inBand(r[5])&&(!priceOn()||pIn(r[8]))&&!(S.noDir&&r[9]==='직거래')&&(!q||(r[2]+' '+r[3]+' '+r[4]).includes(q)));
@@ -698,8 +713,8 @@ function renderList(){
 async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let done=false;try{done=document.execCommand('copy')}catch(_){}t.remove();toast(done?ok:'복사가 막혀 있습니다. 직접 드래그해 복사해 주세요')}}
 document.querySelectorAll('#f-view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;if(S.view!=='s'){S.p0=S.p1=null;PRR.set(null,null)}S.sort='cnt';S.dir=-1;render()});
 // 두 손잡이 범위 슬라이더: steps = 고를 수 있는 값(억), 마지막 Infinity = 상한 없음. 끌 때 onInput, 놓을 때 onCommit
-function dualRange(box,steps,onInput,onCommit){const n=steps.length-1;
-  box.innerHTML=`<div class="dr"><div class="dr-track"><div class="dr-fill"></div></div><input type="range" min="0" max="${n}" step="1" value="0" aria-label="하한"><input type="range" min="0" max="${n}" step="1" value="${n}" aria-label="상한"></div><div class="drs"><span>${steps[0].toLocaleString('ko-KR')}억</span></div>`;
+function dualRange(box,steps,onInput,onCommit,unit='억'){const n=steps.length-1;
+  box.innerHTML=`<div class="dr"><div class="dr-track"><div class="dr-fill"></div></div><input type="range" min="0" max="${n}" step="1" value="0" aria-label="하한"><input type="range" min="0" max="${n}" step="1" value="${n}" aria-label="상한"></div><div class="drs"><span>${steps[0].toLocaleString('ko-KR')}${unit}</span></div>`;
   const[a,b]=box.querySelectorAll('input'),fill=box.querySelector('.dr-fill');
   const paint=()=>{fill.style.left=(+a.value/n*100)+'%';fill.style.right=(100-+b.value/n*100)+'%';a.style.zIndex=+a.value>=n-1?3:1};
   const vals=()=>[steps[+a.value],steps[+b.value]===Infinity?null:steps[+b.value]];
@@ -720,7 +735,9 @@ $('#f-p0').onchange=$('#f-p1').onchange=()=>setPr(numIn($('#f-p0').value),numIn(
 $('#f-pp').onchange=e=>{const v=e.target.value;if(!v)return;const[a,b]=v.split('-');setPr(a?+a:null,b?+b:null)};
 $('#f-gu').onchange=e=>{S.gu=e.target.value;S.dong='';S.lot=null;S.shown=100;render()};
 $('#f-dong').onchange=e=>{S.dong=e.target.value;S.shown=100;render()};
-$('#f-band').onchange=e=>{S.band=e.target.value;S.shown=100;render()};
+const ARR=dualRange($('#a-dr'),AST.map(v=>v>=1e9?Infinity:v),(lo,hi)=>{$('#f-a0').value=lo||'';$('#f-a1').value=hi??''},(lo,hi)=>setArea(lo||null,hi),'㎡');
+$('#f-a0').onchange=$('#f-a1').onchange=()=>setArea(numIn($('#f-a0').value),numIn($('#f-a1').value));
+$('#f-ap').onchange=e=>{const v=e.target.value;if(!v)return;S.band=v;$('#f-ap').value='';S.shown=100;render()};
 $('#f-per').onchange=e=>{S.per=e.target.value;render()};
 $('#lq').addEventListener('input',e=>{S.lq=e.target.value;renderLots()});$('#lq-gu').onchange=()=>renderLots();
 $('#q').addEventListener('input',e=>{S.q=e.target.value;S.shown=100;renderList()});

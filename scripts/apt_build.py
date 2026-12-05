@@ -29,6 +29,24 @@ AGE_BINS = [-100, 5, 10, 20, 30, 1000]; AGE_LB = ['5년 이내', '6~10년', '11~
 BANDS = ['전체'] + AREA_LB
 
 
+def _blab(lo, hi):
+    lo, hi = int(lo), hi
+    return f'{int(hi)}㎡ 이하' if lo == 0 else f'{lo}㎡ 초과' if hi >= 1e9 else f'{lo}~{int(hi)}㎡'
+
+
+# 면적 범위 = 구간 경계(60·85·102·135㎡)로 이어진 범위. 단일 구간은 site_core, 2개 이상 이어진 범위는 site_band2(화면에서 고를 때 불러옴)
+BR = {_blab(AREA_BINS[i], AREA_BINS[j + 1]): (AREA_BINS[i], AREA_BINS[j + 1]) for i in range(5) for j in range(i, 5) if not (i == 0 and j == 4)}
+COMBOS = [b for b in BR if b not in AREA_LB]
+assert all(b in BR for b in AREA_LB)
+
+
+def bsel(df, b):
+    if b == '전체':
+        return df
+    lo, hi = BR[b]
+    return df[(df['전용면적'] > lo) & (df['전용면적'] <= hi)]
+
+
 def ri(x):
     return None if x is None or pd.isna(x) else int(round(float(x)))
 
@@ -99,11 +117,11 @@ def periods(S, r):
 
 
 # ---------------- 집계 ----------------
-def monthly(S, s, r, months, level_col, regions, bands=True, lite=False):
+def monthly(S, s, r, months, level_col, regions, bands=True, lite=False, blist=None):
     MI = {m: i for i, m in enumerate(months)}
     out = {}
-    for b in (BANDS if bands else ['전체']):
-        Sb = S if b == '전체' else S[S['면적대'] == b]; rb = r if b == '전체' else r[r['면적대'] == b]; sb = s if b == '전체' else s[s['면적대'] == b]
+    for b in (blist or (BANDS if bands else ['전체'])):
+        Sb = bsel(S, b); rb = bsel(r, b); sb = bsel(s, b)
         g = Sb.groupby([level_col, 'ym']); jj = rb[rb['유형'] == '전세'].groupby([level_col, 'ym']); ww = rb[rb['유형'] == '월세'].groupby([level_col, 'ym'])
         A = {'sn': g.size(), 'sp': g['가격'].median(), 'sq': g['평당가'].median(), 'jn': jj.size(), 'jp': jj['보증금'].median(), 'jq': jj['평당보증금'].median(),
              'wn': ww.size(), 'wr': ww['월세'].median()}
@@ -131,7 +149,7 @@ def period_stats(S, s, r, P, level_col, regions, bands):
     for pk, (a, b_) in P.items():
         Sp = S[(S['ym'] >= a) & (S['ym'] <= b_)]; rp = r[(r['ym'] >= a) & (r['ym'] <= b_)]; sp_ = s[(s['ym'] >= a) & (s['ym'] <= b_)]
         for b in bands:
-            Sb = Sp if b == '전체' else Sp[Sp['면적대'] == b]; rb = rp if b == '전체' else rp[rp['면적대'] == b]; sb = sp_ if b == '전체' else sp_[sp_['면적대'] == b]
+            Sb = bsel(Sp, b); rb = bsel(rp, b); sb = bsel(sp_, b)
             g = Sb.groupby(level_col); jb = rb[rb['유형'] == '전세']; wb_ = rb[rb['유형'] == '월세']; jj = jb.groupby(level_col); ww = wb_.groupby(level_col)
             cols = {'sn': g.size(), 'ss': g['가격'].sum() / 1e4, 'sp': g['가격'].median(), 'sq': g['평당가'].median(), 'smax': g['가격'].max(),
                     'cn': sb[sb['해제']].groupby(level_col).size(), 'jn': jj.size(), 'jp': jj['보증금'].median(), 'jq': jj['평당보증금'].median(),
@@ -195,6 +213,9 @@ def build_apt(s, S, r, P, cm, last_ym, years):
                        'jeonse': int((r['유형'] == '전세').sum()), 'wolse': int((r['유형'] == '월세').sum())}}
     dump({'meta': meta, 'macro': load_macro(), 'months': months, 'gus': GU, 'bands': BANDS, 'M': M, 'P': Pst}, os.path.join(OUT_APT, 'site_core.json'))
     dump({'dongs': dongs, 'Md': Md, 'Pd': Pd}, os.path.join(OUT_APT, 'site_dong.json'))
+    M2 = {**monthly(S, s, r, months, '구분', ['서울'], blist=COMBOS), **monthly(S, s, r, months, '구', GU, blist=COMBOS)}
+    P2 = {**period_stats(S, s, r, P, '구분', ['서울'], COMBOS), **period_stats(S, s, r, P, '구', GU, COMBOS)}
+    dump({'bands': COMBOS, 'M': M2, 'P': P2}, os.path.join(OUT_APT, 'site_band2.json'))
     dump({'rows': [[str(a.계약일자), a.구, a.법정동, a.지번, a.아파트명, round(float(a.전용면적), 2), a.층, a.건축년도, int(a.가격), a.거래유형, a.매수자구분] for a in REC.itertuples()],
           'cancel': int(s[(s['ym'] >= recent_from) & s['해제']].shape[0])}, os.path.join(OUT_APT, 'site_recent.json'))
     # 해제 거래(금액 범위 필터의 해제율 계산용): [구 번호, 계약년월, 거래금액(만원), 전용면적×100]
