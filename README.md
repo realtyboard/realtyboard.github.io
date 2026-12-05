@@ -52,5 +52,5 @@
 ### 단지 기본정보 (서울시 건축물대장)
 - 원천: 서울 열린데이터광장 서울시 건축물대장(인증키 `SEOUL_KEY`).
 - `scripts/seoul_bldg.py` + `bldg.yml`(매일 03:37 KST): 총괄표제부(aiVBigDjrRecapTitle)·표제부(vBigDjrTitle) 전체를 받아 단지(구|법정동|지번)별 사용승인일·세대수·동수·최고층·주차·용적률 → `data/bldg.json`. 몇 분 걸림.
-- `scripts/seoul_expos.py` + `seoul_expos.yml`(매일 04:23 KST): 전유공유면적표(vBigDjrExposPubuseArea, 약 2천만 줄) 전체 집계본(호별 전유면적 합 → 단지·평형별 세대수 `data/bldg_types.json`)을 기준으로, 매일 WORK_DTTM 조건으로 그날 바뀐 줄만 받아 새 단지를 추가(1분 안팎). 전체 다시 받기는 수동 실행 때 full 체크(수십 시간, 50쪽 블록을 Release `bldg-expos`에 이어받기).
+- `scripts/seoul_expos.py` + `seoul_expos.yml`(매일 04:23 KST): 전유공유면적표(vBigDjrExposPubuseArea, 약 2천만 줄) 전체 집계본(호별 전유면적 합 → 단지·평형별 세대수 `data/bldg_types.json`)을 기준으로, XML로 받음(JSON은 22자리 일련번호가 뭉개짐). 전체 집계 때 호 단위 기준본(Release `bldg-expos`의 base.csv.gz)을 남기고, 이후 매일 WORK_DTTM 조건으로 그날 바뀐 줄만 받아 닿은 단지만 다시 셈(1분 안팎). 전체 다시 받기는 수동 실행 때 full 체크(수십 시간, 50쪽 블록을 Release `bldg-expos`에 이어받기).
 - 화면용은 `apt_build.py`가 두 파일을 합쳐 `site/apt/data/bldg.json`으로 만듦.
