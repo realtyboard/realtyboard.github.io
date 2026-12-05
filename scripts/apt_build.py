@@ -26,8 +26,6 @@ AREA_BINS = [0, 60, 85, 102, 135, 1e9]; AREA_LB = ['60㎡ 이하', '60~85㎡', '
 PRICE_BINS = [0, 60000, 90000, 150000, 250000, 500000, 1e12]; PRICE_LB = ['6억 이하', '6~9억', '9~15억', '15~25억', '25~50억', '50억 초과']
 AGE_BINS = [-100, 5, 10, 20, 30, 1000]; AGE_LB = ['5년 이내', '6~10년', '11~20년', '21~30년', '30년 초과']
 BANDS = ['전체'] + AREA_LB
-PBANDS = {'6억 이하': (0, 60000), '6~9억': (60000, 90000), '9~15억': (90000, 150000), '15~25억': (150000, 250000), '25~50억': (250000, 500000),
-          '50억 초과': (500000, 1e12), '15억 초과': (150000, 1e12), '25억 초과': (250000, 1e12)}
 
 
 def ri(x):
@@ -198,34 +196,12 @@ def build_apt(s, S, r, P, cm, last_ym, years):
     dump({'dongs': dongs, 'Md': Md, 'Pd': Pd}, os.path.join(OUT_APT, 'site_dong.json'))
     dump({'rows': [[str(a.계약일자), a.구, a.법정동, a.지번, a.아파트명, round(float(a.전용면적), 2), a.층, a.건축년도, int(a.가격), a.거래유형, a.매수자구분] for a in REC.itertuples()],
           'cancel': int(s[(s['ym'] >= recent_from) & s['해제']].shape[0])}, os.path.join(OUT_APT, 'site_recent.json'))
-    # 금액대
-    PP, MP = {}, {}
-    MI = {m: i for i, m in enumerate(months)}
-    for bn, (lo, hi) in PBANDS.items():
-        Sb = S[(S['가격'] > lo) & (S['가격'] <= hi)]; sb = s[(s['가격'] > lo) & (s['가격'] <= hi) & (s['해제'])]
-        for lvl, regs in [('구분', ['서울']), ('구', GU)]:
-            for pk, (a, b) in P.items():
-                X = Sb[(Sb['ym'] >= a) & (Sb['ym'] <= b)]; g = X.groupby(lvl)
-                cn = sb[(sb['ym'] >= a) & (sb['ym'] <= b)].groupby(lvl).size()
-                A = pd.DataFrame({'sn': g.size(), 'ss': g['가격'].sum() / 1e4, 'sp': g['가격'].median(), 'sq': g['평당가'].median(), 'smax': g['가격'].max()})
-                for reg in regs:
-                    d = {'sn': 0, 'ss': 0, 'sp': None, 'sq': None, 'smax': None}
-                    if reg in A.index:
-                        d = {k: (ri(v) if k != 'sn' else int(v)) for k, v in A.loc[reg].items()}
-                    d['cn'] = int(cn.get(reg, 0))
-                    PP.setdefault(reg, {}).setdefault(bn, {})[pk] = d
-            g = Sb.groupby([lvl, 'ym'])
-            A = {'sn': g.size(), 'sp': g['가격'].median(), 'sq': g['평당가'].median()}
-            for reg in regs:
-                o = {}
-                for k, ser in A.items():
-                    arr = [0 if k == 'sn' else None] * len(months)
-                    if reg in ser.index.get_level_values(0):
-                        for m, v in ser.loc[reg].items():
-                            arr[MI[m]] = int(v) if k == 'sn' else ri(v)
-                    o[k] = arr
-                MP.setdefault(reg, {})[bn] = o
-    dump({'bands': list(PBANDS), 'PP': PP, 'MP': MP}, os.path.join(OUT_APT, 'site_price.json'))
+    # 해제 거래(금액 범위 필터의 해제율 계산용): [구 번호, 계약년월, 거래금액(만원), 전용면적×100]
+    # 금액 범위 집계는 화면에서 개별 거래(tr_s)로 직접 계산(사용자가 범위를 자유롭게 정함)
+    X = s[s['해제']]
+    GI = {g: i for i, g in enumerate(GU)}
+    dump({'rows': [[GI[g], int(m), int(p), int(round(a * 100))] for g, m, p, a in zip(X['구'], X['ym'], X['가격'], X['전용면적']) if g in GI]},
+         os.path.join(OUT_APT, 'site_cancel.json'))
     # 단지·평형
     tot = pd.concat([S.groupby('lot').size().rename('sn'), r.groupby('lot').size().rename('rn')], axis=1).fillna(0)
     keep = set(tot.index)  # 모든 단지(거래 1건 이상) — 단지 카드에서 어느 단지를 눌러도 상세가 열리도록
