@@ -22,4 +22,5 @@
   - `bldg.yml`: 03:37 KST 서울시 건축물대장 기본정보(`scripts/seoul_bldg.py`).
   - `seoul_expos.yml`: 타입별 세대수(`scripts/seoul_expos.py`, 전유공유면적표 약 2천만 줄). XML로 받음(JSON은 22자리 일련번호가 뭉개져 호가 합쳐짐). 전체 집계 때 호 단위 기준본 base.csv.gz를 Release에 남기고, 이후 전체는 다시 받지 않음. 매일 04:23 KST에 WORK_DTTM(작업일시) 조건으로 그날 바뀐 줄만 받음(1분 안팎). 변경분은 Release `bldg-expos`의 delta.csv.gz에 쌓고, 변경분이 닿은 단지만 기준본+변경분으로 다시 세어 `data/bldg_types.json` 갱신. 진행 상태 `data/bldg_types_inc.json`. 전체 다시 받기는 수동 실행 때 full 체크(수십 시간, 블록 이어받기·자동 재실행).
   - `update.yml`·`bldg.yml`은 concurrency `rt-update` 공유(대기 실행은 1개만 남음).
+- 고가 아파트 탭 비교 기간 기능은 꺼 둠(2026-12-05 사용자 요청). `site/lux/index.html`의 `const CMP=false`를 true로 바꾸면 비교 기간 입력·증감·비교 열·프리셋 'vs' 문구가 모두 돌아옴.
 - GitHub 예약 실행(schedule)은 가끔 안 돈다 — 실행 기록을 확인하고 빠졌으면 수동 실행(workflow_dispatch).

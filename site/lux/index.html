@@ -55,6 +55,7 @@ h3{font-size:16px;margin:0 0 8px}
 #f-x-l{grid-column:span 2}#f-x-l select{margin-top:4px}
 @media(max-width:520px){#f-x-l{grid-column:1/-1}}
 .per{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;margin-bottom:10px}
+[hidden]{display:none!important}
 .per fieldset{border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 12px 12px;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .per legend{font-size:13px;padding:0 6px;color:#e6f5c8;font-weight:700}
 .per .chk{flex-direction:row;align-items:center;gap:8px;grid-column:1/-1;min-height:28px}
@@ -145,19 +146,19 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <p class="xbase" id="x-base">고가 아파트 기준: <b>2019년 이후 매매 거래금액 50억원 이상</b> 거래가 1건 이상 있었던 단지(해당 단지의 모든 타입). 금액 범위 하한은 50억부터 입력됩니다.</p>
   <div class="per">
     <fieldset><legend>조회 기간</legend><label>시작월<input type="month" id="a0"></label><label>종료월<input type="month" id="a1"></label></fieldset>
-    <fieldset><legend>비교 기간</legend><label>시작월<input type="month" id="b0"></label><label>종료월<input type="month" id="b1"></label><label class="chk"><input type="checkbox" id="b-on" checked>비교 사용</label></fieldset>
+    <fieldset id="b-fs"><legend>비교 기간</legend><label>시작월<input type="month" id="b0"></label><label>종료월<input type="month" id="b1"></label><label class="chk"><input type="checkbox" id="b-on" checked>비교 사용</label></fieldset>
   </div>
   <div class="presets" id="presets">
-    <button type="button" class="pbtn" data-p="l12">최근 12개월 vs 직전 12개월</button>
+    <button type="button" class="pbtn" data-p="l12" id="pb-l12">최근 12개월 vs 직전 12개월</button>
     <button type="button" class="pbtn" data-p="ytd" id="pb-ytd">올해 동기</button>
-    <button type="button" class="pbtn" data-p="l3">최근 3개월 vs 전년 같은 3개월</button>
+    <button type="button" class="pbtn" data-p="l3" id="pb-l3">최근 3개월 vs 전년 같은 3개월</button>
     <button type="button" class="pbtn" data-p="y25" id="pb-y">직전 연도</button>
-    <button type="button" class="pbtn" data-p="shift">비교 기간 = 조회 기간 1년 전</button>
+    <button type="button" class="pbtn" data-p="shift" id="pb-shift">비교 기간 = 조회 기간 1년 전</button>
   </div>
   <div class="headline"><h1 id="headline">자료를 불러오는 중입니다</h1><p class="muted" id="scope" style="margin:0"></p></div>
   <div class="kpis" id="kpis"></div>
   <div class="chartbox">
-    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>조회 기간</span><span><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span><em style="background:#ff9f8f;height:3px;width:16px;vertical-align:3px"></em><i id="lg-top" style="font-style:normal">중위 평당가</i>(상단)</span><span><em style="background:#e6f5c8"></em>거래 건수(하단)</span></div>
+    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>조회 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span><em style="background:#ff9f8f;height:3px;width:16px;vertical-align:3px"></em><i id="lg-top" style="font-style:normal">중위 평당가</i>(상단)</span><span><em style="background:#e6f5c8"></em>거래 건수(하단)</span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="분기별 고가 거래 건수와 중위 평당가"></svg><div class="tip" id="tip"></div></div>
   </div>
   <p class="note" id="qnote">분기별, 계약일 기준, 해제 거래 제외.</p>
@@ -260,7 +261,9 @@ const ymL=ym=>String(ym).slice(0,4)+'.'+String(ym).slice(4);
 const perL=(a,b)=>a===b?ymL(a):`${ymL(a)}~${ymL(b)}`;
 
 let T=[],ALL=[];const RENT={};
-let XMIN=50;const S={v:'s',cu:'cx',x:50,xh:null,gu:'',area:'',a:[0,0],b:[0,0],bOn:true,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
+// 비교 기간 기능 스위치: 지금은 끔(false). 다시 쓰려면 true로만 바꾸면 비교 기간 입력·증감·비교 열이 모두 돌아옴
+const CMP=false;
+let XMIN=50;const S={v:'s',cu:'cx',x:50,xh:null,gu:'',area:'',a:[0,0],b:[0,0],bOn:CMP,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
 const xOk=p=>p>=S.x*1e4&&(S.xh==null||p<=S.xh*1e4);   // 금액 범위: 하한 이상 ~ 상한 이하(만원)
 const ek=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2}),xL=()=>S.xh==null?`${ek(S.x)}억 이상`:`${ek(S.x)}~${ek(S.xh)}억`;
 let CX={};let PINS=[];try{PINS=JSON.parse(localStorage.getItem('lux-pins')||'[]')}catch(e){}
@@ -558,7 +561,7 @@ $('#f-xp').onchange=e=>{const[a,b]=e.target.value.split('-');if(a)setX(+a,b?+b:n
 $('#f-gu').onchange=e=>{S.gu=e.target.value;S.shown=60;render()};
 $('#f-area').onchange=e=>{S.area=e.target.value;S.shown=60;render()};
 ['#a0','#a1','#b0','#b1','#b-on'].forEach(i=>$(i).addEventListener('change',()=>{if(readInputs())render()}));
-$('#presets').querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==='shift'){S.b=[addM(S.a[0],-12),addM(S.a[1],-12)];S.bOn=true}else{[S.a,S.b]=PRE[p].map(x=>[...x]);S.bOn=true}render()});
+$('#presets').querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==='shift'){S.b=[addM(S.a[0],-12),addM(S.a[1],-12)];S.bOn=CMP}else{[S.a,S.b]=PRE[p].map(x=>[...x]);S.bOn=CMP}setInputs();render()});
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{S.pk=b.dataset.m;S.pkn=30;renderPeak()});
 $('#pk-sort').onchange=e=>{S.pks=e.target.value;renderPeak()};
 $('#pk-dir').onchange=e=>{S.pkDir=e.target.checked;renderPeak()};
@@ -596,7 +599,8 @@ document.querySelectorAll('#f-cu button').forEach(b=>b.onclick=()=>{S.cu=b.datas
    Y0=m.years[0];if(m.lux.min&&m.lux.min!==XMIN){XMIN=m.lux.min;S.x=Math.max(S.x,XMIN);$('#f-x0').min=$('#f-x1').min=XMIN;$('#f-x0').value=S.x;initXR()}
    $('#x-base').innerHTML=`고가 아파트 기준: <b>${Y0}년 이후 매매 거래금액 ${XMIN}억원 이상</b> 거래가 1건 이상 있었던 단지(해당 단지의 모든 타입). 금액 범위 하한은 ${XMIN}억부터 입력됩니다.`;YN=LYr-Y0+1;Q=[];for(let y=Y0;y<=LYr;y++)for(let q=1;q<=4;q++){if(y===LYr&&(q-1)*3+1>LMo)break;Q.push([y,q])}
    PRE={l12:[P.L12,P.P12],ytd:[P['T'+CY],P['T'+(CY-1)]||P['T'+CY]],l3:[P.L3,P.PY3],y25:[P['Y'+fy],P['Y'+(fy-1)]||P['Y'+fy]]};
-   $('#pb-ytd').textContent=`${CY}년 1~${cmM}월 vs 전년 동기`;$('#pb-y').textContent=`${fy}년 vs ${fy-1}년`;
+   $('#pb-ytd').textContent=CMP?`${CY}년 1~${cmM}월 vs 전년 동기`:`${CY}년 1~${cmM}월`;$('#pb-y').textContent=CMP?`${fy}년 vs ${fy-1}년`:`${fy}년`;
+   if(!CMP){$('#pb-l12').textContent='최근 12개월';$('#pb-l3').textContent='최근 3개월';['#pb-shift','#b-fs','#lg-b'].forEach(i=>$(i).hidden=true);$('#b-on').checked=false;S.bOn=false}
    S.a=[...P.L12];S.b=[...P.P12];['#a0','#a1','#b0','#b1','#pa0','#pa1','#pk0','#pk1'].forEach(i=>{$(i).min=`${Y0}-01`;$(i).max=i2m(m.last_ym)});
    const lq=Q[Q.length-1],qm0=(lq[1]-1)*3+1;
    $('#qnote').textContent=`분기별, 계약일 기준, 해제 거래 제외. ${lq[0]}년 ${lq[1]}분기는 ${qm0===LMo?LMo+'월':qm0+'~'+LMo+'월'}만 있고, ${ymL(m.cm%100===12?m.cm+89:m.cm+1)} 이후 계약은 신고기한 미도래로 일부만 반영된 잠정치입니다. 매일 오전 6시경 자동 갱신(${m.built_at}). 증감 색: 상승 빨강 · 하락 파랑.`;
