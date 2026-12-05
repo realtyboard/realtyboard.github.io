@@ -45,6 +45,11 @@ h3{font-size:16px;margin:0 0 8px}
 .jump a{flex:none;color:#e6f5c8;text-decoration:none;font-size:14px;padding:12px 10px;white-space:nowrap;border-bottom:2px solid transparent}
 .jump a:hover,.jump a:focus-visible{border-bottom-color:#e6f5c8;outline:none}
 [id]{scroll-margin-top:56px}
+#lotdlg{padding:0;border:0;margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(760px,100vw);max-width:100vw;background:var(--bg);color:var(--ink);box-shadow:-8px 0 30px rgba(0,0,0,.3)}
+#lotdlg::backdrop{background:rgba(0,0,0,.45)}
+.dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+#lotpop{padding:16px 18px 28px}
+@media(max-width:600px){#lotdlg{width:100vw}}
 [hidden]{display:none!important}
 .filters select:disabled,.filters input:disabled{opacity:.5}
 .filters input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px;color-scheme:dark;width:100%;min-width:0}
@@ -296,6 +301,7 @@ a{color:inherit}
 </div>
 </section>
 
+<dialog id="lotdlg" aria-label="단지 상세"><div class="dlg-bar"><b>단지 상세</b><button type="button" class="btn" id="lotdlg-x">닫기 ✕</button></div><div id="lotpop"></div></dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -570,18 +576,18 @@ function renderLots(){
   $('#lotlist').querySelectorAll('.lotbtn').forEach(b=>b.onclick=()=>{S.lot=b.dataset.k;S.ltype=null;renderLots();if(innerWidth<900)$('#lotdetail').scrollIntoView({behavior:'smooth'})});
   renderLotDetail();
 }
-async function renderLotDetail(){
+async function renderLotDetail(sel='#lotdetail'){const box=$(sel);
   const l=LOTS?.find(x=>x.k===S.lot);
-  if(!l){$('#lotdetail').innerHTML='<p class="note">왼쪽에서 단지를 고르면 평형별 연도 시세, 매매가와 전세가 차이, 최근 거래가 나옵니다.</p>';return}
-  let D;try{if(!LD[l.gi])$('#lotdetail').innerHTML='<p class="loading">단지 자료 불러오는 중</p>';D=(await loadLot(l.gi))[l.k]}catch(e){$('#lotdetail').innerHTML='<p class="empty">단지 자료를 불러오지 못했습니다</p>';return}
-  if(S.lot!==l.k)return;if(!D){$('#lotdetail').innerHTML='<p class="empty">자료 없음</p>';return}
+  if(!l){box.innerHTML='<p class="note">왼쪽에서 단지를 고르면 평형별 연도 시세, 매매가와 전세가 차이, 최근 거래가 나옵니다.</p>';return}
+  let D;try{if(!LD[l.gi])box.innerHTML='<p class="loading">단지 자료 불러오는 중</p>';D=(await loadLot(l.gi))[l.k]}catch(e){box.innerHTML='<p class="empty">단지 자료를 불러오지 못했습니다</p>';return}
+  if(S.lot!==l.k)return;if(!D){box.innerHTML='<p class="empty">자료 없음</p>';return}
   const tot=t=>Object.values(t[3]).reduce((x,v)=>x+v[0],0);
   if(!D.some(t=>t[0]===S.ltype))S.ltype=[...D].sort((a,b)=>tot(b)-tot(a))[0][0];
   const t=D.find(x=>x[0]===S.ltype),ys=Object.keys(t[3]).sort();
   const ar=t[1]===t[2]?nf(t[1],2):`${nf(t[1],2)}~${nf(t[2],2)}`;
   const rows=ys.map(y=>{const[sn,sp,smax,jn,jp,wn,wr,wd]=t[3][y];const gap=fin(sp)&&fin(jp)?sp-jp:null,jr=fin(sp)&&fin(jp)&&sp>0?jp/sp:null;return{y,sn,sp,smax,jn,jp,wn,wr,wd,gap,jr}});
   const bi=bInfo(l.k),tyc=bi?.ty,tsum=tyc?Object.values(tyc).reduce((x,v)=>x+v[0],0):0;
-  $('#lotdetail').innerHTML=`<h3 style="font-size:20px">${esc(l.n)}</h3><p class="note" style="margin:0 0 4px">${esc(l.g)} ${esc(l.d)} ${esc(l.j)} · ${esc(l.b)}년 준공(실거래 신고 기준) · 거래 평형 ${D.length}개</p>
+  box.innerHTML=`<h3 style="font-size:20px">${esc(l.n)}</h3><p class="note" style="margin:0 0 4px">${esc(l.g)} ${esc(l.d)} ${esc(l.j)} · ${esc(l.b)}년 준공(실거래 신고 기준) · 거래 평형 ${D.length}개</p>
    <p class="note" style="margin:0 0 10px">${bi?'건축물대장: '+bLine(bi):BLD?'건축물대장 기본정보: 이 지번으로 서울시 건축물대장을 찾지 못했습니다(여러 지번 단지는 대표 지번이 다를 수 있음)':''}</p>
    <div class="typebar" role="group" aria-label="평형">${[...D].sort((a,b)=>a[0]-b[0]).map(x=>`<button type="button" data-t="${x[0]}" aria-pressed="${x[0]===S.ltype}">${x[0]}㎡${tyc?.[x[0]]?` · ${nf(tyc[x[0]][0])}세대`:''}</button>`).join('')}</div>
    <div class="facts"><div><span class="note">전용면적</span><b>${ar}㎡</b></div><div><span class="note">2019년 이후 최고가</span><b>${t[4]?eok(t[4][0]):'—'}</b><span class="note">${t[4]?esc(t[4][1])+' · '+esc(t[4][2])+'층':'매매 없음'}</span></div>
@@ -589,9 +595,9 @@ async function renderLotDetail(){
    <div class="scroll"><table style="background:var(--bg)"><thead><tr><th>연도</th><th class="n">매매</th><th class="n">매매 중위</th><th class="n">최고가</th><th class="n">전세</th><th class="n">전세 중위</th><th class="n">매매−전세</th><th class="n">전세/매매</th><th class="n">월세</th><th class="n">월세 중위(보증금)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${+r.y===LY&&!YFULL?`${r.y}(${YPL})`:r.y}</td><td class="n">${nf(r.sn)}</td><td class="n">${lowU(r.sn,eok(r.sp))}</td><td class="n">${eok(r.smax)}</td><td class="n">${nf(r.jn)}</td><td class="n">${lowU(r.jn,eok(r.jp))}</td><td class="n">${eok(r.gap)}</td><td class="n">${pc(r.jr)}</td><td class="n">${nf(r.wn)}</td><td class="n">${fin(r.wr)?lowU(r.wn,nf(r.wr)+'만 ('+eok(r.wd)+')'):'—'}</td></tr>`).join('')}</tbody></table></div>
    <p class="note">평형 = 전용면적 정수 단위(예: 84.97㎡ → 84㎡). 매매−전세, 전세/매매는 같은 해 중위값끼리 계산. ※ 표본 3건 미만 중위값.</p>
    ${tyc?`<h3 style="margin-top:14px">타입별 세대수 (건축물대장 전유면적 기준, 아파트 용도 호수)</h3><div class="scroll"><table style="background:var(--bg)"><thead><tr><th>평형</th><th class="n">전용면적</th><th class="n">세대수</th><th class="n">비중</th></tr></thead><tbody>${Object.entries(tyc).map(([k,[c,a0,a1]])=>`<tr${+k===S.ltype?' class="sel"':''}><td>${k}㎡</td><td class="n">${a0===a1?nf(a0,2):nf(a0,2)+'~'+nf(a1,2)}</td><td class="n">${nf(c)}</td><td class="n">${nf(c/tsum*100,1)}%</td></tr>`).join('')}<tr class="tot"><td>합계</td><td></td><td class="n">${nf(tsum)}</td><td class="n">100%</td></tr></tbody></table></div>`:''}
-   <div class="toolrow" style="margin-top:12px"><button class="btn" id="copy-lot" type="button">이 평형 복사</button></div>`;
-  $('#lotdetail').querySelectorAll('.typebar button').forEach(b=>b.onclick=()=>{S.ltype=+b.dataset.t;renderLotDetail()});
-  $('#copy-lot').onclick=()=>{const h=['연도','매매건수','매매중위(만원)','최고가(만원)','전세건수','전세중위(만원)','매매-전세(만원)','전세/매매','월세건수','월세중위(만원)','월세보증금중위(만원)'];
+   <div class="toolrow" style="margin-top:12px"><button class="btn" data-copy type="button">이 평형 복사</button></div>`;
+  box.querySelectorAll('.typebar button').forEach(b=>b.onclick=()=>{S.ltype=+b.dataset.t;renderLotDetail(sel)});
+  box.querySelector('[data-copy]').onclick=()=>{const h=['연도','매매건수','매매중위(만원)','최고가(만원)','전세건수','전세중위(만원)','매매-전세(만원)','전세/매매','월세건수','월세중위(만원)','월세보증금중위(만원)'];
     copy([`${l.n} ${t[0]}㎡형 (전용 ${ar}㎡, ${l.g} ${l.d} ${l.j}, ${l.b}년)`,h.join('\t'),...rows.map(r=>[r.y,r.sn,r.sp,r.smax,r.jn,r.jp,r.gap,fin(r.jr)?(r.jr*100).toFixed(1)+'%':'',r.wn,r.wr,r.wd].map(v=>v??'').join('\t'))].join('\n'),'평형 자료를 복사했습니다')};
 }
 
@@ -689,7 +695,10 @@ function renderPeakA(kind,v,inP,aOk,pOk,perTxt,fl){
   $('#pkmore').classList.toggle('hide',L.length<=RK.pkn);
   $('#pktab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>openLot(tr.dataset.k,+tr.dataset.t);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
-function openLot(k,t){S.lot=k;S.ltype=t;renderLots();$('#lots').scrollIntoView({behavior:'smooth'})}
+// 주요 단지·직전 최고가에서 누르면 그 자리에서 단지 상세를 띄움(스크롤 이동·재검색 없이). 닫으면 보던 위치 그대로
+function openLot(k,t){S.lot=k;S.ltype=t;renderLots();const d=$('#lotdlg');renderLotDetail('#lotpop');if(!d.open)d.showModal();$('#lotpop').scrollTop=0}
+$('#lotdlg-x').onclick=()=>$('#lotdlg').close();
+$('#lotdlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 document.querySelectorAll('#rk-u button').forEach(b=>b.onclick=()=>{RK.unit=b.dataset.u;RK.cshown=24;renderRank()});
 $('#rk-sort').onchange=e=>{RK.sort=e.target.value;RK.cshown=24;renderRank()};
 $('#rk-more').onclick=()=>{RK.cshown+=24;renderRank()};

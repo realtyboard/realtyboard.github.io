@@ -61,6 +61,10 @@ h3{font-size:16px;margin:0 0 8px}
 .jump a{flex:none;color:#e6f5c8;text-decoration:none;font-size:14px;padding:12px 10px;white-space:nowrap;border-bottom:2px solid transparent}
 .jump a:hover,.jump a:focus-visible{border-bottom-color:#e6f5c8;outline:none}
 [id]{scroll-margin-top:56px}
+#popdlg{padding:0;border:0;margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(820px,100vw);max-width:100vw;background:var(--bg);color:var(--ink);box-shadow:-8px 0 30px rgba(0,0,0,.3)}
+#popdlg::backdrop{background:rgba(0,0,0,.45)}
+.dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+#poppane>.wrap{padding:16px 18px 28px;max-width:none}
 [hidden]{display:none!important}
 .per fieldset{border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 12px 12px;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .per legend{font-size:13px;padding:0 6px;color:#e6f5c8;font-weight:700}
@@ -248,6 +252,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 </div>
 </section>
 
+<dialog id="popdlg" aria-label="상세"><div class="dlg-bar"><b id="popttl">상세</b><button type="button" class="btn" id="popdlg-x">닫기 ✕</button></div><div id="poppane"></div></dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -422,7 +427,7 @@ function renderTypes(){
     (rs.length?rs.slice(0,S.shown).map(r=>`<tr class="click${S.sel===r.t.id?' sel':''}" tabindex="0" data-i="${r.t.id}"><td><b>${esc(r.t.n)}</b><br><span class="note">${esc(r.t.g)} ${esc(r.t.d)} ${esc(r.t.j)}</span></td><td class="n">${r.t.t}㎡형</td><td class="n">${esc(r.t.b)}</td><td class="n a">${nf(r.an)}</td><td class="n a">${low(r.an,pf(r.ap))}</td><td class="n a">${rng(r.an,r.amn,r.amx,pf)}</td>${S.bOn?`<td class="n">${nf(r.bn)}</td><td class="n">${low(r.bn,pf(r.bp))}</td><td class="n">${rng(r.bn,r.bmn,r.bmx,pf)}</td>`:''}<td style="white-space:nowrap">${dstr(r.last.d)}<br><b>${pf(r.last.p)}</b> ${r.last.f}층</td><td class="n">${pf(r.top.p)}<br><span class="note">${dstr(r.top.d)}</span></td></tr>`).join(''):`<tr><td colspan="11" class="empty">조건에 맞는 타입이 없습니다</td></tr>`)+'</tbody>';
   $('#more').classList.toggle('hide',rs.length<=S.shown);
   $('#ttab').querySelectorAll('th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.s;if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=k==='n'?1:-1}renderTypes()});
-  $('#ttab').querySelectorAll('tr.click').forEach(t=>{const go=()=>{S.sel=+t.dataset.i;S.full=false;renderTypes();renderDetail();$('#detail').scrollIntoView({behavior:'smooth'})};t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter')go()}});
+  $('#ttab').querySelectorAll('tr.click').forEach(t=>{const go=()=>{S.sel=+t.dataset.i;S.full=false;renderTypes();pop('dwrap');renderDetail()};t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
 
 /* ---------- 초고가 단지 바로가기 ---------- */
@@ -449,7 +454,7 @@ function renderFeat(){
   $('#cards').classList.toggle('cx',!ty);
   $('#cards').innerHTML=rk.length?rk.slice(0,S.cshown).map(x=>ty?tcard(x.t,x.st):card(x.c,x.st)).join(''):`<p class="empty">조회 기간에 ${v.nm} 거래된 ${ty?'타입':'단지'}이 없습니다</p>`;
   $('#cmore').classList.toggle('hide',rk.length<=S.cshown);
-  document.querySelectorAll('#feat .card').forEach(el=>{const go=e=>{const r=e&&e.target.closest('.tyl li'),ty=r?r.dataset.ty:el.dataset.ty;if(ty){S.sel=+ty;S.full=false;renderFeat();renderTypes();renderDetail();$('#detail').scrollIntoView({behavior:'smooth'})}else{S.cx=el.dataset.k;S.cxFull=false;renderFeat();renderCx();$('#cxsec').scrollIntoView({behavior:'smooth'})}};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
+  document.querySelectorAll('#feat .card').forEach(el=>{const go=e=>{const r=e&&e.target.closest('.tyl li'),ty=r?r.dataset.ty:el.dataset.ty;if(ty){S.sel=+ty;S.full=false;renderFeat();renderTypes();pop('dwrap');renderDetail()}else{S.cx=el.dataset.k;S.cxFull=false;renderFeat();pop('cxwrap');renderCx()}};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#feat .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;PINS=PINS.includes(k)?PINS.filter(x=>x!==k):[...PINS,k];savePins();renderFeat();if(S.cx===k)renderCx()});
 }
 
@@ -477,7 +482,7 @@ function renderPeak(){
   $('#pktab').innerHTML=`<thead><tr><th>지역</th><th>단지명</th><th class="n">전용</th><th class="n">직전 ${hi}</th><th class="n">최근 ${S.v==='s'?'거래가':'보증금'}</th><th class="n">변동</th><th class="n">조회 기간 ${v.nm}</th></tr></thead><tbody>`+
     (L.length?L.slice(0,S.pkn).map(r=>{const c=r.diff<0?'dn':r.diff>0?'up':'';return`<tr class="click" tabindex="0" data-i="${r.t.id}"><td style="white-space:nowrap">${esc(r.t.g.replace('구',''))}<br><span class="note">${esc(r.t.d)}</span></td><td><b>${esc(r.t.n)}</b></td><td class="n">${r.t.t}㎡</td><td class="n"><span class="big">${eok(r.top.p)}</span><br><span class="note">${dstr(r.top.d)} · ${r.top.f}층</span></td><td class="n"><span class="big">${eok(r.rec.p)}</span><br><span class="note">${dstr(r.rec.d)} · ${r.rec.f}층${r.rec.z?' · 직거래':''}</span></td><td class="chgc ${c}">${r.diff<0?'▼':r.diff>0?'▲':''} ${r.diff===0?'0억':eok(Math.abs(r.diff)).replace(/^/,r.diff<0?'-':'+')}<small>(${sg(r.pct)})</small></td><td class="n">${nf(r.an)}건</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">해당 타입이 없습니다</td></tr>')+'</tbody>';
   $('#pkmore').classList.toggle('hide',L.length<=S.pkn);
-  $('#pktab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>{S.sel=+tr.dataset.i;S.full=false;renderTypes();renderDetail();$('#detail').scrollIntoView({behavior:'smooth'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+  $('#pktab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>{S.sel=+tr.dataset.i;S.full=false;renderTypes();pop('dwrap');renderDetail()};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
 
 /* ---------- 단지 상세 ---------- */
@@ -509,7 +514,7 @@ async function renderCx(){
   drawCx(c,col);
   $('#cxpin').onclick=()=>{PINS=PINS.includes(c.k)?PINS.filter(x=>x!==c.k):[...PINS,c.k];savePins();renderFeat();renderCx()};
   $('#cxfull')&&($('#cxfull').onclick=()=>{S.cxFull=true;renderCx()});
-  $('#cxwrap').querySelectorAll('button[data-ty]').forEach(b=>b.onclick=()=>{S.sel=+b.dataset.ty;S.full=false;renderTypes();renderDetail();$('#detail').scrollIntoView({behavior:'smooth'})});
+  $('#cxwrap').querySelectorAll('button[data-ty]').forEach(b=>b.onclick=()=>{S.sel=+b.dataset.ty;S.full=false;renderTypes();pop('dwrap');renderDetail()});
   $('#copy-cx').onclick=()=>copy([`${c.n} (${c.g} ${c.d} ${c.j}, ${c.b}년) · ${v.nm} · 조회 ${perL(...S.a)}${B?' / 비교 '+perL(...S.b):''}`,['타입(㎡)','전용',`조회 ${v.nm}`,`조회 중위 ${v.p}(만원)`,`조회 최저 ${v.p}(만원)`,`조회 최고 ${v.p}(만원)`,`비교 ${v.nm}`,`비교 중위 ${v.p}(만원)`,`비교 최저 ${v.p}(만원)`,`비교 최고 ${v.p}(만원)`,'최근 계약일',`최근 ${v.p}(만원)`,'최근 층',`최고 ${v.p}(만원)`,'최고 일자','조회 전세 건수','조회 전세 중위(만원)'].join('\t'),
     ...rows.map(({t,st,aj,ajm})=>[t.t,t.a0===t.a1?t.a0:t.a0+'~'+t.a1,st.an,st.ap??'',st.amn??'',st.amx??'',st.bn,st.bp??'',st.bmn??'',st.bmx??'',dstr(st.last.d),st.last.p,st.last.f,st.top.p,dstr(st.top.d),aj,ajm??''].join('\t'))].join('\n'),'타입별 표를 복사했습니다');
 }
@@ -533,6 +538,14 @@ new ResizeObserver(()=>{const c=CX[S.cx];if(c){const byCnt=[...c.types].sort((a,
 
 /* ---------- 타입 상세 ---------- */
 async function loadRent(gi){if(RENT[gi]!==undefined)return RENT[gi];try{RENT[gi]=await get('data/lux_rent_g'+String(gi).padStart(2,'0')+'.json')}catch(e){RENT[gi]=null}return RENT[gi]}
+// 단지·타입 상세를 그 자리에서 창으로 띄움(스크롤 이동 없이). 닫으면 원래 자리로 돌려놓고 보던 위치 그대로
+const HOME={};let POPPED=null;
+function unpop(){if(!POPPED)return;const el=$('#'+POPPED),h=HOME[POPPED];h.parent.insertBefore(el,h.next);if(POPPED==='cxwrap')$('#cxsec').classList.add('hide');POPPED=null}
+function pop(id){const d=$('#popdlg'),el=$('#'+id);if(POPPED!==id){unpop();HOME[id]={parent:el.parentNode,next:el.nextSibling};$('#poppane').appendChild(el);POPPED=id}
+  $('#popttl').textContent=id==='cxwrap'?'단지 상세':'타입 상세';if(!d.open)d.showModal();$('#poppane').scrollTop=0}
+$('#popdlg-x').onclick=()=>$('#popdlg').close();
+$('#popdlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+$('#popdlg').addEventListener('close',unpop);
 async function renderDetail(){
   const t=T[S.sel];if(!t)return;
   const R=await loadRent(GU.indexOf(t.g));if(T[S.sel]!==t)return;
