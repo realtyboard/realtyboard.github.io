@@ -41,6 +41,17 @@ h3{font-size:16px;margin:0 0 8px}
 .filters select{color-scheme:light}
 .filters select:disabled,.filters input:disabled{opacity:.5}
 .filters input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px;color-scheme:dark;width:100%;min-width:0}
+.dr{position:relative;height:40px;margin-top:6px}
+.dr-track{position:absolute;left:14px;right:14px;top:17px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+.dr-fill{position:absolute;top:0;bottom:0;background:#e6f5c8;border-radius:3px}
+.dr>input[type=range]{position:absolute;left:0;top:5px;width:100%;height:30px;margin:0;padding:0!important;min-height:0!important;border:0!important;background:none!important;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dr>input[type=range]::-webkit-slider-runnable-track{background:none;height:30px}
+.dr>input[type=range]::-moz-range-track{background:none}
+.dr>input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:28px;height:28px;margin-top:1px;border-radius:50%;background:#e6f5c8;border:3px solid #0c2a23;box-shadow:0 1px 5px rgba(0,0,0,.45);cursor:grab}
+.dr>input[type=range]::-moz-range-thumb{pointer-events:auto;width:22px;height:22px;border-radius:50%;background:#e6f5c8;border:3px solid #0c2a23;box-shadow:0 1px 5px rgba(0,0,0,.45);cursor:grab}
+.dr>input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid #ff9f8f}
+.dr>input:disabled{opacity:.5}
+.drs{display:flex;justify-content:space-between;font-size:12px;color:#b9d6cb;margin-top:-2px}
 .rng{display:flex;align-items:center;gap:6px}.rng i{font-style:normal;color:#cfe5dc}
 #f-pr-l{grid-column:span 2}#f-pr-l select{margin-top:4px}
 @media(max-width:520px){#f-pr-l{grid-column:1/-1}}
@@ -144,6 +155,7 @@ a{color:inherit}
     <label>법정동<select id="f-dong"></select></label>
     <label>전용면적<select id="f-band"></select></label>
     <label id="f-pr-l">매매 거래금액(억, 초과~이하)<span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
+      <span id="p-dr"></span>
       <select id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></label>
     <label>기간<select id="f-per"></select></label>
   </div>
@@ -362,7 +374,7 @@ function syncFilters(){
   fillSel($('#f-dong'),S.gu?(DG?[['','구 전체'],...ds.map(d=>[d,d])]:[['','동 자료 불러오는 중']]):[['','구를 먼저 선택']],S.dong);
   $('#f-dong').disabled=!S.gu||!DG;
   fillSel($('#f-band'),C.bands.map(b=>[b,b==='전체'?'전체 면적':b]),S.band);$('#f-band').disabled=!!S.dong;
-  const pd=!!S.dong||S.view!=='s';['#f-p0','#f-p1','#f-pp'].forEach(id=>$(id).disabled=pd);
+  const pd=!!S.dong||S.view!=='s';['#f-p0','#f-p1','#f-pp'].forEach(id=>$(id).disabled=pd);PRR&&PRR.disable(pd);
   if(document.activeElement!==$('#f-p0'))$('#f-p0').value=S.p0??'';if(document.activeElement!==$('#f-p1'))$('#f-p1').value=S.p1??'';
   fillSel($('#f-per'),PER.map(p=>[p.id,p.c?`${p.l} vs ${p.cl}`:p.l]),S.per);
   document.querySelectorAll('#f-view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
@@ -661,9 +673,25 @@ function renderList(){
 
 /* ---------- 이벤트 ---------- */
 async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let done=false;try{done=document.execCommand('copy')}catch(_){}t.remove();toast(done?ok:'복사가 막혀 있습니다. 직접 드래그해 복사해 주세요')}}
-document.querySelectorAll('#f-view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;if(S.view!=='s'){S.p0=S.p1=null}S.sort='cnt';S.dir=-1;render()});
+document.querySelectorAll('#f-view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;if(S.view!=='s'){S.p0=S.p1=null;PRR.set(null,null)}S.sort='cnt';S.dir=-1;render()});
+// 두 손잡이 범위 슬라이더: steps = 고를 수 있는 값(억), 마지막 Infinity = 상한 없음. 끌 때 onInput, 놓을 때 onCommit
+function dualRange(box,steps,onInput,onCommit){const n=steps.length-1;
+  box.innerHTML=`<div class="dr"><div class="dr-track"><div class="dr-fill"></div></div><input type="range" min="0" max="${n}" step="1" value="0" aria-label="하한"><input type="range" min="0" max="${n}" step="1" value="${n}" aria-label="상한"></div><div class="drs"><span>${steps[0].toLocaleString('ko-KR')}억</span><span>${steps[n-1].toLocaleString('ko-KR')}억 넘게(상한 없음)</span></div>`;
+  const[a,b]=box.querySelectorAll('input'),fill=box.querySelector('.dr-fill');
+  const paint=()=>{fill.style.left=(+a.value/n*100)+'%';fill.style.right=(100-+b.value/n*100)+'%';a.style.zIndex=+a.value>=n-1?3:1};
+  const vals=()=>[steps[+a.value],steps[+b.value]===Infinity?null:steps[+b.value]];
+  a.oninput=()=>{if(+a.value>=+b.value)a.value=+b.value-1;paint();onInput(...vals())};
+  b.oninput=()=>{if(+b.value<=+a.value)b.value=+a.value+1;paint();onInput(...vals())};
+  a.onchange=b.onchange=()=>onCommit(...vals());
+  const ix=v=>{let i=steps.findIndex(s=>s>=v);return i<0?n:i};
+  paint();
+  return{set(lo,hi){a.value=Math.min(ix(lo??steps[0]),n-1);b.value=hi==null?n:Math.max(ix(hi),+a.value+1);paint()},
+    disable(d){a.disabled=b.disabled=d}}}
+
+const pSteps=(()=>{const o=[];for(let v=0;v<20;v++)o.push(v);for(let v=20;v<40;v+=2)o.push(v);for(let v=40;v<=100;v+=5)o.push(v);return[...o,150,200,Infinity]})();
+const PRR=dualRange($('#p-dr'),pSteps,(lo,hi)=>{$('#f-p0').value=lo||'';$('#f-p1').value=hi??''},(lo,hi)=>setPr(lo||null,hi));
 function setPr(a,b){a=Number.isFinite(a)&&a>0?a:null;b=Number.isFinite(b)&&b>0?b:null;if(a!=null&&b!=null&&b<=a)b=null;   // 상한이 하한 이하면 상한 없음
-  S.p0=a;S.p1=b;$('#f-p0').value=a??'';$('#f-p1').value=b??'';$('#f-pp').value='';S.shown=100;render()}
+  S.p0=a;S.p1=b;$('#f-p0').value=a??'';$('#f-p1').value=b??'';$('#f-pp').value='';PRR.set(a,b);S.shown=100;render()}
 const numIn=v=>v===''||v==null?null:+v;
 $('#f-p0').onchange=$('#f-p1').onchange=()=>setPr(numIn($('#f-p0').value),numIn($('#f-p1').value));
 $('#f-pp').onchange=e=>{const v=e.target.value;if(!v)return;const[a,b]=v.split('-');setPr(a?+a:null,b?+b:null)};
