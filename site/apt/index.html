@@ -39,6 +39,7 @@ h3{font-size:16px;margin:0 0 8px}
 .filters select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px}
 .filters select option{background:#ffffff;color:#10201c}
 .filters select{color-scheme:light}
+[hidden]{display:none!important}
 .filters select:disabled,.filters input:disabled{opacity:.5}
 .filters input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px;color-scheme:dark;width:100%;min-width:0}
 .dr{position:relative;height:40px;margin-top:6px}
@@ -167,7 +168,7 @@ a{color:inherit}
   <div class="kpis" id="kpis"></div>
 
   <div class="chartbox">
-    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>선택 기간</span><span><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span id="lg-line"></span><span id="lg-bar"></span><span><em style="background:#9dc8f7;height:3px;width:16px;vertical-align:3px"></em>기준금리</span><span id="lg-reb" class="hide"><em style="background:#7fe3c9;height:3px;width:16px;vertical-align:3px"></em>부동산원 매매지수 <em style="background:repeating-linear-gradient(90deg,#7fe3c9 0 4px,transparent 4px 7px);height:3px;width:16px;vertical-align:3px"></em>전세지수</span><span><em style="background:#f2c14e;height:3px;width:16px;vertical-align:3px"></em>주담대 금리(최하단)</span></div>
+    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>선택 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span id="lg-line"></span><span id="lg-bar"></span><span><em style="background:#9dc8f7;height:3px;width:16px;vertical-align:3px"></em>기준금리</span><span id="lg-reb" class="hide"><em style="background:#7fe3c9;height:3px;width:16px;vertical-align:3px"></em>부동산원 매매지수 <em style="background:repeating-linear-gradient(90deg,#7fe3c9 0 4px,transparent 4px 7px);height:3px;width:16px;vertical-align:3px"></em>전세지수</span><span><em style="background:#f2c14e;height:3px;width:16px;vertical-align:3px"></em>주담대 금리(최하단)</span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="월별 중위가격과 거래건수"></svg><div class="tip" id="tip"></div></div>
   </div>
   <p class="note" id="chartnote"></p>
@@ -311,7 +312,10 @@ function buildPer(){const m=C.meta,P=m.periods,ys=m.years,Y0=ys[0];LY=Math.floor
    ...full.map(y=>({k:'Y'+y,c:'Y'+(y-1),l:y+'년',cl:(y-1)+'년'})),
    {k:'Y'+Y0,c:null,l:Y0+'년',cl:''}];
   if(LM!==12)PER.push({k:'Y'+LY,c:null,l:`${LY}년 1~${LM}월`,cl:''});
+  if(!CMPON){$('#lg-b').hidden=true;PER.forEach(p=>{p.c=null;p.cl=''});PER=PER.filter(p=>p.id!=='L3y')}   // 기간 비교 끔: 조회 기간만
   PER.forEach(p=>p.id=p.id||p.k);S.per=PER[0].id}
+// 기간 비교 기능 스위치: 지금은 끔(false). true로 바꾸면 기간 목록의 'vs 비교 기간'·증감·비교 음영이 모두 돌아옴
+const CMPON=false;
 const perRange=k=>C.meta.periods[k];
 const VIEW={s:{n:'매매',cnt:'sn',val:'sq',valL:'중위 평당가',fmt:pyf},j:{n:'전세',cnt:'jn',val:'jq',valL:'중위 평당 보증금',fmt:pyf},w:{n:'월세',cnt:'wn',val:'wr',valL:'중위 월세액',fmt:v=>fin(v)?nf(v)+'만':'—'}};
 let RATE=[];
@@ -390,7 +394,7 @@ function render(){
   if(!cur){$('#headline').textContent=`${place()}: 해당 기간 거래가 없습니다`;$('#kpis').innerHTML='';return}
   const n=cur[V.cnt],nc=cmp?.[V.cnt],v=cur[V.val],vc=cmp?.[V.val];
   $('#headline').textContent=`${place()}${bandL} 아파트 ${V.n} ${p.l} ${nf(n)}건`+(p.c?`, ${p.cl} 대비 ${sg(chg(n,nc))} · ${V.valL} ${sg(chg(v,vc))}`:` · ${V.valL} ${V.fmt(v)}`);
-  $('#scope').textContent=`계약일 기준 · ${S.view==='s'?'해제 거래 제외 · ':''}${p.c?`비교: ${p.cl}`:'비교 기간 없음'}${S.dong?' · 동 단위는 전체 면적·전체 금액 기준':''}${priceOn()?' · 금액 범위는 매매 지표에만 적용(전세·월세는 전체 기준)':''}`;
+  $('#scope').textContent=['계약일 기준',S.view==='s'?'해제 거래 제외':'',p.c?`비교: ${p.cl}`:'',S.dong?'동 단위는 전체 면적·전체 금액 기준':'',priceOn()?'금액 범위는 매매 지표에만 적용(전세·월세는 전체 기준)':''].filter(Boolean).join(' · ');
   const lowK=n=>n>0&&n<10?`표본 ${n}건 (10건 미만)`:'',noP=priceOn()?'금액 범위 미적용 · 전체 기준':'';
   const K=[['매매 건수',nf(cur.sn)+'건',chg(cur.sn,cmp?.sn),'%'],
     ['매매 중위 평당가',pyf(cur.sq),chg(cur.sq,cmp?.sq),'%',lowK(cur.sn)],
@@ -467,6 +471,7 @@ function renderCompare(){
   const H=V==='s'?[['cnt','매매 건수'],['c1','증감'],['v1','중위 거래가'],['v2','중위 평당가'],['c2','증감'],['v3','해제율']]:
     V==='j'?[['cnt','전세 건수'],['c1','증감'],['v1','중위 보증금'],['v2','중위 평당보증금'],['c2','증감'],['v3','전세가율']]:
     [['cnt','월세 건수'],['c1','증감'],['v1','월세 비중'],['c2','증감'],['v2','중위 월세'],['v3','중위 보증금']];
+  if(!p.c)H.splice(0,H.length,...H.filter(([k])=>k!=='c1'&&k!=='c2'));
   if(IXON)H.push(['ix',V==='s'?'부동산원 매매지수':'부동산원 전세지수']);
   const F={ix:v=>`<span class="${cls(v)}">${sg(v)}</span>`,cnt:v=>nf(v),c1:v=>`<span class="${cls(v)}">${sg(v)}</span>`,c2:v=>`<span class="${cls(v)}">${V==='w'?sp(v):sg(v)}</span>`,
     v1:V==='w'?pc:eok,v2:V==='w'?(v=>fin(v)?nf(v)+'만':'—'):pyf,v3:V==='s'?pc:V==='j'?pc:eok};
@@ -488,7 +493,7 @@ function renderDist(){
   const bars=(el,labs,arr,arr2)=>{const t=arr.reduce((x,y)=>x+y,0)||1,t2=arr2?arr2.reduce((x,y)=>x+y,0)||1:1,mx=Math.max(...arr.map(v=>v/t),...(arr2||[]).map(v=>v/t2),.01);
     $(el).innerHTML=labs.map((l,i)=>`<div class="rowbar"><span>${l}</span><div class="t"><div style="width:${arr[i]/t/mx*100}%"></div>${arr2?`<s style="left:${arr2[i]/t2/mx*100}%"></s>`:''}</div><span class="v">${pc(arr[i]/t)}</span><span class="c">${arr2?(p.cl.length>5?'비교 ':p.cl+' ')+pc(arr2[i]/t2,0):''}</span></div>`).join('')};
   bars('#d-price',PB,a.pb,b?.pb);bars('#d-area',AB,a.ab,b?.ab);bars('#d-age',AG,a.ag,b?.ag);
-  $('#d-party').innerHTML=`<div><span>법인 매수 비중</span><b>${fin(a.corp)?pc(a.corp):'—'}</b><span>${fin(b?.corp)?p.cl+' '+pc(b.corp):'2024년부터 공개'}</span></div><div><span>직거래 비중</span><b>${fin(a.dir)?pc(a.dir):'—'}</b><span>${fin(b?.dir)?p.cl+' '+pc(b.dir):'2021.11부터 공개'}</span></div>`;
+  $('#d-party').innerHTML=`<div><span>법인 매수 비중</span><b>${fin(a.corp)?pc(a.corp):'—'}</b><span>${fin(b?.corp)?p.cl+' '+pc(b.corp):p.c?'2024년부터 공개':''}</span></div><div><span>직거래 비중</span><b>${fin(a.dir)?pc(a.dir):'—'}</b><span>${fin(b?.dir)?p.cl+' '+pc(b.dir):p.c?'2021.11부터 공개':''}</span></div>`;
 }
 
 /* ---------- 연도별 ---------- */
