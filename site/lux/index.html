@@ -31,7 +31,10 @@ h3{font-size:16px;margin:0 0 8px}
 .brand{font-weight:700;font-size:15px}
 .nav{display:flex;flex-wrap:wrap;gap:4px}.nav a{color:#e6f5c8;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;min-height:36px;display:inline-flex;align-items:center}.nav a:hover{background:rgba(255,255,255,.1)}.nav a[aria-current]{background:#e6f5c8;color:#0c2a23}
 .chip{display:inline-flex;align-items:center;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;font-size:13px}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:22px}
+.seg{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:10px;overflow:hidden;min-height:44px}
+.seg button{flex:1;font:inherit;font-size:15px;border:0;background:rgba(0,0,0,.18);color:#e6f5c8;cursor:pointer;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--lime);color:#0c2a23;font-weight:700}
 .filters label,.per label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#cfe5dc}
 .top select,.top input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px;color-scheme:dark}
 .top select option{background:#ffffff;color:#10201c}
@@ -130,14 +133,15 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <header class="band top" id="top">
 <div class="wrap">
   <div class="bar1"><div class="brand"><nav class="nav"><a href="../">상업업무용</a><a href="../apt/">아파트</a><a href="./" aria-current="page">고가 아파트</a></nav></div><span class="chip" id="chip">자료 불러오는 중</span></div>
-  <div class="vrow"><span>거래 유형</span><div class="seg2" id="f-v" role="group" aria-label="거래 유형"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div><span class="note" id="v-note"></span></div>
   <div class="filters">
-    <label id="f-x-l"><span id="f-x-t">거래금액 범위(억, 이상~이하)</span><span class="rng"><input type="number" id="f-x0" min="50" step="1" inputmode="decimal" value="50" aria-label="최소 금액(억, 이상)"><i>~</i><input type="number" id="f-x1" min="50" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
-      <span id="x-dr"></span>
-      <select id="f-xp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="50-">50억 이상</option><option value="70-">70억 이상</option><option value="150-">150억 이상</option><option value="50-70">50~70억</option><option value="70-100">70~100억</option><option value="100-">100억~</option></select></label>
+    <label>보기<div class="seg" id="f-v" role="group" aria-label="보기"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>전용면적<select id="f-area"><option value="">전체</option><option value="0-85">85㎡ 이하</option><option value="85-135">85~135㎡</option><option value="135-200">135~200㎡</option><option value="200-9999">200㎡ 초과</option></select></label>
+    <label id="f-x-l"><span id="f-x-t">매매 거래금액(억, 이상~이하)</span><span class="rng"><input type="number" id="f-x0" min="50" step="1" inputmode="decimal" value="50" aria-label="최소 금액(억, 이상)"><i>~</i><input type="number" id="f-x1" min="50" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
+      <span id="x-dr"></span>
+      <select id="f-xp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="50-">50억 이상</option><option value="70-">70억 이상</option><option value="150-">150억 이상</option><option value="50-70">50~70억</option><option value="70-100">70~100억</option><option value="100-">100억~</option></select></label>
   </div>
+  <p class="note" id="v-note" style="margin:-10px 0 10px"></p>
   <p class="xbase" id="x-base">고가 아파트 기준: <b>2019년 이후 매매 거래금액 50억원 이상</b> 거래가 1건 이상 있었던 단지(해당 단지의 모든 타입). 금액 범위 하한은 50억부터 입력됩니다.</p>
   <div class="per">
     <fieldset><legend>조회 기간</legend><label>시작월<input type="month" id="a0"></label><label>종료월<input type="month" id="a1"></label></fieldset>
@@ -300,7 +304,7 @@ function render(){
    :[['월세 건수',nf(A.n)+'건',B?chg(A.n,B.n):null,B&&nf(B.n)+'건'],['중위 월세',v.pf(A.mp),B?chg(A.mp,B.mp):null,B&&v.pf(B.mp)],['중위 보증금',eok(A.mq),B?chg(A.mq,B.mq):null,B&&eok(B.mq)],['거래 발생 단지',nf(A.lots)+'곳',B?chg(A.lots,B.lots):null,B&&nf(B.lots)+'곳'],['최고 월세',v.pf(A.mx),null]];
   $('#kpis').innerHTML=K.map(([l,val,d,bv])=>`<div class="kpi"><span>${l}</span><b>${val}</b>${B&&!l.startsWith('최고')?`<i class="${fin(d)&&d<0?'dn':fin(d)&&d>0?'u':''}">비교 기간 ${sg(d)} (${bv})</i>`:''}</div>`).join('');
   document.querySelectorAll('#f-v button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
-  $('#f-x-t').textContent=S.v==='s'?'거래금액 범위(억, 이상~이하)':'고가 타입 기준: 매매 최고가 범위(억)';
+  $('#f-x-t').textContent=S.v==='s'?'매매 거래금액(억, 이상~이하)':'타입 기준: 매매 최고가(억, 이상~이하)';
   $('#lg-top').textContent=v.topL;$('#qnote').textContent=`분기별, 계약일 기준${S.v==='s'?', 해제 거래 제외':''}.`;
   draw(seg);renderFeat();renderPeak();renderCx();renderGu(seg);renderTypes();renderDetail();
 }
