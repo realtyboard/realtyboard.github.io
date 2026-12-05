@@ -676,7 +676,7 @@ async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast
 document.querySelectorAll('#f-view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;if(S.view!=='s'){S.p0=S.p1=null;PRR.set(null,null)}S.sort='cnt';S.dir=-1;render()});
 // 두 손잡이 범위 슬라이더: steps = 고를 수 있는 값(억), 마지막 Infinity = 상한 없음. 끌 때 onInput, 놓을 때 onCommit
 function dualRange(box,steps,onInput,onCommit){const n=steps.length-1;
-  box.innerHTML=`<div class="dr"><div class="dr-track"><div class="dr-fill"></div></div><input type="range" min="0" max="${n}" step="1" value="0" aria-label="하한"><input type="range" min="0" max="${n}" step="1" value="${n}" aria-label="상한"></div><div class="drs"><span>${steps[0].toLocaleString('ko-KR')}억</span><span>${steps[n-1].toLocaleString('ko-KR')}억 넘게(상한 없음)</span></div>`;
+  box.innerHTML=`<div class="dr"><div class="dr-track"><div class="dr-fill"></div></div><input type="range" min="0" max="${n}" step="1" value="0" aria-label="하한"><input type="range" min="0" max="${n}" step="1" value="${n}" aria-label="상한"></div><div class="drs"><span>${steps[0].toLocaleString('ko-KR')}억</span></div>`;
   const[a,b]=box.querySelectorAll('input'),fill=box.querySelector('.dr-fill');
   const paint=()=>{fill.style.left=(+a.value/n*100)+'%';fill.style.right=(100-+b.value/n*100)+'%';a.style.zIndex=+a.value>=n-1?3:1};
   const vals=()=>[steps[+a.value],steps[+b.value]===Infinity?null:steps[+b.value]];
