@@ -58,8 +58,6 @@ jobs:
 
       - name: 아파트·고가 아파트 화면 자료 만들기
         continue-on-error: true
-        env:
-          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}   # 지도 배경 타일용(브이월드 키는 서비스 URL로 제한됨) — 배포 자료에만 들어가고 저장소에는 남지 않음
         run: python scripts/apt_build.py
 
       - name: 바뀐 데이터 저장

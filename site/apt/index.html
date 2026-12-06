@@ -51,6 +51,7 @@ h3{font-size:16px;margin:0 0 8px}
 .dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #lotpop{padding:16px 18px 28px}
 @media(max-width:600px){#lotdlg{width:100vw}}
+.lmap{height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:0 0 2px;z-index:0;position:relative}
 [hidden]{display:none!important}
 .filters select:disabled,.filters input:disabled{opacity:.5}
 .filters input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px;color-scheme:dark;width:100%;min-width:0}
@@ -625,6 +626,7 @@ async function renderLotDetail(sel='#lotdetail'){const box=$(sel);
   const bi=bInfo(l.k),tyc=bi?.ty,tsum=tyc?Object.values(tyc).reduce((x,v)=>x+v[0],0):0;
   box.innerHTML=`<h3 style="font-size:20px">${esc(l.n)}</h3><p class="note" style="margin:0 0 4px">${esc(l.g)} ${esc(l.d)} ${esc(l.j)} · ${esc(l.b)}년 준공(실거래 신고 기준) · 거래 평형 ${D.length}개</p>
    <p class="note" style="margin:0 0 10px">${bi?'건축물대장: '+bLine(bi):BLD?'건축물대장 기본정보: 이 지번으로 서울시 건축물대장을 찾지 못했습니다(여러 지번 단지는 대표 지번이 다를 수 있음)':''}</p>
+   <div class="lmap"></div>
    <div class="typebar" role="group" aria-label="평형">${[...D].sort((a,b)=>a[0]-b[0]).map(x=>`<button type="button" data-t="${x[0]}" aria-pressed="${x[0]===S.ltype}">${x[0]}㎡${tyc?.[x[0]]?` · ${nf(tyc[x[0]][0])}세대`:''}</button>`).join('')}</div>
    <div class="lfacts"><div>전용면적<b>${ar}㎡</b></div><div>2019년 이후 최고가<b>${t[4]?eok(t[4][0]):'—'}</b>${t[4]?esc(t[4][1].slice(2))+' · '+esc(t[4][2])+'층':'매매 없음'}</div><div>최근 매매<b>${t[5].length?eok(t[5][0][1]):'—'}</b>${t[5].length?esc(t[5][0][0].slice(2))+' · '+esc(t[5][0][2])+'층':''}</div></div>
    <div class="llg"><span><em style="background:var(--sale);border-radius:50%;opacity:.6"></em>매매 개별 거래</span><span><em style="background:var(--sale);height:3px;vertical-align:3px"></em>매매 분기 중위</span><span><em style="background:var(--jeon);height:3px;vertical-align:3px"></em>전세 분기 중위</span></div>
@@ -635,6 +637,7 @@ async function renderLotDetail(sel='#lotdetail'){const box=$(sel);
    ${tyc?`<h3 style="margin-top:14px">타입별 세대수 (건축물대장 전유면적 기준, 아파트 용도 호수)</h3><div class="scroll"><table style="background:var(--bg)"><thead><tr><th>평형</th><th class="n">전용면적</th><th class="n">세대수</th><th class="n">비중</th></tr></thead><tbody>${Object.entries(tyc).map(([k,[c,a0,a1]])=>`<tr${+k===S.ltype?' class="sel"':''}><td>${k}㎡</td><td class="n">${a0===a1?nf(a0,2):nf(a0,2)+'~'+nf(a1,2)}</td><td class="n">${nf(c)}</td><td class="n">${nf(c/tsum*100,1)}%</td></tr>`).join('')}<tr class="tot"><td>합계</td><td></td><td class="n">${nf(tsum)}</td><td class="n">100%</td></tr></tbody></table></div>`:''}
    <div class="toolrow" style="margin-top:12px"><button class="btn" data-copy type="button">이 평형 복사</button></div>`;
   box.querySelectorAll('.typebar button').forEach(b=>b.onclick=()=>{S.ltype=+b.dataset.t;renderLotDetail(sel)});
+  lotMap(box.querySelector('.lmap'),l.k,l.n);
   {const fig=box.querySelector('.lfig'),ty=t[0];Promise.all([loadTrd('s',l.gi),loadTrd('j',l.gi)]).then(([A,B])=>{if(S.lot!==l.k||S.ltype!==ty)return;
     const sr=A.find(x=>x.k===l.k&&x.t===ty)?.tr||[],jr=B.find(x=>x.k===l.k&&x.t===ty)?.tr||[];fig._d=[sr,jr];drawLot(fig);const su=box.querySelector('.lsub');if(su)su.innerHTML=subAreaHTML(sr,tyc?.[ty]?.[3])}).catch(()=>{fig.innerHTML='<p class="note">거래 그래프를 불러오지 못했습니다</p>'});LOTRO.observe(fig)}
   box.querySelector('[data-copy]').onclick=()=>{const h=['연도','매매건수','매매중위(만원)','최고가(만원)','전세건수','전세중위(만원)','매매-전세(만원)','전세/매매','월세건수','월세중위(만원)','월세보증금중위(만원)'];
@@ -648,6 +651,22 @@ function subAreaHTML(sales,reg){const by={};sales.forEach(r=>{const k=r.a.toFixe
   return`<h3 style="margin-top:14px">같은 평형 안 전용면적 구분</h3><div class="scroll"><table style="background:var(--bg)"><thead><tr><th>전용면적</th><th class="n">세대수(대장)</th><th class="n">매매</th><th class="n">매매 중위</th><th class="n">매매 최고</th><th class="n">최근 매매</th></tr></thead><tbody>`+
     [...ks].sort((a,b)=>a-b).map(k=>{const r=by[k]||[],p=r.map(x=>x.p),l=r.length?r.reduce((m,x)=>x.d>m.d?x:m,r[0]):null;return`<tr><td>${k}㎡</td><td class="n">${reg?.[k]!=null?nf(reg[k]):'—'}</td><td class="n">${nf(r.length)}</td><td class="n">${p.length?eok(md(p))+(p.length<3?'※':''):'—'}</td><td class="n">${p.length?eok(Math.max(...p)):'—'}</td><td class="n">${l?dstr(l.d)+' '+eok(l.p):'—'}</td></tr>`}).join('')+
     `</tbody></table></div><p class="note">대장 면적은 호별 전유부분 합계, 매매 면적은 신고 전용면적이라 소수점이 조금 다를 수 있습니다(서로 짝짓지 않고 그대로 표시). 2019년 이후 매매 기준.</p>`}
+// 단지 위치 지도: 좌표는 카카오 로컬 API로 변환해 둔 값(지번 주소 기준), 배경은 오픈스트리트맵. 지도 라이브러리는 처음 열 때만 불러옴
+let GEO=null,GEOL=null,LFL=null;
+const loadGeo=()=>GEOL||(GEOL=fetch('data/geo.json').then(r=>r.ok?r.json():{}).then(j=>GEO=j).catch(()=>GEO={}));
+const loadLeaflet=()=>LFL||(LFL=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+  const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>ok(window.L);sc.onerror=no;document.head.appendChild(sc)}));
+async function lotMap(el,k,name){if(!el)return;await loadGeo();const g=GEO&&GEO[k];
+  if(!g){el.innerHTML='<p class="note" style="padding:10px">이 단지는 위치 좌표가 아직 없습니다(지번으로 좌표를 찾지 못했거나 수집 전).</p>';el.style.height='auto';return}
+  const[x,y]=g,link=`https://map.kakao.com/link/map/${encodeURIComponent(name)},${y},${x}`;
+  el.insertAdjacentHTML('afterend',`<p class="note" style="margin:4px 0 10px">위치: 지번 주소 기준 좌표(카카오 로컬 API) · <a href="${link}" target="_blank" rel="noopener">카카오맵에서 크게 보기·로드뷰 ↗</a></p>`);
+  try{const L=await loadLeaflet();if(!el.isConnected)return;const m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView([y,x],16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+    // 주변 단지(같은 화면 안)도 작은 점으로: 눌러도 이동하지 않고 이름만 표시
+    const nb=Object.entries(GEO).filter(([kk,v])=>kk!==k&&Math.abs(v[1]-y)<.006&&Math.abs(v[0]-x)<.008).slice(0,150);
+    nb.forEach(([kk,v])=>L.circleMarker([v[1],v[0]],{radius:4,color:'#5b6b66',weight:1,fillColor:'#9fb3ac',fillOpacity:.8}).bindTooltip((LOTS?.find?.(z=>z.k===kk)?.n||kk.split('|').slice(1).join(' '))).addTo(m));
+    L.circleMarker([y,x],{radius:9,color:'#fff',weight:2,fillColor:'#e4572e',fillOpacity:1}).bindTooltip(name,{permanent:true,direction:'top',offset:[0,-8]}).addTo(m);
+    new ResizeObserver(()=>m.invalidateSize()).observe(el)}catch(e){el.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다.</p>'}}
 // 단지 상세 그래프: 매매 개별 거래(점) + 매매·전세 분기 중위(선). 고가 아파트 탭 타입 상세와 같은 형식
 const LOTRO=new ResizeObserver(es=>es.forEach(e=>drawLot(e.target)));
 function drawLot(fig){const sv=fig.querySelector('svg'),tp=fig.querySelector('.ltip');if(!sv||!fig._d)return;const[sr,jr]=fig._d,W=sv.clientWidth,H=sv.clientHeight;if(!W)return;

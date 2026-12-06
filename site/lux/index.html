@@ -75,6 +75,7 @@ h3{font-size:16px;margin:0 0 8px}
 #popdlg::backdrop{background:rgba(0,0,0,.45)}
 .dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #poppane>.wrap{padding:16px 18px 28px;max-width:none}
+.lmap{height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:0 0 2px;z-index:0;position:relative}
 [hidden]{display:none!important}
 .per fieldset{border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 12px 12px;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .per legend{font-size:13px;padding:0 6px;color:#e6f5c8;font-weight:700}
@@ -531,6 +532,22 @@ function renderPeak(){
 }
 
 /* ---------- 단지 상세 ---------- */
+// 단지 위치 지도: 좌표는 카카오 로컬 API로 변환해 둔 값(지번 주소 기준), 배경은 오픈스트리트맵. 지도 라이브러리는 처음 열 때만 불러옴
+let GEO=null,GEOL=null,LFL=null;
+const loadGeo=()=>GEOL||(GEOL=fetch('../apt/data/geo.json').then(r=>r.ok?r.json():{}).then(j=>GEO=j).catch(()=>GEO={}));
+const loadLeaflet=()=>LFL||(LFL=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+  const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>ok(window.L);sc.onerror=no;document.head.appendChild(sc)}));
+async function lotMap(el,k,name){if(!el)return;await loadGeo();const g=GEO&&GEO[k];
+  if(!g){el.innerHTML='<p class="note" style="padding:10px">이 단지는 위치 좌표가 아직 없습니다(지번으로 좌표를 찾지 못했거나 수집 전).</p>';el.style.height='auto';return}
+  const[x,y]=g,link=`https://map.kakao.com/link/map/${encodeURIComponent(name)},${y},${x}`;
+  el.insertAdjacentHTML('afterend',`<p class="note" style="margin:4px 0 10px">위치: 지번 주소 기준 좌표(카카오 로컬 API) · <a href="${link}" target="_blank" rel="noopener">카카오맵에서 크게 보기·로드뷰 ↗</a></p>`);
+  try{const L=await loadLeaflet();if(!el.isConnected)return;const m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView([y,x],16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+    // 주변 단지(같은 화면 안)도 작은 점으로: 눌러도 이동하지 않고 이름만 표시
+    const nb=Object.entries(GEO).filter(([kk,v])=>kk!==k&&Math.abs(v[1]-y)<.006&&Math.abs(v[0]-x)<.008).slice(0,150);
+    nb.forEach(([kk,v])=>L.circleMarker([v[1],v[0]],{radius:4,color:'#5b6b66',weight:1,fillColor:'#9fb3ac',fillOpacity:.8}).bindTooltip((T.find(z=>z.k===kk)?.n||kk.split('|').slice(1).join(' '))).addTo(m));
+    L.circleMarker([y,x],{radius:9,color:'#fff',weight:2,fillColor:'#e4572e',fillOpacity:1}).bindTooltip(name,{permanent:true,direction:'top',offset:[0,-8]}).addTo(m);
+    new ResizeObserver(()=>m.invalidateSize()).observe(el)}catch(e){el.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다.</p>'}}
 async function renderCx(){
   const c=CX[S.cx];if(!c){$('#cxsec').classList.add('hide');return}$('#cxsec').classList.remove('hide');
   const R=await loadRent(GU.indexOf(c.g));if(CX[S.cx]!==c)return;
@@ -541,6 +558,7 @@ async function renderCx(){
   const pin=PINS.includes(c.k);
   $('#cxwrap').innerHTML=`<div class="toolrow" style="justify-content:space-between;margin:0"><h2>${esc(c.n)}</h2><button type="button" class="btn" id="cxpin" aria-pressed="${pin}">${pin?'★ 관심 단지 해제':'☆ 관심 단지 추가'}</button></div>
    <p class="sub">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년 준공 · 타입 ${c.types.length}개 · 2019년 이후 ${v.nm} ${nf(all)}건 · 조회 ${perL(...S.a)}${B?' / 비교 '+perL(...S.b):''}${areaOn()?' · 전용 '+areaL()+' 타입만 집계':''}</p>${bInfo(c.k)?`<p class="sub" style="margin-top:-10px">건축물대장: ${bLine(bInfo(c.k))}</p>`:''}
+   <div class="lmap" id="cxmap"></div>
    <div class="facts">
     <div>조회 기간 ${v.nm}<b>${nf(A.n)}건</b>${B?`비교 ${nf(B.n)}건 · <span class="${cls(chg(A.n,B.n))}">${sg(chg(A.n,B.n))}</span>`:''}</div>
     ${ts?`<div>중위 평당가 (전 타입 혼합)<b>${low(A.n,pyf(A.mq0))}</b>${B?`비교 ${pyf(B.mq0)} · 타입 구성이 달라 가격 비교는 아래 타입별 표로 확인`:''}</div>
@@ -556,7 +574,7 @@ async function renderCx(){
    <h3 style="margin-top:18px">최근 ${v.nm} (전 타입)</h3>
    <div class="scroll"><table><thead><tr><th>계약일</th><th>타입</th><th class="n">${S.v==='s'?'거래금액':v.p}</th><th class="n">${v.q}</th><th class="n">층</th></tr></thead><tbody>${last.slice(0,S.cxFull?1e9:30).map(r=>`<tr${inA(r.ym)?' style="background:var(--shA)"':''}><td>${dstr(r.d)}</td><td><span class="tdot" style="background:${col[r.t.t]||'#9aa5a1'}"></span>${r.t.t}㎡형</td><td class="n"><b>${pf(r.p)}</b></td><td class="n">${v.qf(r.q)}</td><td class="n">${r.f}</td></tr>`).join('')}</tbody></table></div>
    ${last.length>30&&!S.cxFull?`<div class="toolrow" style="margin-top:12px"><button class="btn" id="cxfull" type="button">전체 ${nf(last.length)}건 보기</button></div>`:''}`;
-  drawCx(c,col);
+  drawCx(c,col);lotMap($('#cxmap'),c.k,c.n);
   $('#cxpin').onclick=()=>{PINS=PINS.includes(c.k)?PINS.filter(x=>x!==c.k):[...PINS,c.k];savePins();renderFeat();renderCx()};
   $('#cxfull')&&($('#cxfull').onclick=()=>{S.cxFull=true;renderCx()});
   $('#cxwrap').querySelectorAll('button[data-ty]').forEach(b=>b.onclick=()=>{S.sel=+b.dataset.ty;S.full=false;renderTypes();pop('dwrap');renderDetail()});
@@ -612,7 +630,7 @@ async function renderDetail(){
     ['매매−전세 (조회 기간 중위)',eok(fin(st.ap)&&fin(ajm)?st.ap-ajm:null),fin(st.ap)&&fin(ajm)?`전세/매매 ${nf(ajm/st.ap*100,1)}%`:''],
     ['조회 기간 월세',`${nf(aw.length)}건`,aw.length?`중위 ${nf(med(aw.map(r=>r.r)))}만 / 보증금 ${eok(med(aw.map(r=>r.dep)))}`:''],
     ['2019년 이후 매매 최고가',st.top?eok(st.top.p):'—',st.top?`${dstr(st.top.d)} · ${st.top.f}층`:''],['최근 매매',st.last?eok(st.last.p):'—',st.last?`${dstr(st.last.d)} · ${st.last.f}층`:'']];
-  $('#dwrap').innerHTML=`<h2>${esc(t.n)} ${t.t}㎡형</h2><p class="sub">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년 준공 · 전용 ${ar}㎡${bTy(t.k,t.t)?` · ${nf(bTy(t.k,t.t))}세대(건축물대장)`:''} · 2019년 이후 매매 ${nf(t.trS.length)}건, 전세 ${nf(jt.length)}건, 월세 ${nf(wt.length)}건</p>
+  $('#dwrap').innerHTML=`<h2>${esc(t.n)} ${t.t}㎡형</h2><p class="sub">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년 준공 · 전용 ${ar}㎡${bTy(t.k,t.t)?` · ${nf(bTy(t.k,t.t))}세대(건축물대장)`:''} · 2019년 이후 매매 ${nf(t.trS.length)}건, 전세 ${nf(jt.length)}건, 월세 ${nf(wt.length)}건</p><div class="lmap" id="dmap"></div>
    <div class="facts">${F.map(([l,v,x])=>`<div>${l}<b>${v}</b>${x}</div>`).join('')}</div>
    <div class="legend" style="color:var(--muted)"><span><em style="background:var(--sale);border-radius:50%"></em>매매 개별 거래</span><span><em style="background:var(--sale);height:3px;width:16px;vertical-align:3px"></em>매매 분기 중위</span><span><em style="background:var(--jeon);height:3px;width:16px;vertical-align:3px"></em>전세 분기 중위</span><span><em style="background:var(--shA)"></em>조회 기간</span></div>
    <div class="dfig" id="dfig"><svg id="dsvg" role="img" aria-label="매매 개별 거래와 분기 중위"></svg><div class="dtip" id="dtip"></div></div>
@@ -620,7 +638,7 @@ async function renderDetail(){
    <div class="toolrow"><button class="btn" id="copy-type" type="button">이 타입 ${V().nm} 복사</button><span class="note">아래 표는 ${V().nm} 계약 · 조회 기간은 연한 녹색 바탕</span></div>
    <div class="scroll"><table><thead><tr><th>계약일</th><th class="n">${LH[0]}</th><th class="n">${LH[1]}</th><th class="n">층</th><th>구분</th></tr></thead><tbody>${L.length?L.slice(0,S.full?1e9:30).map(r=>`<tr${inA(r[0])?' style="background:light-dark(#f2f9e8,#17251f)"':''}><td>${r[1]}</td><td class="n"><b>${r[2]}</b></td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td>${inA(r[0])?'조회 기간':inB(r[0])?'비교 기간':''}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">${V().nm} 계약이 없습니다</td></tr>`}</tbody></table></div>${L.length>30&&!S.full?`<div class="toolrow" style="margin-top:12px"><button class="btn" id="full" type="button">전체 ${nf(L.length)}건 보기</button></div>`:''}`;
   $('#full')&&($('#full').onclick=()=>{S.full=true;renderDetail()});
-  drawDetail(t,jt);
+  drawDetail(t,jt);lotMap($('#dmap'),t.k,t.n);
   $('#copy-type').onclick=()=>copy([`${t.n} ${t.t}㎡형 ${V().nm} (전용 ${ar}㎡, ${t.g} ${t.d} ${t.j}, ${t.b}년)`,['계약일',LH[0]+'(만원)',LH[1]+'(만원)','층'].join('\t'),...L.map(r=>[dstr(r[5]),r[6],r[7],r[4]].join('\t'))].join('\n'),'거래 내역을 복사했습니다');
 }
 function drawDetail(t,jt){

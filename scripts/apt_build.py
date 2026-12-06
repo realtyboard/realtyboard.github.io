@@ -329,6 +329,15 @@ def build_lux(S, r, meta):
     print(f'고가 아파트 집계 완료: 단지 {len(LOTS):,}, 타입 {len(types):,}')
 
 
+def build_geo():
+    """단지 좌표(data/geo.json, vworld_geo.py — 카카오 로컬 API) → 화면용 {lot: [경도, 위도]}"""
+    src = os.path.join(ROOT, 'data', 'geo.json')
+    if not os.path.exists(src):
+        return
+    G = json.load(open(src, encoding='utf-8')).get('g', {})
+    dump({k: v[:2] for k, v in G.items()}, os.path.join(OUT_APT, 'geo.json'))
+
+
 def build_bldg():
     """건축물대장 기본정보(data/bldg.json, apt_bldg.py가 채움) → 화면용 축약본"""
     src = os.path.join(ROOT, 'data', 'bldg.json')
@@ -348,6 +357,7 @@ def main():
     build_trades(S, r)
     build_lux(S, r, meta)
     build_bldg()
+    build_geo()
 
 
 if __name__ == '__main__':
