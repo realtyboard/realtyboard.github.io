@@ -19,15 +19,20 @@ OUT = os.path.join(ROOT, 'data', 'geo.json')
 KEY = ''.join(ch for ch in os.environ.get('VWORLD_KEY', '') if ch.isalnum() or ch == '-')
 RETRY_DAYS = 30
 WORKERS = 4
+MINUTES = float(os.environ.get('GEO_MINUTES', '40'))   # 한 번 실행에 쓰는 최대 시간(남으면 다음 실행에서 이어서)
+
+
+LAST_ERR = ['']
 
 
 def call(url, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'realtyboard/1.0'})
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with urllib.request.urlopen(req, timeout=15) as r:
                 return json.loads(r.read().decode('utf-8'))
-        except Exception:
+        except Exception as e:
+            LAST_ERR[0] = f'{type(e).__name__}: {str(e)[:120]}'
             time.sleep(1.5 * (i + 1))
     return None
 
@@ -81,10 +86,11 @@ def main():
     todo = [l for l in names if l not in geo and
             (l not in miss or (today - datetime.date.fromisoformat(miss[l])).days >= RETRY_DAYS)]
     print(f'단지 {len(names):,}곳 · 좌표 있음 {len(geo):,} · 이번에 찾을 곳 {len(todo):,}', flush=True)
-    # 첫 호출로 키·서비스 상태 확인(오류면 바로 멈춤)
+    # 첫 호출로 키·서비스 상태·속도 확인(오류면 바로 멈춤)
     if todo:
         g, d, j = todo[0].split('|', 2)
-        by_parcel(g, d, j)
+        t1 = time.time(); r0 = by_parcel(g, d, j)
+        print(f'첫 호출 {time.time() - t1:.1f}초 · 결과 {r0} · 마지막 오류 {LAST_ERR[0] or "없음"}', flush=True)
 
     def one(lot):
         g, d, j = lot.split('|', 2)
@@ -93,23 +99,33 @@ def main():
         except RuntimeError as e:
             return lot, e
 
-    t0, n_p, n_s, n_m = time.time(), 0, 0, 0
-    with ThreadPoolExecutor(WORKERS) as ex:
-        for i, (lot, res) in enumerate(ex.map(one, todo), 1):
-            if isinstance(res, RuntimeError):
-                print(f'::error::{res}'); break
-            if res:
-                geo[lot] = res; miss.pop(lot, None)
-                n_p += res[2] == 'p'; n_s += res[2] == 's'
-            else:
-                miss[lot] = today.isoformat(); n_m += 1
-            if i % 1000 == 0:
-                print(f'  {i:,}/{len(todo):,} ({time.time() - t0:.0f}초)', flush=True)
-    out = {'_meta': {'src': '국토교통부 브이월드 지오코더(지번)·검색(단지명)', 'built': today.isoformat(), 'lots': len(geo)},
-           'g': dict(sorted(geo.items())), 'miss': dict(sorted(miss.items()))}
-    with open(OUT, 'w', encoding='utf-8') as f:
-        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    msg = f'단지 좌표: 이번 지번 {n_p:,} · 단지명 검색 {n_s:,} · 못 찾음 {n_m:,} → 좌표 {len(geo):,}/{len(names):,}곳 ({time.time() - t0:.0f}초)'
+    def save():
+        out = {'_meta': {'src': '국토교통부 브이월드 지오코더(지번)·검색(단지명)', 'built': today.isoformat(), 'lots': len(geo)},
+               'g': dict(sorted(geo.items())), 'miss': dict(sorted(miss.items()))}
+        with open(OUT, 'w', encoding='utf-8') as f:
+            json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+
+    t0, n_p, n_s, n_m, done = time.time(), 0, 0, 0, 0
+    for c0 in range(0, len(todo), 200):     # 200곳씩 처리하고 저장(시간이 다 되면 멈추고 다음 실행에서 이어서)
+        if time.time() - t0 > MINUTES * 60:
+            break
+        with ThreadPoolExecutor(WORKERS) as ex:
+            for lot, res in ex.map(one, todo[c0:c0 + 200]):
+                if isinstance(res, RuntimeError):
+                    print(f'::error::{res}'); save(); return
+                done += 1
+                if res:
+                    geo[lot] = res; miss.pop(lot, None)
+                    n_p += res[2] == 'p'; n_s += res[2] == 's'
+                else:
+                    miss[lot] = today.isoformat(); n_m += 1
+        save()
+        print(f'  {done:,}/{len(todo):,} ({time.time() - t0:.0f}초) · 마지막 오류 {LAST_ERR[0] or "없음"}', flush=True)
+    left = len(todo) - done
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+            f.write(f'left={left}\n')
+    msg = f'단지 좌표: 이번 지번 {n_p:,} · 단지명 검색 {n_s:,} · 못 찾음 {n_m:,} → 좌표 {len(geo):,}/{len(names):,}곳, 남은 곳 {left:,} ({time.time() - t0:.0f}초)'
     print(msg)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:

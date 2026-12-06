@@ -1,0 +1,47 @@
+name: 단지 위치 좌표(국토부 브이월드) 수집
+
+on:
+  schedule:
+    - cron: '47 19 * * *'   # 매일 04:47 KST: 새 단지만 좌표 변환(평소 1분 안팎). 06:07 갱신 때 사이트에 반영
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write     # 남은 단지가 있으면 스스로 다시 실행
+
+concurrency:
+  group: geo
+  cancel-in-progress: false
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pandas
+      - name: 좌표 변환(최대 45분, 200곳마다 저장)
+        id: geo
+        env:
+          VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GEO_MINUTES: '45'
+        run: python scripts/vworld_geo.py
+      - name: 저장
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/geo.json ]; then git add data/geo.json; fi
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; else
+            git commit -m "단지 좌표 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+            git pull --rebase origin main && git push
+          fi
+      - name: 남은 단지가 있으면 이어서 다시 실행
+        if: steps.geo.outputs.left != '0' && steps.geo.outputs.left != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run geo.yml --ref main
