@@ -1,0 +1,49 @@
+name: 아파트 실거래 과거 자료(2018년 이전) 수집
+
+on:
+  schedule:
+    - cron: '17 1 * * *'   # 매일 10:17 KST: 하루 호출 한도로 멈췄으면 이어받음(다 받았으면 바로 끝남)
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "제공 시작 시점 확인만(예: trade:200512,200601;rent:201012,201101). 비우면 수집"
+        type: string
+        default: ''
+      rent_from:
+        description: '전월세 시작 월(YYYYMM, 비우면 201101)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  actions: write     # 남은 달이 있으면 스스로 다시 실행
+
+concurrency:
+  group: apt-backfill
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pandas
+      - name: 월별 이어받기
+        id: collect
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          BF_MINUTES: '320'
+          BF_WORKERS: '5'
+          BF_PROBE: ${{ inputs.probe }}
+          BF_RENT_FROM: ${{ inputs.rent_from || vars.BF_RENT_FROM }}
+        run: python scripts/apt_backfill.py
+      - name: 남은 달이 있으면 이어서 다시 실행(한도 도달 때는 다음 날 정기 실행에 맡김)
+        if: steps.collect.outputs.left != '0' && steps.collect.outputs.left != '' && steps.collect.outputs.done != '0' && steps.collect.outputs.quota != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run apt_backfill.yml --ref main
