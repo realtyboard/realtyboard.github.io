@@ -1,6 +1,8 @@
 name: 단지 위치 좌표(카카오 로컬 API) 수집
 
 on:
+  schedule:
+    - cron: '47 19 * * *'   # 매일 04:47 KST: 새 단지만 좌표 변환(평소 1분 안팎). 06:07 갱신 때 사이트에 반영
   workflow_dispatch:
     inputs:
       limit:
