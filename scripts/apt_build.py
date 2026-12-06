@@ -322,8 +322,9 @@ def build_lux(S, r, meta):
             continue
         jj = g[g['유형'] == '전세']; ww = g[g['유형'] == '월세']
         gi = GU.index(lot.split('|')[0])
-        rent.setdefault(gi, {})[f'{lot}#{py}'] = [sorted([[int(d), int(round(v)), fl(f)] for d, v, f in zip(jj['d'], jj['보증금'], jj['층'])]),
-                                                    sorted([[int(d), num(a), int(round(b)), fl(f)] for d, a, b, f in zip(ww['d'], ww['월세'], ww['보증금'], ww['층'])])]
+        # 끝 값 = 신고 전용면적(소수 2자리) — 화면에서 대장 세부 면적(펜트하우스 등)별로 나눌 때 씀
+        rent.setdefault(gi, {})[f'{lot}#{py}'] = [sorted([[int(d), int(round(v)), fl(f), round(float(e), 2)] for d, v, f, e in zip(jj['d'], jj['보증금'], jj['층'], jj['전용면적'])]),
+                                                    sorted([[int(d), num(a), int(round(b)), fl(f), round(float(e), 2)] for d, a, b, f, e in zip(ww['d'], ww['월세'], ww['보증금'], ww['층'], ww['전용면적'])])]
     for gi in range(len(GU)):
         dump(rent.get(gi, {}), os.path.join(OUT_LUX, f'lux_rent_g{gi:02d}.json'))
     print(f'고가 아파트 집계 완료: 단지 {len(LOTS):,}, 타입 {len(types):,}')
