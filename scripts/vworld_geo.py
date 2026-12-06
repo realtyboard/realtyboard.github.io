@@ -1,4 +1,5 @@
-"""단지 위치 좌표(국토부 브이월드 지오코더) → data/geo.json
+"""단지 위치 좌표 → data/geo.json
+- 카카오 로컬 API(KAKAO_KEY)가 있으면 카카오 사용(해외 서버에서도 접속됨). 없으면 브이월드(국내 IP에서만 응답 — GitHub 서버에서는 막힘)
 
 - 대상: 실거래(매매·전월세) 원자료에 나온 모든 단지 지번(구|법정동|지번)
 - 1차: 지번 주소 '서울특별시 구 법정동 지번'을 지오코더(type=parcel)로 좌표 변환
@@ -17,6 +18,8 @@ from apt_common import read_raw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data', 'geo.json')
 KEY = ''.join(ch for ch in os.environ.get('VWORLD_KEY', '') if ch.isalnum() or ch == '-')
+KKEY = ''.join(ch for ch in os.environ.get('KAKAO_KEY', '') if ch.isalnum())
+LIMIT = int(os.environ.get('GEO_LIMIT') or 0)   # 시험용: 이 수만큼만 처리
 RETRY_DAYS = 30
 WORKERS = 4
 MINUTES = float(os.environ.get('GEO_MINUTES', '40'))   # 한 번 실행에 쓰는 최대 시간(남으면 다음 실행에서 이어서)
@@ -25,10 +28,10 @@ MINUTES = float(os.environ.get('GEO_MINUTES', '40'))   # 한 번 실행에 쓰�
 LAST_ERR = ['']
 
 
-def call(url, tries=3):
+def call(url, tries=3, hdr=None):
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'realtyboard/1.0'})
+            req = urllib.request.Request(url, headers={'User-Agent': 'realtyboard/1.0', **(hdr or {})})
             with urllib.request.urlopen(req, timeout=15) as r:
                 return json.loads(r.read().decode('utf-8'))
         except Exception as e:
@@ -51,6 +54,30 @@ def by_parcel(gu, dong, jibun):
     return None
 
 
+def kakao(path, q):
+    j = call('https://dapi.kakao.com/v2/local/search/' + path + '?' + urllib.parse.urlencode(q), hdr={'Authorization': 'KakaoAK ' + KKEY})
+    if j is None and ('HTTP Error 401' in LAST_ERR[0] or 'HTTP Error 403' in LAST_ERR[0]):
+        raise RuntimeError(f'카카오 키 오류({LAST_ERR[0]}) — REST API 키·카카오맵 사용 설정 확인')
+    return (j or {}).get('documents', [])
+
+
+def k_parcel(gu, dong, jibun):
+    for d in kakao('address.json', {'query': f'서울특별시 {gu} {dong} {jibun}', 'analyze_type': 'exact', 'size': 3}):
+        a = d.get('address') or {}
+        if a.get('region_2depth_name') == gu and dong in (a.get('region_3depth_name') or ''):
+            return [round(float(d['x']), 6), round(float(d['y']), 6), 'p']
+    return None
+
+
+def k_search(gu, dong, name):
+    if not name:
+        return None
+    for d in kakao('keyword.json', {'query': f'{gu} {dong} {name}', 'size': 5}):
+        if gu in (d.get('address_name') or '') and dong in (d.get('address_name') or ''):
+            return [round(float(d['x']), 6), round(float(d['y']), 6), 's']
+    return None
+
+
 def by_search(gu, dong, name):
     if not name:
         return None
@@ -69,8 +96,10 @@ def by_search(gu, dong, name):
 
 
 def main():
-    if not KEY:
-        print('VWORLD_KEY 없음 — 건너뜀'); return
+    if not (KKEY or KEY):
+        print('KAKAO_KEY·VWORLD_KEY 없음 — 건너뜀'); return
+    P, SR = (k_parcel, k_search) if KKEY else (by_parcel, by_search)
+    print('좌표 출처:', '카카오 로컬 API' if KKEY else '브이월드', flush=True)
     SB.our_lots()   # 원자료 내려받기(없으면)
     names = {}
     for kind in ('trade', 'rent'):
@@ -85,22 +114,24 @@ def main():
     today = datetime.date.today()
     todo = [l for l in names if l not in geo and
             (l not in miss or (today - datetime.date.fromisoformat(miss[l])).days >= RETRY_DAYS)]
+    if LIMIT:
+        todo = todo[:LIMIT]
     print(f'단지 {len(names):,}곳 · 좌표 있음 {len(geo):,} · 이번에 찾을 곳 {len(todo):,}', flush=True)
     # 첫 호출로 키·서비스 상태·속도 확인(오류면 바로 멈춤)
     if todo:
         g, d, j = todo[0].split('|', 2)
-        t1 = time.time(); r0 = by_parcel(g, d, j)
+        t1 = time.time(); r0 = P(g, d, j)
         print(f'첫 호출 {time.time() - t1:.1f}초 · 결과 {r0} · 마지막 오류 {LAST_ERR[0] or "없음"}', flush=True)
 
     def one(lot):
         g, d, j = lot.split('|', 2)
         try:
-            return lot, (by_parcel(g, d, j) if j and j != 'nan' else None) or by_search(g, d, names.get(lot))
+            return lot, (P(g, d, j) if j and j != 'nan' else None) or SR(g, d, names.get(lot))
         except RuntimeError as e:
             return lot, e
 
     def save():
-        out = {'_meta': {'src': '국토교통부 브이월드 지오코더(지번)·검색(단지명)', 'built': today.isoformat(), 'lots': len(geo)},
+        out = {'_meta': {'src': '카카오 로컬 API(지번 주소·단지명 검색)' if KKEY else '국토교통부 브이월드 지오코더(지번)·검색(단지명)', 'built': today.isoformat(), 'lots': len(geo)},
                'g': dict(sorted(geo.items())), 'miss': dict(sorted(miss.items()))}
         with open(OUT, 'w', encoding='utf-8') as f:
             json.dump(out, f, ensure_ascii=False, separators=(',', ':'))

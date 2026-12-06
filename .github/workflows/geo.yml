@@ -1,7 +1,11 @@
-name: 단지 위치 좌표(국토부 브이월드) 수집
+name: 단지 위치 좌표(카카오 로컬 API) 수집
 
 on:
   workflow_dispatch:
+    inputs:
+      limit:
+        description: '시험용: 처리할 단지 수(비우면 전체)'
+        default: ''
 
 permissions:
   contents: write
@@ -24,7 +28,9 @@ jobs:
       - name: 좌표 변환(최대 45분, 200곳마다 저장)
         id: geo
         env:
+          KAKAO_KEY: ${{ secrets.KAKAO_KEY }}
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          GEO_LIMIT: ${{ inputs.limit }}
           GH_TOKEN: ${{ github.token }}
           GEO_MINUTES: '45'
         run: python scripts/vworld_geo.py
@@ -39,7 +45,7 @@ jobs:
             git pull --rebase origin main && git push
           fi
       - name: 남은 단지가 있으면 이어서 다시 실행
-        if: steps.geo.outputs.left != '0' && steps.geo.outputs.left != ''
+        if: inputs.limit == '' && steps.geo.outputs.left != '0' && steps.geo.outputs.left != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run geo.yml --ref main
