@@ -370,7 +370,7 @@ function render(){
   const aL=perL(...S.a),bL=S.bOn?perL(...S.b):'';
   const v=V(),tm=S.v==='w'?'mp':'mq',tf=S.v==='w'?v.pf:v.qf;
   $('#headline').textContent=S.v==='s'?`${place} ${xL()} 매매 ${nf(A.n)}건`+(B?`, 비교 기간 대비 ${sg(chg(A.n,B.n))} · 중위 평당가 ${sg(chg(A.mq,B.mq))}`:` · 중위 평당가 ${pyf(A.mq)}`)
-    :`${place} 고가 타입 ${v.nm} ${nf(A.n)}건`+(B?`, 비교 기간 대비 ${sg(chg(A.n,B.n))} · ${v.topL} ${sg(chg(A[tm],B[tm]))}`:` · ${v.topL} ${tf(A[tm])}`);
+    :`${place} 고가 아파트 타입 ${v.nm} ${nf(A.n)}건`+(B?`, 비교 기간 대비 ${sg(chg(A.n,B.n))} · ${v.topL} ${sg(chg(A[tm],B[tm]))}`:` · ${v.topL} ${tf(A[tm])}`);
   $('#scope').textContent=`${aL} · `+(S.v==='s'?`거래 한 건의 금액이 ${xL()}인 거래 기준 · 계약일 기준 · 해제 거래 제외`:`2019년 이후 매매 최고가가 ${xL()}인 타입의 ${v.nm} 계약 · 계약일 기준`)+(B?` · 비교 기간 ${bL}`:'');
   const K=S.v==='s'?[['거래 건수',nf(A.n)+'건',B?chg(A.n,B.n):null,B&&nf(B.n)+'건'],['중위 거래가',eok(A.mp),B?chg(A.mp,B.mp):null,B&&eok(B.mp)],['중위 평당가',pyf(A.mq),B?chg(A.mq,B.mq):null,B&&pyf(B.mq)],['거래 총액',eok(A.sum),B?chg(A.sum,B.sum):null,B&&eok(B.sum)],['거래 발생 단지',nf(A.lots)+'곳',B?chg(A.lots,B.lots):null,B&&nf(B.lots)+'곳'],['최고 거래가',eok(A.mx),null]]
    :S.v==='j'?[['전세 건수',nf(A.n)+'건',B?chg(A.n,B.n):null,B&&nf(B.n)+'건'],['중위 보증금',eok(A.mp),B?chg(A.mp,B.mp):null,B&&eok(B.mp)],['중위 평당 보증금',pyf(A.mq),B?chg(A.mq,B.mq):null,B&&pyf(B.mq)],['거래 발생 단지',nf(A.lots)+'곳',B?chg(A.lots,B.lots):null,B&&nf(B.lots)+'곳'],['최고 보증금',eok(A.mx),null]]
@@ -386,7 +386,7 @@ function render(){
 const svg=$('#svg'),tip=$('#tip');let SEG=[];
 let Q=[];
 const qOf=ym=>(Math.floor(ym/100)-Y0)*4+Math.floor((ym%100-1)/3);
-// 금리·한국부동산원 지수(아파트 탭과 같은 자료). 지수는 아파트 전체 지수이며 고가 단지만의 지수가 아님
+// 금리·한국부동산원 지수(아파트 탭과 같은 자료). 지수는 아파트 전체 지수이며 고가 아파트만의 지수가 아님
 let RATE=[],MORT={},REB=null;
 const rateAt=ym=>{const e=String(ym).slice(0,4)+'-'+String(ym).slice(4)+'-31';let v=null;for(const[d,r]of RATE)if(d<=e)v=r;return v};
 const rf=v=>fin(v)?v.toFixed(2)+'%':'—',rebArea=()=>S.gu||'서울',rebS=k=>REB?.[k]?.[rebArea()]||{};
