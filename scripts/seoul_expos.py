@@ -174,10 +174,8 @@ def aggregate(names, total):
     ghc('release', 'upload', TAG, bpath, '--clobber')
     T = {}
     for (k, bd), a in ho.items():
-        py = str(int(math.floor(a)))
-        c = T.setdefault(k, {}).setdefault(py, [0, a, a])
-        c[0] += 1; c[1] = min(c[1], a); c[2] = max(c[2], a)
-    out = {k: {py: [v[0], round(v[1], 2), round(v[2], 2)] for py, v in sorted(t.items(), key=lambda x: int(x[0]))} for k, t in T.items()}
+        T.setdefault(k, []).append(a)
+    out = {k: pack(v) for k, v in T.items()}
     out['_meta'] = {'built': now_kst().strftime('%Y%m%d'), 'rows': total, 'units': len(ho), 'lots': len(T), 'fmt': 'xml',
                     'src': '서울 열린데이터광장 서울시 건축물대장 전유공유면적표(vBigDjrExposPubuseArea)'}
     with open(OUT, 'w', encoding='utf-8') as f:
@@ -206,16 +204,26 @@ def fetch_day(day):
     return rows + [x for r in rest for x in r], total
 
 
+def pack(areas):
+    """호별 전유면적 목록 → {평형(정수㎡): [세대수, 최소, 최대] (+ 한 평형 안에 전유면적이 2가지 이상이면 {면적(소수 2자리): 세대수})}
+    예: 나인원한남 244㎡형 = 244.35㎡ 114세대 + 244.85㎡ 10세대처럼 같은 평형 안의 세부 면적(펜트하우스 등)을 구분해 볼 수 있게 함"""
+    t = {}
+    for a in areas:
+        c = t.setdefault(str(int(math.floor(a))), [0, a, a, {}])
+        c[0] += 1; c[1] = min(c[1], a); c[2] = max(c[2], a)
+        e = f'{a:.2f}'; c[3][e] = c[3].get(e, 0) + 1
+    out = {}
+    for py, v in sorted(t.items(), key=lambda x: int(x[0])):
+        out[py] = [v[0], round(v[1], 2), round(v[2], 2)] + ([dict(sorted(v[3].items()))] if len(v[3]) > 1 else [])
+    return out
+
+
 def types_of(rows):
-    """[(면적일련번호, 대장일련번호, 면적)] → {평형: [세대수, 최소, 최대]}"""
+    """[(면적일련번호, 대장일련번호, 면적)] → pack() 형식"""
     ho = {}
     for sn, bd, a in rows:
         ho[bd] = ho.get(bd, 0) + a
-    t = {}
-    for a in ho.values():
-        c = t.setdefault(str(int(math.floor(a))), [0, a, a])
-        c[0] += 1; c[1] = min(c[1], a); c[2] = max(c[2], a)
-    return {py: [v[0], round(v[1], 2), round(v[2], 2)] for py, v in sorted(t.items(), key=lambda x: int(x[0]))}
+    return pack(list(ho.values()))
 
 
 def incremental():
