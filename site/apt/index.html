@@ -46,12 +46,14 @@ h3{font-size:16px;margin:0 0 8px}
 .jump a{flex:none;color:#e6f5c8;text-decoration:none;font-size:14px;padding:12px 10px;white-space:nowrap;border-bottom:2px solid transparent}
 .jump a:hover,.jump a:focus-visible{border-bottom-color:#e6f5c8;outline:none}
 [id]{scroll-margin-top:56px}
+.hd{padding-bottom:12px}.hd .bar1{margin-bottom:0}.tp2{padding-top:18px}
 #lotdlg{padding:0;border:0;margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(760px,100vw);max-width:100vw;background:var(--bg);color:var(--ink);box-shadow:-8px 0 30px rgba(0,0,0,.3)}
 #lotdlg::backdrop{background:rgba(0,0,0,.45)}
 .dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #lotpop{padding:16px 18px 28px}
 @media(max-width:600px){#lotdlg{width:100vw}}
 .lmap{height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:0 0 2px;z-index:0;position:relative}
+@media(max-width:600px){#cmp .k-v1,#cmp .k-v3,#cmp .k-c1,#cmp .k-c2{display:none}}
 [hidden]{display:none!important}
 .filters select:disabled,.filters input:disabled{opacity:.5}
 .filters input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.18);color:#fff;padding:0 10px;color-scheme:dark;width:100%;min-width:0}
@@ -69,6 +71,11 @@ h3{font-size:16px;margin:0 0 8px}
 .rng{display:flex;align-items:center;gap:6px}.rng i{font-style:normal;color:#cfe5dc}
 .filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 16px}
 @media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mfbar{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-2px 0 0}
+.mftg{font:inherit;font-size:14px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#e6f5c8;cursor:pointer}
+.mftg[aria-expanded=true]{background:rgba(230,245,200,.12)}
+.mfsum{font-size:13px;color:#e6f5c8}.mfsum b{color:#fff}
+.filters:not(.mfo) .mf{display:none}
 .rg,.pd{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cfe5dc;grid-column:span 2;min-width:0}
 .rg{background:rgba(0,0,0,.12);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 12px 2px}
 .rgh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:32px}
@@ -143,6 +150,7 @@ th.sort{cursor:pointer}th.sort:hover{color:var(--ink)}
 .flag{display:inline-block;font-size:12px;border-radius:5px;padding:1px 6px;background:var(--soft);white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#10201c;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:10;max-width:90vw}
 .lotlist{display:grid;gap:6px;margin-bottom:18px;align-content:start;align-self:start}
+.lotfull{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.lotfull>p{grid-column:1/-1}
 .lotbtn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:left;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
 .lotbtn[aria-pressed=true]{border-color:var(--green2);background:var(--soft)}
 .lotbtn small{color:var(--muted);font-size:13px}
@@ -159,13 +167,15 @@ th.sort{cursor:pointer}th.sort:hover{color:var(--ink)}
 .fsel select,.toolrow select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
 .seg2{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
 .seg2 button{font:inherit;font-size:15px;border:0;background:var(--bg);color:var(--ink);cursor:pointer;padding:0 14px}.seg2 button[aria-pressed=true]{background:var(--green2);color:#fff;font-weight:700}
-.pk td{vertical-align:middle}.pk .big{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.pk td{vertical-align:middle}.pk .big{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.pk .chgc{font-size:14px!important;font-weight:600!important}
 .pk .chgc{font-size:17px;font-weight:700;white-space:nowrap;text-align:right}.pk .chgc small{display:block;font-size:13px;font-weight:500}
 .sumline{background:var(--soft);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
 #rk-pins h3{margin:4px 0 10px}
 .cards.cx{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.tyl li span{white-space:nowrap}
 .tyl{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);display:grid;gap:1px;font-size:13px;font-variant-numeric:tabular-nums}
 .tyl li{display:grid;grid-template-columns:5.6em 2.8em minmax(0,1fr);gap:6px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer;min-height:30px}
+.tyl li.tymore{display:block;cursor:pointer;color:var(--muted);font-size:12px;min-height:0;padding:6px 4px 2px}
 .tyl .mid{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;min-width:0}.tyl .mid .r{font-style:normal;font-size:12px}
 .tyl li>b{line-height:1.25}.tyl li>b .m{display:block;font-size:11px}
 .tyl li:hover,.tyl li:focus-visible{background:var(--soft)}.tyl li b{font-size:13px}.tyl .r{color:var(--muted);text-align:right;white-space:nowrap}
@@ -178,20 +188,26 @@ a{color:inherit}
 <body>
 <div class="toast" id="toast"></div>
 
-<header class="band top" id="top">
+<header class="band top hd" id="top">
 <div class="wrap">
   <div class="bar1">
     <div class="brand"><nav class="nav"><a href="../">상업업무용</a><a href="./" aria-current="page">아파트</a><a href="../lux/">고가 아파트</a></nav></div>
     <span class="chip" id="datachip">자료 불러오는 중</span>
   </div>
+</div>
+</header>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#sources">데이터 안내</a></div></nav>
+<section class="band top tp2">
+<div class="wrap">
 
   <div class="filters">
     <label>보기<div class="seg" id="f-view" role="group" aria-label="보기"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
     <label>기간<select id="f-per"></select></label>
-    <div class="rg" id="f-ar-l"><div class="rgh"><span>전용면적<i>㎡ · 초과~이하 · 60·85·102·135 경계</i></span><select class="qs" id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="전체">전체 면적</option><option>60㎡ 이하</option><option>60~85㎡</option><option>85~102㎡</option><option>102~135㎡</option><option>135㎡ 초과</option><option>85㎡ 이하</option><option>85㎡ 초과</option></select></div><span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span><span id="a-dr"></span></div>
-    <div class="rg" id="f-pr-l"><div class="rgh"><span>매매 거래금액<i>억 · 초과~이하</i></span><select class="qs" id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></div><span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span><span id="p-dr"></span></div>
+    <div class="mfbar"><button type="button" class="mftg" id="mf-tg" aria-expanded="false">상세 필터 · 면적·금액 범위 ▾</button><span class="mfsum" id="mf-sum"></span></div>
+    <div class="rg mf" id="f-ar-l"><div class="rgh"><span>전용면적<i>㎡ · 초과~이하 · 60·85·102·135 경계</i></span><select class="qs" id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="전체">전체 면적</option><option>60㎡ 이하</option><option>60~85㎡</option><option>85~102㎡</option><option>102~135㎡</option><option>135㎡ 초과</option><option>85㎡ 이하</option><option>85㎡ 초과</option></select></div><span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span><span id="a-dr"></span></div>
+    <div class="rg mf" id="f-pr-l"><div class="rgh"><span>매매 거래금액<i>억 · 초과~이하</i></span><select class="qs" id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></div><span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span><span id="p-dr"></span></div>
   </div>
 
   <div class="headline">
@@ -206,8 +222,7 @@ a{color:inherit}
   </div>
   <p class="note" id="chartnote"></p>
 </div>
-</header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#sources">데이터 안내</a></div></nav>
+</section>
 
 <section class="band" id="compare">
 <div class="wrap grid2">
@@ -228,7 +243,7 @@ a{color:inherit}
 </section>
 
 <section class="band" id="trend" style="background:var(--soft)">
-<div class="wrap grid2">
+<div class="wrap" style="display:grid;gap:clamp(24px,3vw,40px)">
   <div>
     <h2 id="h-yr">연도별 추이</h2>
     <p class="sub" id="yr-sub"></p>
@@ -295,10 +310,8 @@ a{color:inherit}
   <h2>단지 조회</h2>
   <p class="sub">단지명·동·지번으로 찾습니다. 2019년 이후 거래가 있는 <span id="lotn">—</span>개 단지(지번 기준). 시세는 평형(전용면적 정수 단위)별로 나눠 보여줍니다.</p>
   <div class="toolrow"><input type="search" id="lq" placeholder="예: 나인원한남, 압구정동 현대, 목동신시가지"><label><input type="checkbox" id="lq-gu" checked>선택한 구 안에서만</label></div>
-  <div class="grid2">
-    <div class="lotlist" id="lotlist"><p class="loading">단지 자료 불러오는 중</p></div>
-    <div id="lotdetail"></div>
-  </div>
+  <div class="lotlist lotfull" id="lotlist"><p class="loading">단지 자료 불러오는 중</p></div>
+  <div id="lotdetail" hidden></div>
 </div>
 </section>
 
@@ -444,9 +457,9 @@ function saveURL(){const q=new URLSearchParams();if(S.view!=='s')q.set('v',S.vie
 function loadURL(){const q=new URLSearchParams(location.search);if(!q.toString())return;const n=x=>{const y=parseFloat(x);return Number.isFinite(y)&&y>0?y:null};
   if(['s','j','w'].includes(q.get('v')))S.view=q.get('v');if(C.gus.includes(q.get('gu')))S.gu=q.get('gu');if(S.gu&&q.get('dong'))S.dong=q.get('dong');
   {const b=q.get('band'),r=bandR(b);if(r&&bandOf(...r)===b&&r.every(v=>AST.includes(v)))S.band=b}if(S.view==='s'){S.p0=n(q.get('p0'));S.p1=n(q.get('p1'));if(S.p0!=null&&S.p1!=null&&S.p1<=S.p0)S.p1=null;PRR.set(S.p0,S.p1)}
-  if(PER.some(x=>x.id===q.get('per')))S.per=q.get('per')}
+  if(PER.some(x=>x.id===q.get('per')))S.per=q.get('per');if(S.band!=='전체'||S.p0!=null||S.p1!=null)$('.filters').classList.add('mfo')}
 function render(){
-  if(!C)return;syncFilters();saveURL();
+  if(!C)return;syncFilters();saveURL();mfSync();
   const p=per(),key=regKey(),cur=getP(key,p.k),cmp=getP(key,p.c),V=VIEW[S.view];
   const bandL=(S.band==='전체'||S.dong?'':` 전용 ${S.band}`)+(priceOn()?` 거래금액 ${priceL()}`:'');
   if(S.dong&&!DG){$('#headline').textContent='동 자료 불러오는 중';return}
@@ -545,8 +558,8 @@ function renderCompare(){
     v1:V==='w'?pc:eok,v2:V==='w'?(v=>fin(v)?nf(v)+'만':'—'):pyf,v3:V==='s'?pc:V==='j'?pc:eok};
   const mxc=Math.max(1,...CMP.map(r=>r.cnt));const sel=byDong?S.dong:S.gu;
   const med=V==='w'?['v2','v3']:['v1','v2'];
-  const cells=r=>H.map(([k])=>`<td class="n">${med.includes(k)?lowR(r.cnt,F[k](r[k])):F[k](r[k])}</td>`).join('');
-  $('#cmp').innerHTML=`<thead><tr><th>${byDong?'법정동':'자치구'}</th>${H.map(([k,l])=>`<th class="n sort" data-s="${k}">${l}${S.sort===k?(S.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
+  const cells=r=>H.map(([k])=>`<td class="n k-${k}">${med.includes(k)?lowR(r.cnt,F[k](r[k])):F[k](r[k])}</td>`).join('');
+  $('#cmp').innerHTML=`<thead><tr><th>${byDong?'법정동':'자치구'}</th>${H.map(([k,l])=>`<th class="n sort k-${k}" data-s="${k}">${l}${S.sort===k?(S.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
     (tr?`<tr class="tot"><td>${esc(tr.lab)}</td>${cells(tr)}</tr>`:'')+
     CMP.map(r=>`<tr class="click${sel===r.lab?' sel':''}" tabindex="0" data-k="${esc(r.lab)}"><td><b>${esc(r.lab)}</b><div class="cellbar" style="width:${r.cnt/mxc*100}%"></div></td>${cells(r)}</tr>`).join('')+'</tbody>';
   $('#cmp-sub').textContent=`${p.l}${p.c?' · 증감은 '+p.cl+' 대비':''}${byDong?' · 동 단위는 전체 면적':''}${V==='s'&&perRange(p.k)[1]>=LY*100+1?' · 최근 계약의 해제율은 이후 해제 신고로 높아질 수 있음':''}${priceOn()&&V==='s'?' · 거래금액 '+priceL():''} · ※ 표본 10건 미만 중위값.${IXON?` 부동산원 지수 열은 선택 기간 중 지수 변동률(${ymTxt(rebLast(),rebLast())}까지 공표).`:''} 행을 누르면 좁혀집니다.`;
@@ -610,8 +623,7 @@ function renderLots(){
   if(q){const ws=q.split(' ');rs=rs.filter(l=>ws.every(w=>l.s.includes(w)))}
   rs=[...rs].sort((a,b)=>b.rs-a.rs).slice(0,q?40:15);
   $('#lotlist').innerHTML=(q?'':`<p class="note">${onlyGu?esc(place())+' ':''}최근 2년 매매 많은 순</p>`)+(rs.length?rs.map(l=>`<button type="button" class="lotbtn" data-k="${esc(l.k)}" aria-pressed="${S.lot===l.k}"><span><b>${esc(l.n)}</b><br><small>${esc(l.g)} ${esc(l.d)} ${esc(l.j)} · ${esc(l.b)}년</small></span><em>최근 2년 매매 ${nf(l.rs)}건<br>평형 ${nf(l.nt)}개</em></button>`).join(''):'<p class="empty">찾는 단지가 없습니다. 이름 일부만 넣어 보세요.</p>');
-  $('#lotlist').querySelectorAll('.lotbtn').forEach(b=>b.onclick=()=>{S.lot=b.dataset.k;S.ltype=null;renderLots();if(innerWidth<900)$('#lotdetail').scrollIntoView({behavior:'smooth'})});
-  renderLotDetail();
+  $('#lotlist').querySelectorAll('.lotbtn').forEach(b=>b.onclick=()=>openLot(b.dataset.k,null));   // 누르면 상세 창
 }
 async function renderLotDetail(sel='#lotdetail'){const box=$(sel);
   const l=LOTS?.find(x=>x.k===S.lot);
@@ -696,7 +708,7 @@ let BLD=null;
 const bInfo=k=>{const b=BLD?.[k];if(!b)return null;const[u,h,dc,fl,pk,vr,ty]=b;return{u,h,dc,fl,pk,vr,ty}};
 const bTy=(k,t)=>bInfo(k)?.ty?.[t]?.[0]??null;
 const bLine=b=>[b.u?`사용승인 ${b.u.slice(0,4)}.${b.u.slice(4,6)}.${b.u.slice(6,8)}`:'',b.h?`${nf(b.h)}세대`:'',b.dc?`${nf(b.dc)}개 동`:'',b.fl?`최고 ${b.fl}층`:'',b.pk?`주차 ${nf(b.pk)}대${b.h?`(세대당 ${nf(b.pk/b.h,2)}대)`:''}`:'',b.vr?`용적률 ${nf(b.vr,1)}%`:''].filter(Boolean).join(' · ');
-const TRD={s:{},j:{},w:{}},RK={cshown:24,unit:'cx',sort:'',pk:'dn',pks:'amt',pkDir:false,pkn:30,nhd:30,nhs:'date',nhDir:false,nhn:50};let RKPINS=[];try{RKPINS=JSON.parse(localStorage.getItem('apt-pins')||'[]')}catch(e){}
+const TRD={s:{},j:{},w:{}},RK={cshown:12,unit:'cx',sort:'',pk:'dn',pks:'amt',pkDir:false,pkn:20,nhd:30,nhs:'date',nhDir:false,nhn:20};let RKPINS=[];try{RKPINS=JSON.parse(localStorage.getItem('apt-pins')||'[]')}catch(e){}
 const saveRk=()=>{try{localStorage.setItem('apt-pins',JSON.stringify(RKPINS))}catch(e){}};
 const rmed=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 const dstr=d=>{const t=String(d);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)};
@@ -747,7 +759,8 @@ async function renderRank(){
   const mid=st=>kind==='s'?`평당 ${lowU(st.n,pyf(st.mq))}`:kind==='j'?`중위 ${lowU(st.n,eok(st.mp))}`:`중위 ${lowU(st.n,manw(st.mp))} · 보증금 ${lowU(st.n,eok(st.mq))}`;
   // 단지 카드 안 타입(전용㎡)별 줄: 같은 필터·기간의 건수·중위·가격 범위(작은 면적부터, 거래 있는 타입 모두)
   const tyRows=c=>{const L=c.types.map(t=>({t,st:tyS(t)})).filter(x=>x.st.n>0).sort((a,b)=>a.t.t-b.t.t);if(!L.length)return'';
-    return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400">${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span class="mid"><span>중위 ${lowU(st.n,v.pf(st.mp))}</span>${st.n>1?`<i class="r">${v.pf(st.mn)}~${v.pf(st.mx)}</i>`:''}</span></li>`}).join('')+'</ul>'};
+    const L4=L.length>4?[...L].sort((x,y)=>y.st.n-x.st.n||x.t.t-y.t.t).slice(0,4).sort((x,y)=>x.t.t-y.t.t):L;   // 카드에는 거래 많은 평형 4개까지(면적순), 나머지는 상세에서
+  return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L4.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400">${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span class="mid"><span>중위 ${lowU(st.n,v.pf(st.mp))}</span>${st.n>1?`<i class="r">${v.pf(st.mn)}~${v.pf(st.mx)}</i>`:''}</span></li>`}).join('')+(L.length>4?`<li class="tymore">+${L.length-4}개 평형 더 · 카드를 누르면 전체</li>`:'')+'</ul>'};
   const cc=(c,st)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span>${tyRows(c)}<button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const tc=(t,st)=>{const k=t.k+'#'+t.t,pin=RKPINS.includes(k);return`<div class="card" role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}"><b>${esc(t.n)} <span style="font-weight:600">${t.t}㎡형</span></b><span class="m">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년${bTy(t.k,t.t)?' · '+nf(bTy(t.k,t.t))+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · 중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${dstr(st.top.d)})</span>`:''}</span><button type="button" class="pin" data-pin="${esc(k)}" aria-pressed="${pin}" aria-label="관심 타입 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n}[RK.sort],ty=RK.unit==='ty';
@@ -759,7 +772,7 @@ async function renderRank(){
   $('#rk-cards').classList.toggle('cx',!ty);
   $('#rk-cards').innerHTML=list.length?list.slice(0,RK.cshown).map(x=>ty?tc(x.t,x.st):cc(x.c,x.st)).join(''):`<p class="empty">조회 기간에 조건에 맞는 ${v.nm} 거래가 없습니다</p>`;
   $('#rk-more').classList.toggle('hide',list.length<=RK.cshown);
-  document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
+  document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li[data-t],.tyl li[data-ty]');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#rank .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;RKPINS=RKPINS.includes(k)?RKPINS.filter(x=>x!==k):[...RKPINS,k];saveRk();renderRank()});
   renderPeakA(kind,v,inP,aOk,pOk,ymTxt(m0,m1),fl);
   renderNewHigh(kind,v,aOk,pOk,fl);
@@ -809,10 +822,10 @@ function renderNewHigh(kind,v,aOk,pOk,fl){
   $('#nhmore').classList.toggle('hide',rows.length<=RK.nhn);
   $('#nhtab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>openLot(tr.dataset.k,+tr.dataset.t);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
-document.querySelectorAll('#nh-per button').forEach(b=>b.onclick=()=>{RK.nhd=+b.dataset.d;RK.nhn=50;renderRank()});
+document.querySelectorAll('#nh-per button').forEach(b=>b.onclick=()=>{RK.nhd=+b.dataset.d;RK.nhn=20;renderRank()});
 $('#nh-sort').onchange=e=>{RK.nhs=e.target.value;renderRank()};
 $('#nh-dir').onchange=e=>{RK.nhDir=e.target.checked;renderRank()};
-$('#nhmore').onclick=()=>{RK.nhn+=50;renderRank()};
+$('#nhmore').onclick=()=>{RK.nhn+=30;renderRank()};
 $('#copy-nh').onclick=()=>{const kind=S.view;copy([`${$('#nh-title').textContent} · ${$('#nh-sub').textContent.split('. ')[0]}`,['계약일','구','법정동','단지명','전용(㎡형)',kind==='s'?'거래가(만원)':'보증금(만원)','층',kind==='s'?'직거래':'','직전 최고(만원)','직전 최고 일자','차이(만원)','차이(%)'].join('\t'),
   ...NHL.map(x=>[dstr(x.r.d),x.t.g,x.t.d,x.t.n,x.t.t,x.r.p,x.r.f,kind==='s'&&x.r.z?'직거래':'',x.top.p,dstr(x.top.d),x.diff,(x.pct*100).toFixed(1)].join('\t'))].join('\n'),'신고가 갱신 표를 복사했습니다')};
 
@@ -820,11 +833,11 @@ $('#copy-nh').onclick=()=>{const kind=S.view;copy([`${$('#nh-title').textContent
 function openLot(k,t){S.lot=k;S.ltype=t;renderLots();const d=$('#lotdlg');renderLotDetail('#lotpop');if(!d.open)d.showModal();$('#lotpop').scrollTop=0}
 $('#lotdlg-x').onclick=()=>$('#lotdlg').close();
 $('#lotdlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-document.querySelectorAll('#rk-u button').forEach(b=>b.onclick=()=>{RK.unit=b.dataset.u;RK.cshown=24;renderRank()});
-$('#rk-sort').onchange=e=>{RK.sort=e.target.value;RK.cshown=24;renderRank()};
+document.querySelectorAll('#rk-u button').forEach(b=>b.onclick=()=>{RK.unit=b.dataset.u;RK.cshown=12;renderRank()});
+$('#rk-sort').onchange=e=>{RK.sort=e.target.value;RK.cshown=12;renderRank()};
 $('#rk-more').onclick=()=>{RK.cshown+=24;renderRank()};
-let rkT;$('#rk-q').oninput=()=>{clearTimeout(rkT);rkT=setTimeout(()=>{RK.cshown=24;renderRank()},250)};
-document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{RK.pk=b.dataset.m;RK.pkn=30;renderRank()});
+let rkT;$('#rk-q').oninput=()=>{clearTimeout(rkT);rkT=setTimeout(()=>{RK.cshown=12;renderRank()},250)};
+document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{RK.pk=b.dataset.m;RK.pkn=20;renderRank()});
 $('#pk-sort').onchange=e=>{RK.pks=e.target.value;renderRank()};
 $('#pk-dir').onchange=e=>{RK.pkDir=e.target.checked;renderRank()};
 $('#pkmore').onclick=()=>{RK.pkn+=50;renderRank()};
@@ -848,6 +861,10 @@ function renderList(){if(!RECON)return;
 async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();let done=false;try{done=document.execCommand('copy')}catch(_){}t.remove();toast(done?ok:'복사가 막혀 있습니다. 직접 드래그해 복사해 주세요')}}
 document.querySelectorAll('#f-view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;if(S.view!=='s'){S.p0=S.p1=null;PRR.set(null,null)}S.sort='cnt';S.dir=-1;render()});
 // 두 손잡이 범위 슬라이더: steps = 고를 수 있는 값(억), 마지막 Infinity = 상한 없음. 끌 때 onInput, 놓을 때 onCommit
+// 상세 필터(면적·금액 범위) 접기: 기본은 접힘, 조건이 걸려 있으면 한 줄 요약. 주소에 범위가 있으면 펼친 채로 시작
+function mfSync(){const o=$('.filters').classList.contains('mfo'),sm=[S.band!=='전체'&&!S.dong?'전용 '+S.band:'',priceOn()?'거래금액 '+priceL():''].filter(Boolean);
+  $('#mf-tg').setAttribute('aria-expanded',o);$('#mf-tg').textContent=o?'상세 필터 접기 ▴':'상세 필터 · 면적·금액 범위 ▾';$('#mf-sum').innerHTML=sm.length?'적용 중: '+sm.map(x=>'<b>'+esc(x)+'</b>').join(' · '):''}
+$('#mf-tg').onclick=()=>{$('.filters').classList.toggle('mfo');mfSync();window.dispatchEvent(new Event('resize'))};
 function dualRange(box,steps,onInput,onCommit,unit='억'){const n=steps.length-1;
   box.innerHTML=`<div class="dr"><div class="dr-track"><div class="dr-fill"></div></div><input type="range" min="0" max="${n}" step="1" value="0" aria-label="하한"><input type="range" min="0" max="${n}" step="1" value="${n}" aria-label="상한"></div><div class="drs"><span>${steps[0].toLocaleString('ko-KR')}${unit}</span></div>`;
   const[a,b]=box.querySelectorAll('input'),fill=box.querySelector('.dr-fill');
