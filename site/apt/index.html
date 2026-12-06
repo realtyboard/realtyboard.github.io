@@ -207,7 +207,7 @@ a{color:inherit}
   <p class="note" id="chartnote"></p>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#list">최근 거래</a><a href="#sources">데이터 안내</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#sources">데이터 안내</a></div></nav>
 
 <section class="band" id="compare">
 <div class="wrap grid2">
@@ -302,7 +302,7 @@ a{color:inherit}
 </div>
 </section>
 
-<section class="band" id="list">
+<section class="band" id="list" hidden>
 <div class="wrap">
   <h2>최근 매매 거래</h2>
   <p class="sub" id="list-sub"></p>
@@ -833,7 +833,9 @@ $('#copy-pk').onclick=()=>{const kind=S.view;copy([`${$('#pk-title').textContent
 /* ---------- 최근 거래 ---------- */
 let LIST=[];
 const inBand=a=>{if(S.band==='전체'||S.dong)return true;const r=bandR(S.band);return a>r[0]&&a<=r[1]};
-function renderList(){
+// 최근 매매 거래 목록: 꺼 둠(2026-12-06 사용자 요청). RECON=true로 바꾸면 목록·바로가기·자료 불러오기가 돌아옴
+const RECON=false;
+function renderList(){if(!RECON)return;
   if(!REC){$('#tx').innerHTML='<tbody><tr><td class="loading">최근 거래 불러오는 중</td></tr></tbody>';return}
   const q=S.q.trim();LIST=REC.rows.filter(r=>(!S.gu||r[1]===S.gu)&&(!S.dong||r[2]===S.dong)&&inBand(r[5])&&(!priceOn()||pIn(r[8]))&&!(S.noDir&&r[9]==='직거래')&&(!q||(r[2]+' '+r[3]+' '+r[4]).includes(q)));
   $('#list-sub').textContent=`${place()}${S.band!=='전체'&&!S.dong?' · 전용 '+S.band:''}${priceOn()?' · '+priceL():''} · ${ymTxt(Math.floor(C.meta.recent_from/100),Math.floor(C.meta.recent_from/100))}.01 이후 계약 ${nf(LIST.length)}건 (해제 제외${S.noDir?', 직거래 숨김(목록만)':''}, 최신순) 중 ${nf(Math.min(S.shown,LIST.length))}건 표시`;
@@ -894,7 +896,7 @@ const get=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
   if(mc.reb)$('#rebbase').textContent=mc.reb.base;
   render();
   try{DG=await get('data/site_dong.json');render()}catch(e){toast('동 자료를 불러오지 못했습니다')}
-  try{REC=await get('data/site_recent.json');renderList()}catch(e){}
+  if(RECON){try{REC=await get('data/site_recent.json');$('#list').hidden=false;renderList()}catch(e){}}
   get('data/bldg.json').then(j=>{BLD=j;if(C){renderRank();renderLotDetail()}}).catch(()=>{BLD={}});
   try{const L=await get('data/lots_idx.json');LOTS=L.map(([k,n,b,gi,rs,nt])=>{const[g,d,j]=k.split('|');return{k,n,b,gi,rs,nt,g,d,j,s:[n,g,d,j].join(' ')}});$('#lotn').textContent=nf(LOTS.length);renderLots()}catch(e){$('#lotlist').innerHTML='<p class="empty">단지 자료를 불러오지 못했습니다</p>'}
 })();

@@ -24,4 +24,5 @@
   - `update.yml`·`bldg.yml`은 concurrency `rt-update` 공유(대기 실행은 1개만 남음).
 - 고가 아파트 탭 비교 기간 기능은 꺼 둠(2026-12-05 사용자 요청). `site/lux/index.html`의 `const CMP=false`를 true로 바꾸면 비교 기간 입력·증감·비교 열·프리셋 'vs' 문구가 모두 돌아옴.
 - 아파트 탭 기간 비교(전년 동기 등 증감)도 꺼 둠(2026-12-05). `site/apt/index.html`의 `const CMPON=false`를 true로 바꾸면 돌아옴.
+- 아파트 탭 최근 매매 거래 목록도 꺼 둠(2026-12-06). `site/apt/index.html`의 `const RECON=false`를 true로 바꾸면 돌아옴.
 - GitHub 예약 실행(schedule)은 가끔 안 돈다 — 실행 기록을 확인하고 빠졌으면 수동 실행(workflow_dispatch).
