@@ -167,6 +167,8 @@ th.sort{cursor:pointer}th.sort:hover{color:var(--ink)}
 .fsel select,.toolrow select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
 .seg2{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
 .seg2 button{font:inherit;font-size:15px;border:0;background:var(--bg);color:var(--ink);cursor:pointer;padding:0 14px}.seg2 button[aria-pressed=true]{background:var(--green2);color:#fff;font-weight:700}
+.ms{display:none}@media(max-width:600px){.mh{display:none!important}.ms{display:inline}.scroll td,.scroll th{padding-left:6px;padding-right:6px}.pk .big{font-size:14px}.pk .chgc{font-size:13px!important}.pk .note{font-size:12px}.pk td b{overflow-wrap:anywhere}}
+.wrh th{white-space:normal;vertical-align:bottom;min-width:4.5em}
 .pk td{vertical-align:middle}.pk .big{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .pk .chgc{font-size:14px!important;font-weight:600!important}
 .pk .chgc{font-size:17px;font-weight:700;white-space:nowrap;text-align:right}.pk .chgc small{display:block;font-size:13px;font-weight:500}
@@ -247,7 +249,7 @@ a{color:inherit}
   <div>
     <h2 id="h-yr">연도별 추이</h2>
     <p class="sub" id="yr-sub"></p>
-    <div class="scroll"><table id="yr" style="background:var(--bg)"></table></div>
+    <div class="scroll"><table id="yr" class="wrh" style="background:var(--bg)"></table></div>
   </div>
   <div>
     <h2 id="h-rn">전월세 갱신계약</h2>
@@ -336,7 +338,8 @@ a{color:inherit}
     <article><h3>원천</h3><p id="src1"></p><p id="src2"></p></article>
     <article><h3>지표 정의</h3><p>금액 단위 만원(억 표기 병행). 평당가 = 금액 ÷ (전용면적 ÷ 3.3058), 전용 기준. 전세 = 월세 0원, 월세 = 월세 &gt; 0(보증부월세 포함).</p><p>모든 가격은 보정 없이 실거래 원자료의 중위값입니다. 중위값은 거래 구성(지역·면적·연식) 변화의 영향을 받으므로 가격지수와 다릅니다.</p></article>
     <article><h3>금리</h3><p>기준금리: 한국은행 금융통화위원회 결정 이력, 월별 값은 그 달 말일 적용 금리.</p><p>주담대 금리: 한국은행 ECOS 「예금은행 가중평균금리 – 대출금리(신규취급액 기준) – 주택담보대출」, 월별(매월 말 전월분 공표).</p></article>
-    <article><h3>단지 기본정보</h3><p>사용승인일·세대수·동수·최고 층·주차대수·용적률은 서울 열린데이터광장 서울시 건축물대장 총괄표제부·표제부, 타입별 세대수는 같은 곳의 전유공유면적표에서 아파트 전유 면적을 호(대장)별로 합산해 전용면적 정수 단위로 센 값입니다. 실거래 지번으로 대장을 찾으므로, 여러 지번에 걸친 단지는 대장의 대표 지번과 다르면 비어 있을 수 있습니다. 기본정보는 매일, 타입별 세대수는 매일 대장 변경분을 반영해 갱신합니다(바뀐 단지만 다시 셈).</p></article>
+    <article><h3>단지 기본정보</h3><p>사용승인일·세대수·동수·최고 층·주차대수·용적률은 서울 열린데이터광장 서울시 건축물대장 총괄표제부·표제부, 타입별 세대수는 같은 곳의 전유공유면적표에서 아파트 전유 면적을 호(대장)별로 합산해 전용면적 정수 단위로 센 값입니다. 실거래 지번으로 대장을 찾으므로, 여러 지번에 걸친 단지는 대장의 대표 지번과 다르면 비어 있을 수 있습니다. 기본정보는 매일, 타입별 세대수는 매일 대장 변경분을 반영해 갱신합니다(바뀐 단지만 다시 셈). 같은 평형 안에 전용면적(소수점)이 다른 호가 있으면(예: 펜트하우스) 상세 창에서 소수점 면적별 세대수(대장)와 매매 건수·중위·최고가를 나눠 보여줍니다. 실거래 면적은 신고된 값 그대로입니다.</p></article>
+    <article><h3>위치 지도</h3><p>단지 좌표는 카카오 로컬 API로 실거래 지번 주소를 변환한 값이고, 지도 배경은 오픈스트리트맵입니다. 지번을 찾지 못한 단지는 지도가 나오지 않으며 30일마다 다시 찾습니다.</p></article>
     <article><h3>주요 단지 · 직전 최고가</h3><p>주요 단지는 화면에서 고른 기준으로 조회 기간 거래를 자동 정렬한 목록이며 선정 판단은 없습니다. 직전 최고가 = 조회 기간 안 가장 최근 거래일 이전(2019.01 이후) 같은 타입의 최고 거래가(전세는 최고 보증금). 2018년 이전 거래는 자료에 없습니다. ☆ 관심 단지는 이 브라우저에만 저장됩니다. 단지는 지번 기준으로 묶여, 한 지번에 있는 여러 동·차수가 한 단지로 합쳐질 수 있습니다. 국토부 자료에는 지분 거래 등 특수 거래 표시가 없습니다(직거래 여부만 있음).</p></article>
     <article><h3>가격지수</h3><p id="rebnote">한국부동산원 아파트 매매·전세가격지수(서울·25개 구): R-ONE Open API 「전국주택가격동향조사」 (월) 매매가격지수_아파트·(월) 전세가격지수_아파트. 구를 고르면 해당 구 지수로 바뀝니다(동을 골라도 구 지수). 실거래 중위값과 달리 같은 표본 주택의 시세 변동을 지수로 만든 정부 공식 통계입니다(조사원이 실거래·신고 자료를 검증해 산정, 기준시점 <span id="rebbase"></span>).</p></article>
     <article><h3>표본 수 표시</h3><p>지역 단위 중위값은 거래 10건 미만, 단지·평형 단위 중위값은 3건 미만이면 회색과 ※로 표시합니다. 값은 그대로 두고 표본이 적다는 사실만 알립니다.</p></article>
@@ -621,7 +624,7 @@ function renderLots(){
   if(!LOTS)return;const q=S.lq.trim().replace(/\s+/g,' ');const onlyGu=$('#lq-gu').checked&&S.gu;
   let rs=LOTS.filter(l=>(!onlyGu||l.g===S.gu)&&(!S.dong||!onlyGu||l.d===S.dong));
   if(q){const ws=q.split(' ');rs=rs.filter(l=>ws.every(w=>l.s.includes(w)))}
-  rs=[...rs].sort((a,b)=>b.rs-a.rs).slice(0,q?40:15);
+  rs=[...rs].sort((a,b)=>b.rs-a.rs).slice(0,q?40:16);
   $('#lotlist').innerHTML=(q?'':`<p class="note">${onlyGu?esc(place())+' ':''}최근 2년 매매 많은 순</p>`)+(rs.length?rs.map(l=>`<button type="button" class="lotbtn" data-k="${esc(l.k)}" aria-pressed="${S.lot===l.k}"><span><b>${esc(l.n)}</b><br><small>${esc(l.g)} ${esc(l.d)} ${esc(l.j)} · ${esc(l.b)}년</small></span><em>최근 2년 매매 ${nf(l.rs)}건<br>평형 ${nf(l.nt)}개</em></button>`).join(''):'<p class="empty">찾는 단지가 없습니다. 이름 일부만 넣어 보세요.</p>');
   $('#lotlist').querySelectorAll('.lotbtn').forEach(b=>b.onclick=()=>openLot(b.dataset.k,null));   // 누르면 상세 창
 }
@@ -711,7 +714,7 @@ const bLine=b=>[b.u?`사용승인 ${b.u.slice(0,4)}.${b.u.slice(4,6)}.${b.u.slic
 const TRD={s:{},j:{},w:{}},RK={cshown:12,unit:'cx',sort:'',pk:'dn',pks:'amt',pkDir:false,pkn:20,nhd:30,nhs:'date',nhDir:false,nhn:20};let RKPINS=[];try{RKPINS=JSON.parse(localStorage.getItem('apt-pins')||'[]')}catch(e){}
 const saveRk=()=>{try{localStorage.setItem('apt-pins',JSON.stringify(RKPINS))}catch(e){}};
 const rmed=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
-const dstr=d=>{const t=String(d);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)};
+const dstr=d=>{const t=String(d);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)},dsh=d=>'<span class="mh">20</span>'+dstr(d).slice(2);
 const D0=Date.UTC(2019,0,1);const dnum=n=>{const x=new Date(D0+n*864e5);return x.getUTCFullYear()*1e4+(x.getUTCMonth()+1)*100+x.getUTCDate()};
 const manw=v=>fin(v)?nf(v,v%1?1:0)+'만':'—';
 const RV={s:{nm:'매매',p:'거래가',pf:eok,rank:[['n','거래 건수'],['mq','중위 평당가'],['mx','최고 거래가'],['sum','거래 총액']]},
@@ -760,13 +763,13 @@ async function renderRank(){
   // 단지 카드 안 타입(전용㎡)별 줄: 같은 필터·기간의 건수·중위·가격 범위(작은 면적부터, 거래 있는 타입 모두)
   const tyRows=c=>{const L=c.types.map(t=>({t,st:tyS(t)})).filter(x=>x.st.n>0).sort((a,b)=>a.t.t-b.t.t);if(!L.length)return'';
     const L4=L.length>4?[...L].sort((x,y)=>y.st.n-x.st.n||x.t.t-y.t.t).slice(0,4).sort((x,y)=>x.t.t-y.t.t):L;   // 카드에는 거래 많은 평형 4개까지(면적순), 나머지는 상세에서
-  return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L4.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400">${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span class="mid"><span>중위 ${lowU(st.n,v.pf(st.mp))}</span>${st.n>1?`<i class="r">${v.pf(st.mn)}~${v.pf(st.mx)}</i>`:''}</span></li>`}).join('')+(L.length>4?`<li class="tymore">+${L.length-4}개 평형 더 · 카드를 누르면 전체</li>`:'')+'</ul>'};
+  return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L4.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400">${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span class="mid"><span>중위 ${lowU(st.n,v.pf(st.mp))}</span>${st.n>1?`<i class="r">${st.mn===st.mx?'모두 같은 가격':v.pf(st.mn)+'~'+v.pf(st.mx)}</i>`:''}</span></li>`}).join('')+(L.length>4?`<li class="tymore">+${L.length-4}개 평형 더 · 카드를 누르면 전체</li>`:'')+'</ul>'};
   const cc=(c,st)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span>${tyRows(c)}<button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const tc=(t,st)=>{const k=t.k+'#'+t.t,pin=RKPINS.includes(k);return`<div class="card" role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}"><b>${esc(t.n)} <span style="font-weight:600">${t.t}㎡형</span></b><span class="m">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년${bTy(t.k,t.t)?' · '+nf(bTy(t.k,t.t))+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · 중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${dstr(st.top.d)})</span>`:''}</span><button type="button" class="pin" data-pin="${esc(k)}" aria-pressed="${pin}" aria-label="관심 타입 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n}[RK.sort],ty=RK.unit==='ty';
   const list=(ty?RKT.filter(qOk).map(t=>({t,st:tyS(t)})):Object.values(CXM).filter(c=>qOk({...c,n:c.n})).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
   const fl=(S.band!=='전체'?` · 전용 ${S.band}`:'')+(pr?` · 거래금액 ${priceL()}`:'');
-  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. 위 필터(구·동·면적·금액·기간)를 따릅니다. ※ 표본 3건 미만 중위값. ${ty?'':'단지 카드의 첫 줄은 여러 타입이 섞인 단지 전체 값이고, 아래 줄은 같은 조건의 타입(전용㎡)별 건수·중위·가격 범위입니다(줄을 누르면 그 타입 상세). '}카드를 누르면 아래 단지 조회에 상세가 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
+  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. 위 필터(구·동·면적·금액·기간)를 따릅니다. ※ 표본 3건 미만 중위값. ${ty?'':'단지 카드의 첫 줄은 여러 타입이 섞인 단지 전체 값이고, 아래 줄은 같은 조건의 타입(전용㎡)별 건수·중위·가격 범위입니다(줄을 누르면 그 타입 상세). '}카드를 누르면 단지 상세 창이 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
   const pins=RKPINS.map(k=>{const[lk,py]=k.split('#');if(py){const t=RKT.find(t=>t.k===lk&&t.t===+py);return t?tc(t,tyS(t)):''}return CXM[lk]?cc(CXM[lk],cxS(CXM[lk])):''}).filter(Boolean);
   $('#rk-pins').innerHTML=pins.length?`<h3>내 관심 단지·타입${S.gu?' ('+esc(S.gu)+(S.dong?' '+esc(S.dong):'')+' 안)':''}</h3><div class="cards${pins.length&&RKPINS.some(k=>!k.includes('#'))?' cx':''}">${pins.join('')}</div><h3>자동 정렬</h3>`:'';
   $('#rk-cards').classList.toggle('cx',!ty);
@@ -789,13 +792,13 @@ function renderPeakA(kind,v,inP,aOk,pOk,perTxt,fl){
     const rec=t.tr[ri];if(!pOk(rec.p))return;const prev=t.tr.filter(r=>r.d<rec.d);if(!prev.length)return;const top=prev.reduce((m,r)=>r.p>m.p?r:m,prev[0]);
     rows.push({t,rec,top,diff:rec.p-top.p,pct:rec.p/top.p-1,an:t.tr.filter(inP).length})});
   const dn=rows.filter(r=>r.diff<0),up=rows.filter(r=>r.diff>=0);
-  $('#pk-sub').textContent=`${place()} · 조회 기간 ${perTxt} 안에서 타입별 가장 최근 ${v.nm}${kind==='j'?' 계약':''}을, 그 이전(2019년 이후) 같은 타입 ${v.nm} ${hi}와 비교합니다${fl}. ${kind==='s'?'금액 범위는 최근 거래가에 적용. ':'신규·갱신 계약 구분 없이 모두 포함. '}실거래 기준(호가 미포함). 행을 누르면 단지 조회로 이동.`;
+  $('#pk-sub').textContent=`${place()} · 조회 기간 ${perTxt} 안에서 타입별 가장 최근 ${v.nm}${kind==='j'?' 계약':''}을, 그 이전(2019년 이후) 같은 타입 ${v.nm} ${hi}와 비교합니다${fl}. ${kind==='s'?'금액 범위는 최근 거래가에 적용. ':'신규·갱신 계약 구분 없이 모두 포함. '}실거래 기준(호가 미포함). 행을 누르면 단지 상세 창이 열립니다.`;
   $('#pk-sum').innerHTML=rows.length?`비교 가능한 타입 <b>${nf(rows.length)}개</b> 중 직전 ${hi}보다 낮게 계약 <b>${nf(dn.length)}개(${nf(dn.length/rows.length*100,1)}%)</b>, 같거나 높게 계약 <b>${nf(up.length)}개(${nf(up.length/rows.length*100,1)}%)</b> · 최근/직전 ${hi} 중위 <b class="${cls(rmed(rows.map(r=>r.pct)))}">${sg(rmed(rows.map(r=>r.pct)))}</b>`:'조건에 맞는 타입이 없습니다';
   let L=RK.pk==='dn'?dn:RK.pk==='up'?up:rows;
   const k={amt:r=>RK.pk==='up'?-r.diff:r.diff,pct:r=>RK.pk==='up'?-r.pct:r.pct,date:r=>-r.rec.d,max:r=>-r.top.p}[RK.pks];
   L=[...L].sort((a,b)=>k(a)-k(b));if(RK.pk==='all'&&(RK.pks==='amt'||RK.pks==='pct'))L.sort((a,b)=>Math.abs(RK.pks==='amt'?b.diff:b.pct)-Math.abs(RK.pks==='amt'?a.diff:a.pct));PKA=L;
-  $('#pktab').innerHTML=`<thead><tr><th>지역</th><th>단지명</th><th class="n">전용</th><th class="n">직전 ${hi}</th><th class="n">최근 ${kind==='s'?'거래가':'보증금'}</th><th class="n">변동</th><th class="n">조회 기간 ${v.nm}</th></tr></thead><tbody>`+
-    (L.length?L.slice(0,RK.pkn).map(r=>{const c=r.diff<0?'dn':r.diff>0?'up':'';return`<tr class="click" tabindex="0" data-k="${esc(r.t.k)}" data-t="${r.t.t}"><td style="white-space:nowrap">${esc(r.t.g.replace(/구$/,''))}<br><span class="note">${esc(r.t.d)}</span></td><td><b>${esc(r.t.n)}</b></td><td class="n">${r.t.t}㎡</td><td class="n"><span class="big">${eok(r.top.p)}</span><br><span class="note">${dstr(r.top.d)} · ${r.top.f}층</span></td><td class="n"><span class="big">${eok(r.rec.p)}</span><br><span class="note">${dstr(r.rec.d)} · ${r.rec.f}층${r.rec.z?' · 직거래':''}</span></td><td class="chgc ${c}">${r.diff<0?'▼':r.diff>0?'▲':''} ${r.diff===0?'0억':(r.diff<0?'-':'+')+eok(Math.abs(r.diff))}<small>(${sg(r.pct)})</small></td><td class="n">${nf(r.an)}건</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">해당 타입이 없습니다</td></tr>')+'</tbody>';
+  $('#pktab').innerHTML=`<thead><tr><th class="mh">지역</th><th>단지명</th><th class="n mh">전용</th><th class="n">직전 ${hi}</th><th class="n">최근 ${kind==='s'?'거래가':'보증금'}</th><th class="n mh">변동</th><th class="n mh">조회 기간 ${v.nm}</th></tr></thead><tbody>`+
+    (L.length?L.slice(0,RK.pkn).map(r=>{const c=r.diff<0?'dn':r.diff>0?'up':'';return`<tr class="click" tabindex="0" data-k="${esc(r.t.k)}" data-t="${r.t.t}"><td class="mh" style="white-space:nowrap">${esc(r.t.g.replace(/구$/,''))}<br><span class="note">${esc(r.t.d)}</span></td><td><b>${esc(r.t.n)}</b><span class="ms note"><br>${esc(r.t.g.replace(/구$/,''))} ${esc(r.t.d)} · ${r.t.t}㎡</span></td><td class="n mh">${r.t.t}㎡</td><td class="n"><span class="big">${eok(r.top.p)}</span><br><span class="note">${dsh(r.top.d)}<span class="mh"> · ${r.top.f}층</span></span></td><td class="n"><span class="big">${eok(r.rec.p)}</span><span class="ms ${c}" style="font-size:13px;font-weight:600"><br>${r.diff===0?'0억':(r.diff<0?'-':'+')+eok(Math.abs(r.diff))} (${sg(r.pct)})</span><br><span class="note">${dsh(r.rec.d)}<span class="mh"> · ${r.rec.f}층</span>${r.rec.z?'<span class="mh"> · </span><br class="ms">직거래':''}</span></td><td class="chgc mh ${c}">${r.diff<0?'▼':r.diff>0?'▲':''} ${r.diff===0?'0억':(r.diff<0?'-':'+')+eok(Math.abs(r.diff))}<small>(${sg(r.pct)})</small></td><td class="n mh">${nf(r.an)}건</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">해당 타입이 없습니다</td></tr>')+'</tbody>';
   $('#pkmore').classList.toggle('hide',L.length<=RK.pkn);
   $('#pktab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>openLot(tr.dataset.k,+tr.dataset.t);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
@@ -817,8 +820,8 @@ function renderNewHigh(kind,v,aOk,pOk,fl){
   const from=new Date(cut),fs=`${from.getUTCFullYear()}.${String(from.getUTCMonth()+1).padStart(2,'0')}.${String(from.getUTCDate()).padStart(2,'0')}`;
   $('#nh-sub').textContent=`${place()} · 계약일 ${fs}~${dstr(to)} · 같은 단지·같은 평형에서 그 이전(2019년 이후) ${v.nm} ${hi}보다 높게 계약된 ${v.nm}${fl}${kind==='s'?' · 금액 범위는 갱신 거래가에 적용':' · 신규·갱신 계약 구분 없음'}. 해제 거래 제외. 최근 30일 계약은 신고기한(30일) 안이라 더 늘 수 있습니다. 2019년 이전 거래는 자료에 없어 그때의 최고가는 반영되지 않습니다.`;
   $('#nh-sum').innerHTML=rows.length?`갱신 <b>${nf(rows.length)}건</b> · 단지 <b>${nf(lots.size)}곳</b> · 평형 <b>${nf(types.size)}개</b>${!S.gu?' · 구별 건수(많은 순): '+Object.entries(byGu).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`${esc(g.replace(/구$/,''))} ${nf(n)}`).join(' · '):''}`:'';
-  $('#nhtab').innerHTML=`<thead><tr><th>계약일</th><th>지역</th><th>단지명</th><th class="n">전용</th><th class="n">${kind==='s'?'거래가':'보증금'}</th><th class="n">직전 ${hi}</th><th class="n">차이</th></tr></thead><tbody>`+
-    (rows.length?rows.slice(0,RK.nhn).map(x=>`<tr class="click" tabindex="0" data-k="${esc(x.t.k)}" data-t="${x.t.t}"><td style="white-space:nowrap">${dstr(x.r.d)}</td><td style="white-space:nowrap">${esc(x.t.g.replace(/구$/,''))}<br><span class="note">${esc(x.t.d)}</span></td><td><b>${esc(x.t.n)}</b></td><td class="n">${x.t.t}㎡</td><td class="n"><span class="big">${eok(x.r.p)}</span><br><span class="note">${x.r.f}층${x.r.z?' · 직거래':''}</span></td><td class="n">${eok(x.top.p)}<br><span class="note">${dstr(x.top.d)}</span></td><td class="n up">+${eok(x.diff)}<br><span class="note">+${nf(x.pct*100,1)}%</span></td></tr>`).join(''):`<tr><td colspan="7" class="empty">이 기간에 조건에 맞는 갱신 ${kind==='s'?'거래':'계약'}가 없습니다</td></tr>`)+'</tbody>';
+  $('#nhtab').innerHTML=`<thead><tr><th class="mh">계약일</th><th class="mh">지역</th><th>단지명</th><th class="n mh">전용</th><th class="n">${kind==='s'?'거래가':'보증금'}</th><th class="n">직전 ${hi}</th><th class="n">차이</th></tr></thead><tbody>`+
+    (rows.length?rows.slice(0,RK.nhn).map(x=>`<tr class="click" tabindex="0" data-k="${esc(x.t.k)}" data-t="${x.t.t}"><td class="mh" style="white-space:nowrap">${dstr(x.r.d)}</td><td class="mh" style="white-space:nowrap">${esc(x.t.g.replace(/구$/,''))}<br><span class="note">${esc(x.t.d)}</span></td><td><b>${esc(x.t.n)}</b><span class="ms note"><br>${esc(x.t.g.replace(/구$/,''))} ${esc(x.t.d)} · ${x.t.t}㎡<br>${dstr(x.r.d)} 계약</span></td><td class="n mh">${x.t.t}㎡</td><td class="n"><span class="big">${eok(x.r.p)}</span><br><span class="note"><span class="mh">${x.r.f}층</span>${x.r.z?'<span class="mh"> · </span>직거래':''}</span></td><td class="n">${eok(x.top.p)}<br><span class="note">${dsh(x.top.d)}</span></td><td class="n up">+${eok(x.diff)}<br><span class="note">+${nf(x.pct*100,1)}%</span></td></tr>`).join(''):`<tr><td colspan="7" class="empty">이 기간에 조건에 맞는 갱신 ${kind==='s'?'거래':'계약'}가 없습니다</td></tr>`)+'</tbody>';
   $('#nhmore').classList.toggle('hide',rows.length<=RK.nhn);
   $('#nhtab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>openLot(tr.dataset.k,+tr.dataset.t);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
