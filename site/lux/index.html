@@ -177,7 +177,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <p class="note" id="qnote">분기별, 계약일 기준, 해제 거래 제외.</p>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#feat">초고가 단지</a><a href="#pk-title">직전 최고가</a><a href="#gu-sec">자치구별 분포</a><a href="#types">단지·타입 목록</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#feat">초고가 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#gu-sec">자치구별 분포</a><a href="#types">단지·타입 목록</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a></div></nav>
 
 <section class="band" id="feat" style="background:var(--soft)">
 <div class="wrap">
@@ -208,6 +208,20 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="sumline" id="pk-sum"></div>
   <div class="scroll"><table class="pk" id="pktab"></table></div>
   <div class="toolrow" style="margin-top:12px"><button class="btn" id="pkmore" type="button">더 보기</button></div>
+  </div>
+
+  <h2 id="nh-title" style="margin-top:28px">신고가 갱신 거래</h2>
+  <p class="sub" id="nh-sub"></p>
+  <div id="nh-body">
+  <div class="toolrow">
+    <div class="seg2" id="nh-per" role="group" aria-label="기간"><button type="button" data-d="7">최근 1주</button><button type="button" data-d="30" aria-pressed="true">1개월</button><button type="button" data-d="91">3개월</button><button type="button" data-d="182">6개월</button><button type="button" data-d="365">12개월</button></div>
+    <select id="nh-sort" aria-label="정렬"><option value="date">계약일 최신순</option><option value="amt">직전 최고 대비 차이(억) 큰 순</option><option value="pct">차이(%) 큰 순</option><option value="p">거래가 높은 순</option></select>
+    <label><input type="checkbox" id="nh-dir">직거래 제외</label>
+    <button class="btn" id="copy-nh" type="button">표 복사</button>
+  </div>
+  <div class="sumline" id="nh-sum"></div>
+  <div class="scroll"><table class="pk" id="nhtab"></table></div>
+  <div class="toolrow" style="margin-top:12px"><button class="btn" id="nhmore" type="button">더 보기</button></div>
   </div>
 </div>
 </section>
@@ -278,7 +292,7 @@ const perL=(a,b)=>a===b?ymL(a):`${ymL(a)}~${ymL(b)}`;
 let T=[],ALL=[];const RENT={};
 // 비교 기간 기능 스위치: 지금은 끔(false). 다시 쓰려면 true로만 바꾸면 비교 기간 입력·증감·비교 열이 모두 돌아옴
 const CMP=false;
-let XMIN=50;const S={v:'s',cu:'cx',x:50,xh:null,gu:'',am0:null,am1:null,a:[0,0],b:[0,0],bOn:CMP,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
+let XMIN=50,NHTO=0;const S={nhd:30,nhs:'date',nhDir:false,nhn:50,v:'s',cu:'cx',x:50,xh:null,gu:'',am0:null,am1:null,a:[0,0],b:[0,0],bOn:CMP,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:24,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:30,pkP:[0,0]};
 // 금액 범위: 하한 초과 ~ 상한 이하(아파트 탭과 같은 기준). 단, 하한이 대상 기준(XMIN)과 같으면 '이상'(대상 정의와 일치)
 const xOk=p=>(S.x===XMIN?p>=S.x*1e4:p>S.x*1e4)&&(S.xh==null||p<=S.xh*1e4);
 const ek=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2}),xL=()=>`${ek(S.x)}억 ${S.x===XMIN?'이상':'초과'}`+(S.xh==null?'':` ${ek(S.xh)}억 이하`);
@@ -340,7 +354,7 @@ function render(){
   document.querySelectorAll('#f-v button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
   $('#f-x-t').textContent=S.v==='s'?'매매 거래금액(억, 초과~이하)':'타입 기준: 매매 최고가(억, 초과~이하)';
   $('#qnote').textContent=`분기별, 계약일 기준${S.v==='s'?', 해제 거래 제외':''}.`;
-  draw(seg);renderFeat();renderPeak();renderCx();renderGu(seg);renderTypes();renderDetail();
+  draw(seg);renderFeat();renderPeak();renderNewHigh();renderCx();renderGu(seg);renderTypes();renderDetail();
 }
 
 /* ---------- 분기 차트 ---------- */
@@ -460,6 +474,27 @@ function renderFeat(){
 
 /* ---------- 직전 최고가 대비 ---------- */
 let PK=[];
+// 신고가 갱신(아파트 탭과 같은 기준): 같은 단지·같은 평형에서 그 거래 이전(2019년 이후, 이전 날짜) 모든 매매의 최고가보다 높게 계약된 매매
+let NHL=[];const dms=d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100);
+function renderNewHigh(){
+  $('#nh-body').classList.toggle('hide',S.v!=='s');
+  if(S.v!=='s'){$('#nh-sub').textContent='매매 보기에서 확인할 수 있습니다.';NHL=[];return}
+  document.querySelectorAll('#nh-per button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===S.nhd));
+  const cut=dms(NHTO)-(S.nhd-1)*864e5,rows=[];
+  T.forEach(t=>{if(S.gu&&t.g!==S.gu)return;if(!areaOk(t))return;const tr=[...t.trS].sort((a,b)=>a.d-b.d);let mx=null,mr=null,i=0;
+    while(i<tr.length){const d=tr[i].d;let j=i;while(j<tr.length&&tr[j].d===d)j++;
+      if(mx!=null&&dms(d)>=cut)for(let k=i;k<j;k++){const r=tr[k];if(r.p>mx&&xOk(r.p)&&!(S.nhDir&&r.z))rows.push({t,r,top:mr,diff:r.p-mx,pct:r.p/mx-1})}
+      for(let k=i;k<j;k++)if(mx==null||tr[k].p>mx){mx=tr[k].p;mr=tr[k]}i=j}});
+  const key={date:x=>-x.r.d,amt:x=>-x.diff,pct:x=>-x.pct,p:x=>-x.r.p}[S.nhs];rows.sort((a,b)=>key(a)-key(b)||b.r.d-a.r.d);NHL=rows;
+  const lots=new Set(rows.map(x=>x.t.k)),byGu={};rows.forEach(x=>byGu[x.t.g]=(byGu[x.t.g]||0)+1);
+  const f=new Date(cut),fs=`${f.getUTCFullYear()}.${String(f.getUTCMonth()+1).padStart(2,'0')}.${String(f.getUTCDate()).padStart(2,'0')}`;
+  $('#nh-sub').textContent=`${S.gu||'서울'} 고가 아파트 · 계약일 ${fs}~${dstr(NHTO)} · 같은 단지·같은 평형에서 그 이전(2019년 이후) 매매 최고가보다 높게 계약된 매매${areaOn()?' · 전용 '+areaL():''} · 금액 범위(${xL()})는 갱신 거래가에 적용. 해제 거래 제외. 최근 30일 계약은 신고기한(30일) 안이라 더 늘 수 있습니다. 2019년 이전 거래는 자료에 없어 그때의 최고가는 반영되지 않습니다.`;
+  $('#nh-sum').innerHTML=rows.length?`갱신 <b>${nf(rows.length)}건</b> · 단지 <b>${nf(lots.size)}곳</b>${!S.gu?' · 구별 건수(많은 순): '+Object.entries(byGu).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`${esc(g.replace(/구$/,''))} ${nf(n)}`).join(' · '):''}`:'';
+  $('#nhtab').innerHTML=`<thead><tr><th>계약일</th><th>지역</th><th>단지명</th><th class="n">전용</th><th class="n">거래가</th><th class="n">직전 최고가</th><th class="n">차이</th></tr></thead><tbody>`+
+    (rows.length?rows.slice(0,S.nhn).map(x=>`<tr class="click" tabindex="0" data-i="${x.t.id}"><td style="white-space:nowrap">${dstr(x.r.d)}</td><td style="white-space:nowrap">${esc(x.t.g.replace(/구$/,''))}<br><span class="note">${esc(x.t.d)}</span></td><td><b>${esc(x.t.n)}</b></td><td class="n">${x.t.t}㎡</td><td class="n"><span class="big">${eok(x.r.p)}</span><br><span class="note">${x.r.f}층${x.r.z?' · 직거래':''}</span></td><td class="n">${eok(x.top.p)}<br><span class="note">${dstr(x.top.d)}</span></td><td class="n up">+${eok(x.diff)}<br><span class="note">+${nf(x.pct*100,1)}%</span></td></tr>`).join(''):'<tr><td colspan="7" class="empty">이 기간에 조건에 맞는 갱신 거래가 없습니다</td></tr>')+'</tbody>';
+  $('#nhmore').classList.toggle('hide',rows.length<=S.nhn);
+  $('#nhtab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>{S.sel=+tr.dataset.i;S.full=false;renderTypes();pop('dwrap');renderDetail()};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
 function renderPeak(){
   const v=V(),hi=S.v==='s'?'최고가':'최고 보증금';
   $('#pk-title').textContent=S.v==='w'?'직전 최고가 대비 최근 거래':`직전 ${hi} 대비 최근 ${v.nm}`;
@@ -632,6 +667,12 @@ $('#pk-dir').onchange=e=>{S.pkDir=e.target.checked;renderPeak()};
 ['#pa0','#pa1'].forEach(i=>$(i).onchange=()=>{const a=$('#pa0').value,b=$('#pa1').value;if(!a||!b)return;$('#a0').value=a;$('#a1').value=b;if(readInputs()){S.pkn=30;render()}});
 $('#pk-clr').onclick=()=>{$('#pk0').value='';$('#pk1').value='';S.pkP=[0,0];S.pkn=30;renderPeak()};
 $('#pkmore').onclick=()=>{S.pkn+=50;renderPeak()};
+document.querySelectorAll('#nh-per button').forEach(b=>b.onclick=()=>{S.nhd=+b.dataset.d;S.nhn=50;renderNewHigh()});
+$('#nh-sort').onchange=e=>{S.nhs=e.target.value;renderNewHigh()};
+$('#nh-dir').onchange=e=>{S.nhDir=e.target.checked;renderNewHigh()};
+$('#nhmore').onclick=()=>{S.nhn+=50;renderNewHigh()};
+$('#copy-nh').onclick=()=>copy([`신고가 갱신 거래 · ${$('#nh-sub').textContent.split('. ')[0]}`,['계약일','구','법정동','단지명','전용(㎡형)','거래가(만원)','층','직거래','직전 최고가(만원)','직전 최고 일자','차이(만원)','차이(%)'].join('\t'),
+  ...NHL.map(x=>[dstr(x.r.d),x.t.g,x.t.d,x.t.n,x.t.t,x.r.p,x.r.f,x.r.z?'직거래':'',x.top.p,dstr(x.top.d),x.diff,(x.pct*100).toFixed(1)].join('\t'))].join('\n'),'신고가 갱신 표를 복사했습니다');
 $('#copy-pk').onclick=()=>copy([`${$('#pk-title').textContent} · 조회 기간 ${perL(...S.a)} · ${xL()}${S.v==='s'?'':' 매매 최고가 타입'}${S.gu?' · '+S.gu:''}${S.pkP[0]||S.pkP[1]?' · 직전 최고 기간 '+ymL(S.pkP[0]||201901)+'~'+(S.pkP[1]?ymL(S.pkP[1]):''):''}`,['구','법정동','단지명','전용(㎡형)',S.v==='s'?'직전 최고가(만원)':'직전 최고 보증금(만원)','최고 일자','최고 층',S.v==='s'?'최근 거래가(만원)':'최근 보증금(만원)','최근 계약일','최근 층','직거래','변동(만원)','변동률','조회 기간 '+V().nm].join('\t'),...PK.map(r=>[r.t.g,r.t.d,r.t.n,r.t.t,r.top.p,dstr(r.top.d),r.top.f,r.rec.p,dstr(r.rec.d),r.rec.f,r.rec.z?'Y':'',r.diff,(r.pct*100).toFixed(1)+'%',r.an].join('\t'))].join('\n'),`${nf(PK.length)}개 타입을 복사했습니다`);
 $('#f-rank').onchange=e=>{S.rank=e.target.value;S.cshown=24;renderFeat()};
 $('#cmore').onclick=()=>{S.cshown+=24;renderFeat()};
@@ -659,7 +700,7 @@ document.querySelectorAll('#f-cu button').forEach(b=>b.onclick=()=>{S.cu=b.datas
   T.forEach(t=>{(CX[t.k]=CX[t.k]||{k:t.k,n:t.n,b:t.b,g:t.g,d:t.d,j:t.j,types:[]}).types.push(t)});
   $('#f-gu').innerHTML='<option value="">서울 전체</option>'+GU.filter(g=>T.some(t=>t.g===g)).map(g=>`<option>${esc(g)}</option>`).join('');
   {const m=META,P=m.periods,LYr=Math.floor(m.last_ym/100),LMo=m.last_ym%100,CY=Math.floor(m.cm/100),cmM=m.cm%100,fy=m.to%10000===1231?LYr:LYr-1,dd=v=>{const t=String(v);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)};
-   Y0=m.years[0];if(m.lux.min&&m.lux.min!==XMIN){XMIN=m.lux.min;S.x=Math.max(S.x,XMIN);$('#f-x0').min=$('#f-x1').min=XMIN;$('#f-x0').value=S.x;initXR()}
+   Y0=m.years[0];NHTO=m.to;if(m.lux.min&&m.lux.min!==XMIN){XMIN=m.lux.min;S.x=Math.max(S.x,XMIN);$('#f-x0').min=$('#f-x1').min=XMIN;$('#f-x0').value=S.x;initXR()}
    $('#x-base').innerHTML=`고가 아파트 기준: <b>${Y0}년 이후 매매 거래금액 ${XMIN}억원 이상</b> 거래가 1건 이상 있었던 단지(해당 단지의 모든 타입). 금액 범위는 아파트 탭과 같이 초과~이하이며, 하한을 ${XMIN}억으로 두면 ${XMIN}억 이상입니다.`;YN=LYr-Y0+1;Q=[];for(let y=Y0;y<=LYr;y++)for(let q=1;q<=4;q++){if(y===LYr&&(q-1)*3+1>LMo)break;Q.push([y,q])}
    PRE={l12:[P.L12,P.P12],ytd:[P['T'+CY],P['T'+(CY-1)]||P['T'+CY]],l3:[P.L3,P.PY3],y25:[P['Y'+fy],P['Y'+(fy-1)]||P['Y'+fy]]};
    $('#pb-ytd').textContent=CMP?`${CY}년 1~${cmM}월 vs 전년 동기`:`${CY}년 1~${cmM}월`;$('#pb-y').textContent=CMP?`${fy}년 vs ${fy-1}년`:`${fy}년`;

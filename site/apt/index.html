@@ -196,7 +196,7 @@ a{color:inherit}
   <p class="note" id="chartnote"></p>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#lots">단지 조회</a><a href="#list">최근 거래</a><a href="#sources">데이터 안내</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#list">최근 거래</a><a href="#sources">데이터 안내</a></div></nav>
 
 <section class="band" id="compare">
 <div class="wrap grid2">
@@ -261,6 +261,20 @@ a{color:inherit}
   <div class="sumline" id="pk-sum"></div>
   <div class="scroll"><table class="pk" id="pktab"></table></div>
   <div class="toolrow" style="margin-top:12px"><button class="btn" id="pkmore" type="button">더 보기</button></div>
+  </div>
+
+  <h2 id="nh-title" style="margin-top:28px">신고가 갱신 거래</h2>
+  <p class="sub" id="nh-sub"></p>
+  <div id="nh-body">
+  <div class="toolrow">
+    <div class="seg2" id="nh-per" role="group" aria-label="기간"><button type="button" data-d="7">최근 1주</button><button type="button" data-d="30" aria-pressed="true">1개월</button><button type="button" data-d="91">3개월</button><button type="button" data-d="182">6개월</button><button type="button" data-d="365">12개월</button></div>
+    <select id="nh-sort" aria-label="정렬"><option value="date">계약일 최신순</option><option value="amt">직전 최고 대비 차이(억) 큰 순</option><option value="pct">차이(%) 큰 순</option><option value="p">거래가 높은 순</option></select>
+    <label><input type="checkbox" id="nh-dir">직거래 제외</label>
+    <button class="btn" id="copy-nh" type="button">표 복사</button>
+  </div>
+  <div class="sumline" id="nh-sum"></div>
+  <div class="scroll"><table class="pk" id="nhtab"></table></div>
+  <div class="toolrow" style="margin-top:12px"><button class="btn" id="nhmore" type="button">더 보기</button></div>
   </div>
 </div>
 </section>
@@ -640,7 +654,7 @@ let BLD=null;
 const bInfo=k=>{const b=BLD?.[k];if(!b)return null;const[u,h,dc,fl,pk,vr,ty]=b;return{u,h,dc,fl,pk,vr,ty}};
 const bTy=(k,t)=>bInfo(k)?.ty?.[t]?.[0]??null;
 const bLine=b=>[b.u?`사용승인 ${b.u.slice(0,4)}.${b.u.slice(4,6)}.${b.u.slice(6,8)}`:'',b.h?`${nf(b.h)}세대`:'',b.dc?`${nf(b.dc)}개 동`:'',b.fl?`최고 ${b.fl}층`:'',b.pk?`주차 ${nf(b.pk)}대${b.h?`(세대당 ${nf(b.pk/b.h,2)}대)`:''}`:'',b.vr?`용적률 ${nf(b.vr,1)}%`:''].filter(Boolean).join(' · ');
-const TRD={s:{},j:{},w:{}},RK={cshown:24,unit:'cx',sort:'',pk:'dn',pks:'amt',pkDir:false,pkn:30};let RKPINS=[];try{RKPINS=JSON.parse(localStorage.getItem('apt-pins')||'[]')}catch(e){}
+const TRD={s:{},j:{},w:{}},RK={cshown:24,unit:'cx',sort:'',pk:'dn',pks:'amt',pkDir:false,pkn:30,nhd:30,nhs:'date',nhDir:false,nhn:50};let RKPINS=[];try{RKPINS=JSON.parse(localStorage.getItem('apt-pins')||'[]')}catch(e){}
 const saveRk=()=>{try{localStorage.setItem('apt-pins',JSON.stringify(RKPINS))}catch(e){}};
 const rmed=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 const dstr=d=>{const t=String(d);return t.slice(0,4)+'.'+t.slice(4,6)+'.'+t.slice(6,8)};
@@ -706,6 +720,7 @@ async function renderRank(){
   document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#rank .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;RKPINS=RKPINS.includes(k)?RKPINS.filter(x=>x!==k):[...RKPINS,k];saveRk();renderRank()});
   renderPeakA(kind,v,inP,aOk,pOk,ymTxt(m0,m1),fl);
+  renderNewHigh(kind,v,aOk,pOk,fl);
 }
 let PKA=[];
 function renderPeakA(kind,v,inP,aOk,pOk,perTxt,fl){
@@ -729,6 +744,36 @@ function renderPeakA(kind,v,inP,aOk,pOk,perTxt,fl){
   $('#pkmore').classList.toggle('hide',L.length<=RK.pkn);
   $('#pktab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>openLot(tr.dataset.k,+tr.dataset.t);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
+// 신고가 갱신: 같은 단지·같은 평형에서 그 거래 이전(2019년 이후, 이전 날짜) 모든 거래의 최고가보다 높게 계약된 거래. 기간은 자료 마지막 날 기준
+let NHL=[];
+const dms=d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100);
+function renderNewHigh(kind,v,aOk,pOk,fl){
+  const hi=kind==='s'?'최고가':'최고 보증금';$('#nh-title').textContent=kind==='j'?'전세 최고 보증금 갱신 계약':'신고가 갱신 거래';
+  $('#nh-body').classList.toggle('hide',kind==='w');$('#nh-dir').parentNode.classList.toggle('hide',kind!=='s');
+  if(kind==='w'){$('#nh-sub').textContent='월세는 보증금·월세 조합이 계약마다 달라 최고가 비교가 성립하지 않아 제공하지 않습니다.';NHL=[];return}
+  document.querySelectorAll('#nh-per button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===RK.nhd));
+  const to=C.meta.to,cut=dms(to)-(RK.nhd-1)*864e5,rows=[];
+  RKT.forEach(t=>{if(!aOk(t.t+.5))return;const tr=[...t.tr].sort((a,b)=>a.d-b.d);let mx=null,mr=null,i=0;
+    while(i<tr.length){const d=tr[i].d;let j=i;while(j<tr.length&&tr[j].d===d)j++;   // 같은 날 거래는 서로 비교하지 않음(직전 = 이전 날짜까지)
+      if(mx!=null&&dms(d)>=cut)for(let k=i;k<j;k++){const r=tr[k];if(r.p>mx&&pOk(r.p)&&!(RK.nhDir&&r.z))rows.push({t,r,top:mr,diff:r.p-mx,pct:r.p/mx-1})}
+      for(let k=i;k<j;k++)if(mx==null||tr[k].p>mx){mx=tr[k].p;mr=tr[k]}i=j}});
+  const key={date:x=>-x.r.d,amt:x=>-x.diff,pct:x=>-x.pct,p:x=>-x.r.p}[RK.nhs];rows.sort((a,b)=>key(a)-key(b)||b.r.d-a.r.d);NHL=rows;
+  const lots=new Set(rows.map(x=>x.t.k)),types=new Set(rows.map(x=>x.t.k+'#'+x.t.t)),byGu={};rows.forEach(x=>byGu[x.t.g]=(byGu[x.t.g]||0)+1);
+  const from=new Date(cut),fs=`${from.getUTCFullYear()}.${String(from.getUTCMonth()+1).padStart(2,'0')}.${String(from.getUTCDate()).padStart(2,'0')}`;
+  $('#nh-sub').textContent=`${place()} · 계약일 ${fs}~${dstr(to)} · 같은 단지·같은 평형에서 그 이전(2019년 이후) ${v.nm} ${hi}보다 높게 계약된 ${v.nm}${fl}${kind==='s'?' · 금액 범위는 갱신 거래가에 적용':' · 신규·갱신 계약 구분 없음'}. 해제 거래 제외. 최근 30일 계약은 신고기한(30일) 안이라 더 늘 수 있습니다. 2019년 이전 거래는 자료에 없어 그때의 최고가는 반영되지 않습니다.`;
+  $('#nh-sum').innerHTML=rows.length?`갱신 <b>${nf(rows.length)}건</b> · 단지 <b>${nf(lots.size)}곳</b> · 평형 <b>${nf(types.size)}개</b>${!S.gu?' · 구별 건수(많은 순): '+Object.entries(byGu).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`${esc(g.replace(/구$/,''))} ${nf(n)}`).join(' · '):''}`:'';
+  $('#nhtab').innerHTML=`<thead><tr><th>계약일</th><th>지역</th><th>단지명</th><th class="n">전용</th><th class="n">${kind==='s'?'거래가':'보증금'}</th><th class="n">직전 ${hi}</th><th class="n">차이</th></tr></thead><tbody>`+
+    (rows.length?rows.slice(0,RK.nhn).map(x=>`<tr class="click" tabindex="0" data-k="${esc(x.t.k)}" data-t="${x.t.t}"><td style="white-space:nowrap">${dstr(x.r.d)}</td><td style="white-space:nowrap">${esc(x.t.g.replace(/구$/,''))}<br><span class="note">${esc(x.t.d)}</span></td><td><b>${esc(x.t.n)}</b></td><td class="n">${x.t.t}㎡</td><td class="n"><span class="big">${eok(x.r.p)}</span><br><span class="note">${x.r.f}층${x.r.z?' · 직거래':''}</span></td><td class="n">${eok(x.top.p)}<br><span class="note">${dstr(x.top.d)}</span></td><td class="n up">+${eok(x.diff)}<br><span class="note">+${nf(x.pct*100,1)}%</span></td></tr>`).join(''):`<tr><td colspan="7" class="empty">이 기간에 조건에 맞는 갱신 ${kind==='s'?'거래':'계약'}가 없습니다</td></tr>`)+'</tbody>';
+  $('#nhmore').classList.toggle('hide',rows.length<=RK.nhn);
+  $('#nhtab').querySelectorAll('tr.click').forEach(tr=>{const go=()=>openLot(tr.dataset.k,+tr.dataset.t);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+document.querySelectorAll('#nh-per button').forEach(b=>b.onclick=()=>{RK.nhd=+b.dataset.d;RK.nhn=50;renderRank()});
+$('#nh-sort').onchange=e=>{RK.nhs=e.target.value;renderRank()};
+$('#nh-dir').onchange=e=>{RK.nhDir=e.target.checked;renderRank()};
+$('#nhmore').onclick=()=>{RK.nhn+=50;renderRank()};
+$('#copy-nh').onclick=()=>{const kind=S.view;copy([`${$('#nh-title').textContent} · ${$('#nh-sub').textContent.split('. ')[0]}`,['계약일','구','법정동','단지명','전용(㎡형)',kind==='s'?'거래가(만원)':'보증금(만원)','층',kind==='s'?'직거래':'','직전 최고(만원)','직전 최고 일자','차이(만원)','차이(%)'].join('\t'),
+  ...NHL.map(x=>[dstr(x.r.d),x.t.g,x.t.d,x.t.n,x.t.t,x.r.p,x.r.f,kind==='s'&&x.r.z?'직거래':'',x.top.p,dstr(x.top.d),x.diff,(x.pct*100).toFixed(1)].join('\t'))].join('\n'),'신고가 갱신 표를 복사했습니다')};
+
 // 주요 단지·직전 최고가에서 누르면 그 자리에서 단지 상세를 띄움(스크롤 이동·재검색 없이). 닫으면 보던 위치 그대로
 function openLot(k,t){S.lot=k;S.ltype=t;renderLots();const d=$('#lotdlg');renderLotDetail('#lotpop');if(!d.open)d.showModal();$('#lotpop').scrollTop=0}
 $('#lotdlg-x').onclick=()=>$('#lotdlg').close();
