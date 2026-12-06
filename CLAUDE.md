@@ -11,7 +11,7 @@
 - 지수는 한국부동산원 지수로 일원화(KB 지수 쓰지 않음).
 
 ## 보안·저장소
-- API 키는 GitHub Secrets에만 둔다(DATA_GO_KR_KEY, REB_KEY, ECOS_KEY, SEOUL_KEY). 코드·문서·로그에 값을 남기지 않는다.
+- API 키는 GitHub Secrets에만 둔다(DATA_GO_KR_KEY, REB_KEY, ECOS_KEY, SEOUL_KEY, KAKAO_KEY, VWORLD_KEY). 코드·문서·로그에 값을 남기지 않는다.
 - main에 직접 push해도 된다(사용자 허락). push 전에 항상 `git pull --rebase origin main` — 다른 세션과 Actions 실행도 같은 저장소에 커밋한다.
 
 ## 구조
@@ -21,9 +21,23 @@
   - `update.yml`: 매일 06:07 KST 실거래 갱신+배포. `site/`·`scripts/`·워크플로 push 때는 데이터를 새로 받지 않고 다시 빌드·배포만. update→deploy 두 job.
   - `bldg.yml`: 03:37 KST 서울시 건축물대장 기본정보(`scripts/seoul_bldg.py`).
   - `seoul_expos.yml`: 타입별 세대수(`scripts/seoul_expos.py`, 전유공유면적표 약 2천만 줄). XML로 받음(JSON은 22자리 일련번호가 뭉개져 호가 합쳐짐). 전체 집계 때 호 단위 기준본 base.csv.gz를 Release에 남기고, 이후 전체는 다시 받지 않음. 매일 04:23 KST에 WORK_DTTM(작업일시) 조건으로 그날 바뀐 줄만 받음(1분 안팎). 변경분은 Release `bldg-expos`의 delta.csv.gz에 쌓고, 변경분이 닿은 단지만 기준본+변경분으로 다시 세어 `data/bldg_types.json` 갱신. 진행 상태 `data/bldg_types_inc.json`. 전체 다시 받기는 수동 실행 때 full 체크(수십 시간, 블록 이어받기·자동 재실행).
+  - `geo.yml`: 04:47 KST 단지 위치 좌표(`scripts/vworld_geo.py` → `data/geo.json` {_meta, g:{지번키:[x,y,'p'|'s']}, miss}). 카카오 로컬 API(KAKAO_KEY, 카카오 앱에서 '카카오맵' 사용 설정 필요) — 브이월드는 해외(GitHub) IP를 막아 안 씀. 새 단지만 변환, 못 찾은 지번은 30일 뒤 재시도. 45분 단위·200건마다 저장·남으면 자동 재실행, 입력 `limit`.
   - `update.yml`·`bldg.yml`은 concurrency `rt-update` 공유(대기 실행은 1개만 남음).
 - 고가 아파트 탭 비교 기간 기능은 꺼 둠(2026-12-05 사용자 요청). `site/lux/index.html`의 `const CMP=false`를 true로 바꾸면 비교 기간 입력·증감·비교 열·프리셋 'vs' 문구가 모두 돌아옴.
 - 아파트 탭 기간 비교(전년 동기 등 증감)도 꺼 둠(2026-12-05). `site/apt/index.html`의 `const CMPON=false`를 true로 바꾸면 돌아옴.
 - 아파트 탭 최근 매매 거래 목록도 꺼 둠(2026-12-06). `site/apt/index.html`의 `const RECON=false`를 true로 바꾸면 돌아옴.
 - 고가 아파트 탭 타입 = 정수 평형(대장에만 있는 거래 없는 평형도 0건 표시). 같은 평형을 나누는 건 사용자가 확인한 단지만 `site/lux/index.html`의 `TG`에 적음(자동 기준 없음). 현재 나인원한남 244㎡ 일반(244.35)/펜트(244.72·244.80·244.82·244.85), 273㎡는 하나(2026-12-06 사용자 확인). 거래는 신고 면적이 대장 면적과 소수 둘째 자리까지 같을 때 붙임.
-- GitHub 예약 실행(schedule)은 가끔 안 돈다 — 실행 기록을 확인하고 빠졌으면 수동 실행(workflow_dispatch).
+- GitHub 예약 실행(schedule)은 가끔 안 돌거나 몇 시간 늦게 돈다 — 실행 기록을 확인하고 빠졌으면 수동 실행(workflow_dispatch).
+- 이 작업 환경에서 `gh`의 GraphQL은 막혀 있음: 수동 실행은 `gh api -X POST repos/realtyboard/realtyboard.github.io/actions/workflows/<파일>.yml/dispatches -f ref=main`, Release 자산은 REST URL로 받음. github.io·cdnjs·OSM 타일도 막혀 있어 화면 확인은 로컬 서버(`python3 -m http.server`, site/에서) + Playwright(외부 요청은 가짜 응답)로 한다. 로컬 데이터는 `python3 scripts/apt_build.py`로 만든다.
+
+## 화면 기능·결정 사항 (2026-12-05~07)
+- 용어: 탭·문구는 '고가 아파트'로 통일('초고가'·'고가 단지'·'고가 타입' 쓰지 않음). 고가 아파트 = 2019년 이후 매매 최고가 50억 이상 타입(`apt_build.py` LUX_MIN, 화면에 기준 표기). 금액 구간은 '초과~이하'로 통일.
+- 필터(두 탭 같은 배치): 보기·자치구·법정동·기간 4칸 + '상세 필터'(접힘, 범위 걸면 요약 표시) 안에 면적·거래금액 범위(이중 슬라이더+빠른 선택, 고가 빠른 선택 '100억~'). 아파트 탭 면적 범위는 60·85·102·135 경계 연속 구간 미리 계산본(`site_band2.json`) 사용. 필터 상태는 URL 쿼리에 저장.
+- 상단 바로가기 메뉴는 탭 바로 아래 고정. 고가 아파트 기간은 'YYYY년 M월' 선택 상자(직전 최고가 기간은 빈 값=전체).
+- 지수 그래프는 4칸(지수·금리·대출 등) + 칸별 켜고 끄기(localStorage `apt-cp`/`lux-cp`), 칸 제목에 범례.
+- 단지·타입 상세는 그 자리에서 뜨는 창(dialog): 요약 수치, 매매 점+분기 중위 그래프, 위치 지도(Leaflet+OSM, 좌표는 geo.json), 같은 평형 안 소수점 면적 구분 표. 아파트 탭은 평형 버튼으로 그 평형 그래프, 고가 아파트 단지 그래프는 타입 버튼(전체/타입별)으로 그 타입 점+분기 중위만.
+- 신고가 갱신 목록(기간 선택: 주·월·분기 등)과 직전 최고가 표: 처음 20줄. 주요 단지 카드: 처음 12장, 카드당 거래 있는 평형 4줄+'+N개 더'. 거래가 모두 같으면 '모두 같은 가격'.
+- 휴대폰: 표는 핵심 열만(`.mh` 숨김 / `.ms` 휴대폰에서만 보임, 600px 이하) — 지역·면적·계약일은 단지명 아래, 변동은 최근 거래가 아래.
+- 진행 중 연도는 '2026(1~11월)'처럼 표시. 직거래는 숨기기 선택 가능(보정·제외 계산은 하지 않음).
+- 미정: 상담 근거 메모 구성(사용자 검토 중), 2006년 자료 확장(요청 시).
+
