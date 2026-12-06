@@ -66,8 +66,16 @@ h3{font-size:16px;margin:0 0 8px}
 .dr>input:disabled{opacity:.5}
 .drs{display:flex;justify-content:space-between;font-size:12px;color:#b9d6cb;margin-top:-2px}
 .rng{display:flex;align-items:center;gap:6px}.rng i{font-style:normal;color:#cfe5dc}
-#f-pr-l,#f-ar-l{grid-column:span 2}#f-pr-l select,#f-ar-l select{margin-top:4px}
-@media(max-width:520px){#f-pr-l,#f-ar-l{grid-column:1/-1}}
+.filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 16px}
+@media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rg,.pd{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cfe5dc;grid-column:span 2;min-width:0}
+.rg{background:rgba(0,0,0,.12);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 12px 2px}
+.rgh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:32px}
+.rgh i,.pdh i{font-style:normal;color:#9fc7b9;font-size:12px;margin-left:6px}
+.filters select.qs{min-height:32px;font-size:13px;padding:0 8px;width:auto;max-width:60%;border-radius:8px}
+.drs{display:none}.dr{margin-top:0;height:34px}
+.pd .presets{margin:0;gap:6px}.pd .pbtn{min-height:32px;font-size:13px;padding:0 12px}
+
 .seg{display:flex;border:1px solid rgba(255,255,255,.25);border-radius:10px;overflow:hidden;min-height:44px}
 .seg button{flex:1;font:inherit;font-size:15px;border:0;background:rgba(0,0,0,.18);color:#e6f5c8;cursor:pointer;padding:0 8px}
 .seg button[aria-pressed=true]{background:var(--lime);color:#0c2a23;font-weight:700}
@@ -81,6 +89,10 @@ h3{font-size:16px;margin:0 0 8px}
 .kpi small{display:block;font-size:12px;color:#b9d6cb}
 .chartbox{background:rgba(0,0,0,.16);border-radius:14px;padding:14px 14px 6px}
 .lg-note{color:#b9d6cb;font-size:12px}
+.cpk{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}.cpk>span{color:#b9d6cb;font-size:12px}
+.cpk button{font:inherit;font-size:13px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#e6f5c8;cursor:pointer}
+.cpk button[aria-pressed=true]{background:#e6f5c8;color:#0c2a23;font-weight:700;border-color:#e6f5c8}
+
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#cfe5dc;margin-bottom:6px}
 .legend em{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#10201c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;display:none;z-index:2}
@@ -150,9 +162,11 @@ th.sort{cursor:pointer}th.sort:hover{color:var(--ink)}
 .pk .chgc{font-size:17px;font-weight:700;white-space:nowrap;text-align:right}.pk .chgc small{display:block;font-size:13px;font-weight:500}
 .sumline{background:var(--soft);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
 #rk-pins h3{margin:4px 0 10px}
-.cards.cx{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.tyl li span{white-space:nowrap}.cards.cx .tyl{margin-right:-30px}
+.cards.cx{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.tyl li span{white-space:nowrap}
 .tyl{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);display:grid;gap:1px;font-size:13px;font-variant-numeric:tabular-nums}
-.tyl li{display:grid;grid-template-columns:4.6em 3.4em minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 4px;border-radius:6px;cursor:pointer;min-height:30px}
+.tyl li{display:grid;grid-template-columns:5.6em 2.8em minmax(0,1fr);gap:6px;align-items:center;padding:5px 4px;border-radius:6px;cursor:pointer;min-height:30px}
+.tyl .mid{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;min-width:0}.tyl .mid .r{font-style:normal;font-size:12px}
+.tyl li>b{line-height:1.25}.tyl li>b .m{display:block;font-size:11px}
 .tyl li:hover,.tyl li:focus-visible{background:var(--soft)}.tyl li b{font-size:13px}.tyl .r{color:var(--muted);text-align:right;white-space:nowrap}
 .loading{color:var(--muted);font-size:14px;padding:12px 0}
 a{color:inherit}
@@ -175,12 +189,8 @@ a{color:inherit}
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
     <label>기간<select id="f-per"></select></label>
-    <label id="f-ar-l">전용면적(㎡, 초과~이하 · 60·85·102·135 경계)<span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span>
-      <span id="a-dr"></span>
-      <select id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="전체">전체 면적</option><option>60㎡ 이하</option><option>60~85㎡</option><option>85~102㎡</option><option>102~135㎡</option><option>135㎡ 초과</option><option>85㎡ 이하</option><option>85㎡ 초과</option></select></label>
-    <label id="f-pr-l">매매 거래금액(억, 초과~이하)<span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span>
-      <span id="p-dr"></span>
-      <select id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></label>
+    <div class="rg" id="f-ar-l"><div class="rgh"><span>전용면적<i>㎡ · 초과~이하 · 60·85·102·135 경계</i></span><select class="qs" id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="전체">전체 면적</option><option>60㎡ 이하</option><option>60~85㎡</option><option>85~102㎡</option><option>102~135㎡</option><option>135㎡ 초과</option><option>85㎡ 이하</option><option>85㎡ 초과</option></select></div><span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span><span id="a-dr"></span></div>
+    <div class="rg" id="f-pr-l"><div class="rgh"><span>매매 거래금액<i>억 · 초과~이하</i></span><select class="qs" id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></div><span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span><span id="p-dr"></span></div>
   </div>
 
   <div class="headline">
@@ -190,7 +200,7 @@ a{color:inherit}
   <div class="kpis" id="kpis"></div>
 
   <div class="chartbox">
-    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>선택 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span class="lg-note">칸마다 제목 옆에 색 표시 · 그래프를 누르거나 마우스를 올리면 그 달 수치가 한 번에 보입니다</span></div>
+    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>선택 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span class="cpk" id="cpk"><span>함께 보기</span><button type="button" data-c="n" aria-pressed="true">거래 건수</button><button type="button" data-c="k" aria-pressed="false">부동산원 지수</button><button type="button" data-c="r" aria-pressed="false">금리</button></span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="월별 중위가격과 거래건수"></svg><div class="tip" id="tip"></div></div>
   </div>
   <p class="note" id="chartnote"></p>
@@ -458,11 +468,16 @@ function render(){
 
 /* ---------- 차트: 상단 시세선 / 하단 거래량 (축 하나씩) ---------- */
 const svg=$('#svg'),fig=$('#fig'),tip=$('#tip');
+// 그래프 칸 고르기: 기본은 가격 + 거래 건수 두 칸. 지수·금리는 눌러서 추가(툴팁에는 항상 모든 수치)
+const CP={n:true,k:false,r:false};try{Object.assign(CP,JSON.parse(localStorage.getItem('apt-cp')||'{}'))}catch(e){}
+function cpGeo(H0,narrow){const on=[CP.n,CP.k,CP.r].filter(Boolean).length;return on}
+document.querySelectorAll('#cpk button').forEach(b=>{b.setAttribute('aria-pressed',CP[b.dataset.c]);b.onclick=()=>{CP[b.dataset.c]=!CP[b.dataset.c];b.setAttribute('aria-pressed',CP[b.dataset.c]);try{localStorage.setItem('apt-cp',JSON.stringify(CP))}catch(e){}draw()}});
 function draw(){
-  if(!C)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  if(!C)return;{const nOn=[CP.n,CP.k,CP.r].filter(Boolean).length,nr=innerWidth<520;fig.style.minHeight=((nr?250:300)+nOn*(nr?120:140))+'px'}
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   const M=getM(regKey()),V=VIEW[S.view];if(!M){svg.innerHTML='';return}
   const ms=C.months,N=ms.length,narrow=W<520,pl=narrow?40:58,pr=narrow?10:44,pt=20,pb=26,gap=32;
-  const hs=H-pt-pb-gap*3,h1=hs*.38,h2=hs*.26,h4=hs*.18,h3=hs-h1-h2-h4,iw=W-pl-pr,y1=pt,y2=pt+h1+gap,y4=y2+h2+gap,y3=y4+h4+gap;
+  const wt={n:CP.n?.6:0,k:CP.k?.5:0,r:CP.r?.45:0},hs=H-pt-pb-gap*[CP.n,CP.k,CP.r].filter(Boolean).length,tw=1+wt.n+wt.k+wt.r,h1=hs/tw,h2=hs*wt.n/tw,h4=hs*wt.k/tw,h3=hs*wt.r/tw,iw=W-pl-pr,y1=pt,y2=y1+h1+(CP.n?gap:0),y4=y2+h2+(CP.k?gap:0),y3=y4+h4+(CP.r?gap:0);
   const cnt=M[V.cnt],val=M[V.val],rate=ms.map(rateAt);const bw=iw/N,x=i=>pl+i*bw+bw/2;
   const vs=val.filter(fin),mxV=Math.max(...vs)*1.05,mnV=Math.min(...vs)*.9,mxN=Math.max(1,...cnt);
   const nice=v=>{const q=10**Math.floor(Math.log10(v)),f=v/q;return(f<=1?1:f<=2?2:f<=5?5:10)*q};
@@ -474,24 +489,24 @@ function draw(){
   shade(p.c,'rgba(255,255,255,.08)');shade(p.k,'rgba(230,245,200,.2)');
   const grid=(y,t)=>`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.14)"/><text x="${pl-6}" y="${y+4}" fill="#b9d6cb" font-size="11" text-anchor="end">${t}</text>`;
   for(let v=lo;v<=hi+1e-9;v+=sv)s+=grid(yV(v),nf(v));
-  for(let v=0;v<=topN;v+=st)s+=grid(yN(v),narrow&&v>=1000?nf(v/1000,0)+'k':nf(v));
-  for(const v of[0,3,6])s+=grid(yR(v),v+'%');
-  for(const v of[kLo,(kLo+kHi)/2,kHi])s+=grid(yK(v),v);
+  if(CP.n)for(let v=0;v<=topN;v+=st)s+=grid(yN(v),narrow&&v>=1000?nf(v/1000,0)+'k':nf(v));
+  if(CP.r)for(const v of[0,3,6])s+=grid(yR(v),v+'%');
+  if(CP.k)for(const v of[kLo,(kLo+kHi)/2,kHi])s+=grid(yK(v),v);
   // 칸 제목 = 그 칸의 범례(색 표시 + 이름 + 단위)
   const T=(y,h)=>`<text x="${pl}" y="${y}" fill="#cfe5dc" font-size="12">${h}</text>`,G=(c,g)=>`<tspan fill="${c}" font-weight="700">${g}</tspan> `;
-  s+=T(y1-6,`${G('#ff9f8f','━')}${esc(V.valL)} (${S.view==='w'?'만원':'만원/3.3㎡'})`)+T(y2-8,`${G('#e6f5c8','■')}${esc(V.n)} 건수`)
-    +T(y3-8,`${G('#9dc8f7','━')}기준금리  ${G('#f2c14e','━')}주담대 금리 (%)`)
-    +T(y4-8,REB?(narrow?`${G('#7fe3c9','━')}매매 ${G('#7fe3c9','┅')}전세 · 부동산원 ${esc(rebArea())} (${REB.base})`:`${G('#7fe3c9','━')}매매  ${G('#7fe3c9','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base})`):'가격지수 (준비 중)');
-  if(REB){const ln=(arr,dash)=>{let d='',pn=false;arr.forEach((v,i)=>{if(!fin(v)){pn=false;return}d+=(pn?'L':'M')+x(i).toFixed(1)+','+yK(v).toFixed(1);pn=true});return `<path d="${d}" fill="none" stroke="#7fe3c9" stroke-width="2"${dash?' stroke-dasharray="5 3"':''}/>`};s+=ln(rj,1)+ln(rs,0);const li=rs.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yK(rs[li])+14}" fill="#7fe3c9" font-size="11">${nf(rs[li],1)}</text>`}
+  s+=T(y1-6,`${G('#ff9f8f','━')}${esc(V.valL)} (${S.view==='w'?'만원':'만원/3.3㎡'})`)+(CP.n?T(y2-8,`${G('#e6f5c8','■')}${esc(V.n)} 건수`):'')
+    +(CP.r?T(y3-8,`${G('#9dc8f7','━')}기준금리  ${G('#f2c14e','━')}주담대 금리 (%)`):'')
+    +(!CP.k?'':T(y4-8,REB?(narrow?`${G('#7fe3c9','━')}매매 ${G('#7fe3c9','┅')}전세 · 부동산원 ${esc(rebArea())} (${REB.base})`:`${G('#7fe3c9','━')}매매  ${G('#7fe3c9','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base})`):'가격지수 (준비 중)'));
+  if(REB&&CP.k){const ln=(arr,dash)=>{let d='',pn=false;arr.forEach((v,i)=>{if(!fin(v)){pn=false;return}d+=(pn?'L':'M')+x(i).toFixed(1)+','+yK(v).toFixed(1);pn=true});return `<path d="${d}" fill="none" stroke="#7fe3c9" stroke-width="2"${dash?' stroke-dasharray="5 3"':''}/>`};s+=ln(rj,1)+ln(rs,0);const li=rs.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yK(rs[li])+14}" fill="#7fe3c9" font-size="11">${nf(rs[li],1)}</text>`}
 
-  cnt.forEach((c,i)=>{s+=`<rect x="${x(i)-bw*.36}" y="${yN(c)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,y2+h2-yN(c))}" rx="1.5" fill="#e6f5c8" opacity="${i===N-1?.45:.9}"/>`});
+  if(CP.n)cnt.forEach((c,i)=>{s+=`<rect x="${x(i)-bw*.36}" y="${yN(c)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,y2+h2-yN(c))}" rx="1.5" fill="#e6f5c8" opacity="${i===N-1?.45:.9}"/>`});
   let d='',pen=false;val.forEach((v,i)=>{if(!fin(v)){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+','+yV(v).toFixed(1);pen=true});
   s+=`<path d="${d}" fill="none" stroke="#ff9f8f" stroke-width="2" stroke-linejoin="round"/>`;
-  let rd='';rate.forEach((r,i)=>{const xa=pl+i*bw,xb=xa+bw,yy=yR(r).toFixed(1);rd+=(i?'L':'M')+xa.toFixed(1)+','+yy+'L'+xb.toFixed(1)+','+yy});
+  if(CP.r){let rd='';rate.forEach((r,i)=>{const xa=pl+i*bw,xb=xa+bw,yy=yR(r).toFixed(1);rd+=(i?'L':'M')+xa.toFixed(1)+','+yy+'L'+xb.toFixed(1)+','+yy});
   s+=`<path d="${rd}" fill="none" stroke="#9dc8f7" stroke-width="2"/>`;
   {let md='',pn=false;mort.forEach((v,i)=>{if(!fin(v)){pn=false;return}md+=(pn?'L':'M')+x(i).toFixed(1)+','+yR(v).toFixed(1);pn=true});s+=`<path d="${md}" fill="none" stroke="#f2c14e" stroke-width="2"/>`;
    const li=mort.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yR(mort[li])+4}" fill="#f2c14e" font-size="11">${rf(mort[li])}</text>`}
-  if(!narrow)s+=`<text x="${W-pr+4}" y="${yR(rate[N-1])+4}" fill="#9dc8f7" font-size="11">${rf(rate[N-1])}</text>`;
+  if(!narrow)s+=`<text x="${W-pr+4}" y="${yR(rate[N-1])+4}" fill="#9dc8f7" font-size="11">${rf(rate[N-1])}</text>`}
   ms.forEach((m,i)=>{if(m%100===1&&(!narrow||(Math.floor(m/100)%2===1)))s+=`<text x="${pl+i*bw}" y="${H-8}" fill="#b9d6cb" font-size="11">${narrow?"'"+String(m).slice(2,4):String(m).slice(0,4)}</text>`});
   s+=`<line id="cx" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="#fff" stroke-opacity=".5" class="hide"/><rect x="${pl}" y="${pt}" width="${iw}" height="${H-pt-pb}" fill="transparent" id="hit"/>`;
   svg.innerHTML=s;
@@ -705,7 +720,7 @@ async function renderRank(){
   const mid=st=>kind==='s'?`평당 ${lowU(st.n,pyf(st.mq))}`:kind==='j'?`중위 ${lowU(st.n,eok(st.mp))}`:`중위 ${lowU(st.n,manw(st.mp))} · 보증금 ${lowU(st.n,eok(st.mq))}`;
   // 단지 카드 안 타입(전용㎡)별 줄: 같은 필터·기간의 건수·중위·가격 범위(작은 면적부터, 거래 있는 타입 모두)
   const tyRows=c=>{const L=c.types.map(t=>({t,st:tyS(t)})).filter(x=>x.st.n>0).sort((a,b)=>a.t.t-b.t.t);if(!L.length)return'';
-    return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400"> ${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span>중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="r">${st.n>1?v.pf(st.mn)+'~'+v.pf(st.mx):''}</span></li>`}).join('')+'</ul>'};
+    return`<ul class="tyl" aria-label="타입별 ${v.nm}">`+L.map(({t,st})=>{const h=bTy(t.k,t.t);return`<li role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}" title="${t.t}㎡형 상세 보기"><b>${t.t}㎡${h?`<span class="m" style="font-weight:400">${nf(h)}세대</span>`:''}</b><span>${nf(st.n)}건</span><span class="mid"><span>중위 ${lowU(st.n,v.pf(st.mp))}</span>${st.n>1?`<i class="r">${v.pf(st.mn)}~${v.pf(st.mx)}</i>`:''}</span></li>`}).join('')+'</ul>'};
   const cc=(c,st)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span>${tyRows(c)}<button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const tc=(t,st)=>{const k=t.k+'#'+t.t,pin=RKPINS.includes(k);return`<div class="card" role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}"><b>${esc(t.n)} <span style="font-weight:600">${t.t}㎡형</span></b><span class="m">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년${bTy(t.k,t.t)?' · '+nf(bTy(t.k,t.t))+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · 중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="v">최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${dstr(st.top.d)})</span>`:''}</span><button type="button" class="pin" data-pin="${esc(k)}" aria-pressed="${pin}" aria-label="관심 타입 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n}[RK.sort],ty=RK.unit==='ty';
