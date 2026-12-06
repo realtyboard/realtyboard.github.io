@@ -591,6 +591,13 @@ function pop(id){const d=$('#popdlg'),el=$('#'+id);if(POPPED!==id){unpop();HOME[
 $('#popdlg-x').onclick=()=>$('#popdlg').close();
 $('#popdlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 $('#popdlg').addEventListener('close',unpop);
+// 같은 평형(정수㎡) 안에 전용면적이 여러 가지인 경우(펜트하우스·테라스형 등) 면적별로 나눠 봄. 대장=호별 전유부분 합계, 매매=신고 전용면적(소수점이 서로 조금 다를 수 있음)
+function subAreaHTML(sales,reg){const by={};sales.forEach(r=>{const k=r.a.toFixed(2);(by[k]=by[k]||[]).push(r)});const ks=new Set([...Object.keys(by),...Object.keys(reg||{})]);
+  if(Object.keys(by).length<2&&Object.keys(reg||{}).length<2)return'';
+  const md=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+  return`<h3 style="margin-top:14px">같은 평형 안 전용면적 구분</h3><div class="scroll"><table style="background:var(--bg)"><thead><tr><th>전용면적</th><th class="n">세대수(대장)</th><th class="n">매매</th><th class="n">매매 중위</th><th class="n">매매 최고</th><th class="n">최근 매매</th></tr></thead><tbody>`+
+    [...ks].sort((a,b)=>a-b).map(k=>{const r=by[k]||[],p=r.map(x=>x.p),l=r.length?r.reduce((m,x)=>x.d>m.d?x:m,r[0]):null;return`<tr><td>${k}㎡</td><td class="n">${reg?.[k]!=null?nf(reg[k]):'—'}</td><td class="n">${nf(r.length)}</td><td class="n">${p.length?eok(md(p))+(p.length<3?'※':''):'—'}</td><td class="n">${p.length?eok(Math.max(...p)):'—'}</td><td class="n">${l?dstr(l.d)+' '+eok(l.p):'—'}</td></tr>`}).join('')+
+    `</tbody></table></div><p class="note">대장 면적은 호별 전유부분 합계, 매매 면적은 신고 전용면적이라 소수점이 조금 다를 수 있습니다(서로 짝짓지 않고 그대로 표시). 2019년 이후 매매 기준.</p>`}
 async function renderDetail(){
   const t=T[S.sel];if(!t)return;
   const R=await loadRent(GU.indexOf(t.g));if(T[S.sel]!==t)return;
@@ -609,6 +616,7 @@ async function renderDetail(){
    <div class="facts">${F.map(([l,v,x])=>`<div>${l}<b>${v}</b>${x}</div>`).join('')}</div>
    <div class="legend" style="color:var(--muted)"><span><em style="background:var(--sale);border-radius:50%"></em>매매 개별 거래</span><span><em style="background:var(--sale);height:3px;width:16px;vertical-align:3px"></em>매매 분기 중위</span><span><em style="background:var(--jeon);height:3px;width:16px;vertical-align:3px"></em>전세 분기 중위</span><span><em style="background:var(--shA)"></em>조회 기간</span></div>
    <div class="dfig" id="dfig"><svg id="dsvg" role="img" aria-label="매매 개별 거래와 분기 중위"></svg><div class="dtip" id="dtip"></div></div>
+   ${S.v==='s'?subAreaHTML(t.trS,bInfo(t.k)?.ty?.[t.t]?.[3]):''}
    <div class="toolrow"><button class="btn" id="copy-type" type="button">이 타입 ${V().nm} 복사</button><span class="note">아래 표는 ${V().nm} 계약 · 조회 기간은 연한 녹색 바탕</span></div>
    <div class="scroll"><table><thead><tr><th>계약일</th><th class="n">${LH[0]}</th><th class="n">${LH[1]}</th><th class="n">층</th><th>구분</th></tr></thead><tbody>${L.length?L.slice(0,S.full?1e9:30).map(r=>`<tr${inA(r[0])?' style="background:light-dark(#f2f9e8,#17251f)"':''}><td>${r[1]}</td><td class="n"><b>${r[2]}</b></td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td>${inA(r[0])?'조회 기간':inB(r[0])?'비교 기간':''}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">${V().nm} 계약이 없습니다</td></tr>`}</tbody></table></div>${L.length>30&&!S.full?`<div class="toolrow" style="margin-top:12px"><button class="btn" id="full" type="button">전체 ${nf(L.length)}건 보기</button></div>`:''}`;
   $('#full')&&($('#full').onclick=()=>{S.full=true;renderDetail()});
@@ -705,7 +713,7 @@ document.querySelectorAll('#f-cu button').forEach(b=>b.onclick=()=>{S.cu=b.datas
 (async()=>{
   get('../apt/data/bldg.json').then(j=>{BLD=j;if(T.length){renderFeat();renderCx()}}).catch(()=>{});
   let raw,META;try{const J=await get('data/lux_sale.json');raw=J.types;META=J.meta;const mc=J.macro;if(mc){RATE=mc.rate||[];MORT=Object.fromEntries(Object.entries(mc.mort||{}).map(([k,v])=>[+k,v]));if(mc.reb){const cv=o=>Object.fromEntries(Object.entries(o).map(([g,ser])=>[g,Object.fromEntries(Object.entries(ser).map(([k,v])=>[+k,v]))]));REB={base:mc.reb.base,last:mc.reb.last,sale:cv(mc.reb.sale),jeonse:cv(mc.reb.jeonse)}}}}catch(e){$('#headline').textContent='자료를 불러오지 못했습니다. 새로고침해 주세요';return}
-  T=raw.map(([k,n,b,t,a0,a1,tr],id)=>{const[g,d,j]=k.split('|'),area=(a0+a1)/2;const trs=tr.map(([d,p,f,z])=>({d,p,f,z,ym:Math.floor(d/100),q:p/(area/PY)}));return{id,k,n,b,t,a0,a1,g,d,j,tr:trs,trS:trs,max:Math.max(...trs.map(r=>r.p)),s:[n,g,d,j].join(' ')}});
+  T=raw.map(([k,n,b,t,a0,a1,tr],id)=>{const[g,d,j]=k.split('|'),area=(a0+a1)/2;const trs=tr.map(([d,p,f,z,ea])=>({d,p,f,z,a:ea??area,ym:Math.floor(d/100),q:p/((ea??area)/PY)}));return{id,k,n,b,t,a0,a1,g,d,j,tr:trs,trS:trs,max:Math.max(...trs.map(r=>r.p)),s:[n,g,d,j].join(' ')}});
   buildAll();
   T.forEach(t=>{(CX[t.k]=CX[t.k]||{k:t.k,n:t.n,b:t.b,g:t.g,d:t.d,j:t.j,types:[]}).types.push(t)});
   $('#f-gu').innerHTML='<option value="">서울 전체</option>'+GU.filter(g=>T.some(t=>t.g===g)).map(g=>`<option>${esc(g)}</option>`).join('');
