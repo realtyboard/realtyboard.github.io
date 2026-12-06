@@ -176,7 +176,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="bar1"><div class="brand"><nav class="nav"><a href="../">상업업무용</a><a href="../apt/">아파트</a><a href="./" aria-current="page">고가 아파트</a></nav></div><span class="chip" id="chip">자료 불러오는 중</span></div>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#feat">초고가 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#gu-sec">자치구별 분포</a><a href="#types">단지·타입 목록</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#feat">고가 아파트 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#gu-sec">자치구별 분포</a><a href="#types">단지·타입 목록</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a></div></nav>
 <section class="band top tp2">
 <div class="wrap">
   <div class="filters">
@@ -205,7 +205,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 
 <section class="band" id="feat" style="background:var(--soft)">
 <div class="wrap">
-  <h2>초고가 단지 바로가기</h2>
+  <h2>고가 아파트 단지 바로가기</h2>
   <p class="sub" id="feat-sub"></p>
   <div class="fsel"><div class="seg2" id="f-cu" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="f-rank" class="note">정렬 기준</label><select id="f-rank"></select></div>
   <div id="pins"></div>
@@ -280,11 +280,11 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <div class="wrap">
   <h2>데이터 안내</h2>
   <div class="src">
-    <article><h3>원천과 대상</h3><p id="src1"></p><p id="src2"></p><p>초고가 단지 바로가기는 화면에서 고른 기준(중위 평당가·최고 거래가·거래 총액·거래 건수)으로 조회 기간 거래를 자동 정렬한 목록이며, 별도의 선정 판단은 들어가지 않습니다. ☆ 관심 단지는 이 브라우저에만 저장됩니다.</p></article>
+    <article><h3>원천과 대상</h3><p id="src1"></p><p id="src2"></p><p>고가 아파트 단지 바로가기는 화면에서 고른 기준(중위 평당가·최고 거래가·거래 총액·거래 건수)으로 조회 기간 거래를 자동 정렬한 목록이며, 별도의 선정 판단은 들어가지 않습니다. ☆ 관심 단지는 이 브라우저에만 저장됩니다.</p></article>
     <article><h3>단지 기본정보</h3><p>사용승인일·세대수·동수·층수·주차·용적률, 타입별 세대수는 서울 열린데이터광장 서울시 건축물대장 기준(타입별 세대수 = 전유공유면적표의 아파트 전유면적을 호별로 합산해 전용면적 정수 단위로 센 값). 실거래 지번으로 연결하므로 대장의 지번이 다르면 비어 있을 수 있습니다.</p></article>
     <article><h3>단지·타입 구분</h3><p>단지 = 구+법정동+지번. 여러 지번에 걸친 단지는 지번별로 나뉩니다.</p><p>타입 = 전용면적 정수 단위(예: 84.97㎡ → 84㎡형). 건축물대장에만 있고 거래가 없는 평형도 0건으로 나옵니다. 같은 평형 안에서 가격대가 다른 세대가 확인된 단지만 따로 나눕니다(현재 나인원한남 244㎡ 일반 114세대 / 244㎡ 펜트 10세대, 건축물대장 전유면적 기준). 이 경우 거래는 신고 전용면적이 대장 면적과 소수점 둘째 자리까지 같은 타입에 붙입니다. 동·향·층 구분은 원자료에 없습니다.</p></article>
     <article><h3>위치 지도</h3><p>단지 좌표는 카카오 로컬 API로 실거래 지번 주소를 변환한 값이고, 지도 배경은 오픈스트리트맵입니다. 지번을 찾지 못한 단지는 지도가 나오지 않으며 30일마다 다시 찾습니다.</p></article>
-    <article><h3>집계 방식</h3><p>모든 수치는 지정한 기간의 개별 거래에서 바로 계산한 값이며 보정은 하지 않았습니다. 금액 기준은 거래 한 건의 거래금액 기준입니다.</p><p>평당가 = 거래금액 ÷ (타입 평균 전용면적 ÷ 3.3058). 전세의 평당 보증금도 같은 방식. 중위값 옆 ※는 표본 3건 미만.</p><p>전세·월세 보기는 매매 기준(그 타입의 2019년 이후 매매 최고가가 금액 기준 이상)으로 고른 고가 타입의 전월세 거래를 보여줍니다. 전세 = 월세 0원 계약, 월세 = 월세 있는 계약(반전세 포함).</p></article>
+    <article><h3>집계 방식</h3><p>모든 수치는 지정한 기간의 개별 거래에서 바로 계산한 값이며 보정은 하지 않았습니다. 금액 기준은 거래 한 건의 거래금액 기준입니다.</p><p>평당가 = 거래금액 ÷ (타입 평균 전용면적 ÷ 3.3058). 전세의 평당 보증금도 같은 방식. 중위값 옆 ※는 표본 3건 미만.</p><p>전세·월세 보기는 매매 기준(그 타입의 2019년 이후 매매 최고가가 금액 기준 이상)으로 고른 고가 아파트 타입의 전월세 거래를 보여줍니다. 전세 = 월세 0원 계약, 월세 = 월세 있는 계약(반전세 포함).</p></article>
     <article><h3>직전 최고가 대비</h3><p>매매·전세에 제공합니다(월세는 보증금과 월세 조합이 계약마다 달라 단일 최고가 비교가 성립하지 않아 제외). 최근 거래 = 조회 기간 안의 해당 타입 가장 최근 매매(전세 보기는 전세). 직전 최고가 = 그 거래일 이전(2019.01 이후) 같은 타입 매매 중 최고가. 2018년 이전 거래는 자료에 없어 반영되지 않습니다. 호가(매물 가격)는 포함하지 않습니다. 단지는 지번 기준으로 묶여, 한 지번에 있는 여러 동·차수가 한 단지로 합쳐질 수 있습니다. 국토부 자료에는 지분 거래 등 특수 거래 표시가 없습니다(직거래 여부만 있음).</p></article>
     <article><h3>주의</h3><p>최근 1~2개월은 신고기한(30일) 내 미신고분이 있고, 이후 해제 신고가 반영될 수 있습니다. 공식 통계(신고일 기준)와 다를 수 있습니다.</p></article>
   </div>
@@ -417,7 +417,7 @@ function draw(seg){
   const T=(y,h)=>`<text x="${pl}" y="${y}" fill="#cfe5dc" font-size="12">${h}</text>`,G=(c,g)=>`<tspan fill="${c}" font-weight="700">${g}</tspan> `;
   s+=T(y1-6,`${G('#ff9f8f','━')}${V().topL} (${S.v==='w'?'만원':'억/3.3㎡'}, 분기 3건 이상)`)+(CP.n?T(y2-8,`${G('#e6f5c8','■')}${S.v==='s'?xL()+' 거래':V().nm} 건수 (분기)`):'')
     +(CP.r?T(y3-8,`${G('#9dc8f7','━')}기준금리  ${G('#f2c14e','━')}주담대 금리 (%, 월)`):'')
-    +(!CP.k?'':T(y4-8,REB?(narrow?`${G('#7fe3c9','━')}매매 ${G('#7fe3c9','┅')}전세 · 부동산원 ${esc(rebArea())} 아파트 전체 지수`:`${G('#7fe3c9','━')}매매  ${G('#7fe3c9','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base}, 월) — 아파트 전체 지수, 고가 단지만의 지수 아님`):'가격지수 (준비 중)'));
+    +(!CP.k?'':T(y4-8,REB?(narrow?`${G('#7fe3c9','━')}매매 ${G('#7fe3c9','┅')}전세 · 부동산원 ${esc(rebArea())} 아파트 전체 지수`:`${G('#7fe3c9','━')}매매  ${G('#7fe3c9','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base}, 월) — 아파트 전체 지수, 고가 아파트만의 지수 아님`):'가격지수 (준비 중)'));
   const ln=(arr,yf,c,dash)=>{let d='',pn=false;arr.forEach((v,i)=>{if(!fin(v)){pn=false;return}d+=(pn?'L':'M')+xm(i).toFixed(1)+','+yf(v).toFixed(1);pn=true});return`<path d="${d}" fill="none" stroke="${c}" stroke-width="2"${dash?' stroke-dasharray="5 3"':''}/>`};
   if(REB&&CP.k){s+=ln(rj,yK,'#7fe3c9',1)+ln(rs,yK,'#7fe3c9',0);const li=rs.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yK(rs[li])+14}" fill="#7fe3c9" font-size="11">${nf(rs[li],1)}</text>`}
   if(CP.r){let rd='';rate.forEach((r,i)=>{if(!fin(r))return;const xa=pl+i*bw/3,xb=xa+bw/3,yy=yR(r).toFixed(1);rd+=(rd?'L':'M')+xa.toFixed(1)+','+yy+'L'+xb.toFixed(1)+','+yy});s+=`<path d="${rd}" fill="none" stroke="#9dc8f7" stroke-width="2"/>`}
@@ -445,7 +445,7 @@ function renderGu(seg){
   const rows=GU.filter(g=>by[g]&&(by[g].a.length||by[g].b.length)).map(g=>({g,A:stat(by[g].a),B:stat(by[g].b)})).sort((x,y)=>y.A.n-x.A.n);
   const tA=stat(seg.filter(r=>inA(r.ym))),tB=stat(seg.filter(r=>inB(r.ym)));const mx=Math.max(1,...rows.map(r=>r.A.n));
   const v=V(),tm=S.v==='w'?'mp':'mq',tf=S.v==='w'?v.pf:v.qf,pm=S.v==='w'?'mq':'mp',pf2=S.v==='w'?eok:v.pf;
-  $('#gu-sub').textContent=`${S.v==='s'?xL()+' 거래':'고가 타입 '+v.nm+' 계약'} · 조회 ${perL(...S.a)}${S.bOn?' vs 비교 '+perL(...S.b):''}${areaOn()?' · 전용 '+areaL():''}. 행을 누르면 그 구로 좁혀집니다.`;
+  $('#gu-sub').textContent=`${S.v==='s'?xL()+' 거래':'고가 아파트 타입 '+v.nm+' 계약'} · 조회 ${perL(...S.a)}${S.bOn?' vs 비교 '+perL(...S.b):''}${areaOn()?' · 전용 '+areaL():''}. 행을 누르면 그 구로 좁혀집니다.`;
   const cells=(A,B)=>`<td class="n a">${nf(A.n)}</td>${S.bOn?`<td class="n">${nf(B.n)}</td><td class="n ${cls(chg(A.n,B.n))}">${sg(chg(A.n,B.n))}</td>`:''}<td class="n a">${low(A.n,pf2(A[pm]))}</td><td class="n a">${low(A.n,tf(A[tm]))}</td>${S.bOn?`<td class="n">${low(B.n,tf(B[tm]))}</td><td class="n ${cls(chg(A[tm],B[tm]))}">${sg(chg(A[tm],B[tm]))}</td>`:''}<td class="n a">${nf(A.lots)}</td>`;
   $('#gutab').innerHTML=`<thead><tr><th>자치구</th><th class="n a">조회 건수</th>${S.bOn?'<th class="n">비교 건수</th><th class="n">증감</th>':''}<th class="n a">조회 ${S.v==='s'?'중위가':'중위 보증금'}</th><th class="n a">조회 ${v.topL}</th>${S.bOn?`<th class="n">비교 ${v.topL}</th><th class="n">증감</th>`:''}<th class="n a">거래 단지</th></tr></thead><tbody>`+
     `<tr class="tot"><td>${S.gu?'선택 구 합계':'서울 전체'}</td>${cells(tA,tB)}</tr>`+
@@ -473,7 +473,7 @@ function renderTypes(){
   $('#ttab').querySelectorAll('tr.click').forEach(t=>{const go=()=>{S.sel=+t.dataset.i;S.full=false;renderTypes();pop('dwrap');renderDetail()};t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter')go()}});
 }
 
-/* ---------- 초고가 단지 바로가기 ---------- */
+/* ---------- 고가 아파트 단지 바로가기 ---------- */
 function cxStat(c,rng){const rows=[];c.types.forEach(t=>{if(areaOk(t))t.tr.forEach(r=>{if(r.ym>=rng[0]&&r.ym<=rng[1])rows.push({...r,t})})});const n=rows.length;
   const top=n?rows.reduce((m,r)=>r.p>m.p?r:m,rows[0]):null;return{n,rows,sum:rows.reduce((s,r)=>s+r.p,0),mq:n>=3?med(rows.map(r=>r.q)):null,mq0:med(rows.map(r=>r.q)),mp:med(rows.map(r=>r.p)),mx:top?top.p:null,top}}
 const cardMid=st=>S.v==='s'?`평당 ${low(st.n,pyf(st.mq0))}`:S.v==='j'?`중위 ${low(st.n,eok(st.mp))} · 평당 ${low(st.n,pyf(st.mq0))}`:`중위 월세 ${low(st.n,V().pf(st.mp))} · 보증금 ${low(st.n,eok(st.mq0))}`;
