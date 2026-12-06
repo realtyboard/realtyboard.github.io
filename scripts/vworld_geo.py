@@ -35,7 +35,15 @@ def call(url, tries=3, hdr=None):
             with urllib.request.urlopen(req, timeout=15) as r:
                 return json.loads(r.read().decode('utf-8'))
         except Exception as e:
-            LAST_ERR[0] = f'{type(e).__name__}: {str(e)[:120]}'
+            body = ''
+            if hasattr(e, 'read'):
+                try:
+                    body = ' ' + e.read().decode('utf-8', 'replace')[:200]
+                except Exception:
+                    pass
+            LAST_ERR[0] = f'{type(e).__name__}: {str(e)[:120]}{body}'
+            if getattr(e, 'code', 0) in (401, 403):
+                return None
             time.sleep(1.5 * (i + 1))
     return None
 
