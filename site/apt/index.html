@@ -820,7 +820,7 @@ function renderPeakA(kind,v,inP,aOk,pOk,perTxt,fl){
   const dn=rows.filter(r=>r.diff<0),up=rows.filter(r=>r.diff>=0);
   const pkOn=RK.pkP[0]||RK.pkP[1],ymL=ym=>String(ym).slice(0,4)+'.'+String(ym).slice(4),pkL=pkOn?`${ymL(RK.pkP[0]||HYk(kind)*100+1)}~${RK.pkP[1]?ymL(RK.pkP[1]):''}`:'';
   $('#pk-p-l').textContent=`직전 ${hi} 기간`;$('#pk-clr').disabled=!pkOn;$('#pk-per').innerHTML=$('#f-per').innerHTML;$('#pk-per').value=S.per;
-  $('#pk-sub').textContent=`${place()} · 조회 기간 ${perTxt} 안에서 타입별 가장 최근 ${v.nm}${kind==='j'?' 계약':''}을, 그 이전(${HYk(kind)}년 이후) 같은 타입 ${v.nm} ${hi}와 비교합니다${pkOn?` (${hi}는 ${pkL} ${kind==='s'?'거래':'계약'} 중에서만, 최근 ${kind==='s'?'거래':'계약'} 이전)`:''}${fl}. ${kind==='s'?'금액 범위는 최근 거래가에 적용. ':'신규·갱신 계약 구분 없이 모두 포함. '}실거래 기준(호가 미포함). 행을 누르면 단지 상세 창이 열립니다.`;
+  $('#pk-sub').textContent=`${place()} · 조회 기간 ${perTxt} 안에서 타입별 가장 최근 ${kind==='j'?'전세 계약을':v.nm+'를'}, 그 이전(${HYk(kind)}년 이후) 같은 타입 ${v.nm} ${hi}와 비교합니다${pkOn?` (${hi}는 ${pkL} ${kind==='s'?'거래':'계약'} 중에서만, 최근 ${kind==='s'?'거래':'계약'} 이전)`:''}${fl}. ${kind==='s'?'금액 범위는 최근 거래가에 적용. ':'신규·갱신 계약 구분 없이 모두 포함. '}실거래 기준(호가 미포함). 행을 누르면 단지 상세 창이 열립니다.`;
   $('#pk-sum').innerHTML=rows.length?`비교 가능한 타입 <b>${nf(rows.length)}개</b> 중 직전 ${hi}보다 낮게 계약 <b>${nf(dn.length)}개(${nf(dn.length/rows.length*100,1)}%)</b>, 같거나 높게 계약 <b>${nf(up.length)}개(${nf(up.length/rows.length*100,1)}%)</b> · 최근/직전 ${hi} 중위 <b class="${cls(rmed(rows.map(r=>r.pct)))}">${sg(rmed(rows.map(r=>r.pct)))}</b>`:'조건에 맞는 타입이 없습니다';
   let L=RK.pk==='dn'?dn:RK.pk==='up'?up:rows;
   const k={amt:r=>RK.pk==='up'?-r.diff:r.diff,pct:r=>RK.pk==='up'?-r.pct:r.pct,date:r=>-r.rec.d,max:r=>-r.top.p}[RK.pks];

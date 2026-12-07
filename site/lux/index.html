@@ -321,7 +321,7 @@ const perL=(a,b)=>a===b?ymL(a):`${ymL(a)}~${ymL(b)}`;
 let T=[],ALL=[];const RENT={};
 // 비교 기간 기능 스위치: 지금은 끔(false). 다시 쓰려면 true로만 바꾸면 비교 기간 입력·증감·비교 열이 모두 돌아옴
 const CMP=false;
-let XMIN=50,NHTO=0;const S={nhd:30,nhs:'date',nhDir:false,nhn:20,v:'s',cu:'cx',x:50,xh:null,gu:'',dong:'',am0:null,am1:null,a:[0,0],b:[0,0],bOn:CMP,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:12,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:20,pkP:[0,0]};
+let XMIN=50,NHTO=0,QN='';const S={nhd:30,nhs:'date',nhDir:false,nhn:20,v:'s',cu:'cx',x:50,xh:null,gu:'',dong:'',am0:null,am1:null,a:[0,0],b:[0,0],bOn:CMP,q:'',all:false,sort:'an',dir:-1,shown:60,sel:null,rank:'mq',cshown:12,cx:null,cxFull:false,pk:'dn',pks:'amt',pkDir:false,pkn:20,pkP:[0,0]};
 // 금액 범위: 하한 초과 ~ 상한 이하(아파트 탭과 같은 기준). 단, 하한이 대상 기준(XMIN)과 같으면 '이상'(대상 정의와 일치)
 const xOk=p=>(S.x===XMIN?p>=S.x*1e4:p>S.x*1e4)&&(S.xh==null||p<=S.xh*1e4);
 const ek=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2}),xL=()=>`${ek(S.x)}억 ${S.x===XMIN?'이상':'초과'}`+(S.xh==null?'':` ${ek(S.xh)}억 이하`);
@@ -386,7 +386,7 @@ function render(){
   $('#kpis').innerHTML=K.map(([l,val,d,bv])=>`<div class="kpi"><span>${l}</span><b>${val}</b>${B&&!l.startsWith('최고')?`<i class="${fin(d)&&d<0?'dn':fin(d)&&d>0?'u':''}">비교 기간 ${sg(d)} (${bv})</i>`:''}</div>`).join('');
   document.querySelectorAll('#f-v button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
   $('#f-x-t').textContent=S.v==='s'?'매매 거래금액':'타입 기준: 매매 최고가';
-  $('#qnote').textContent=`분기별, 계약일 기준${S.v==='s'?', 해제 거래 제외':''}.`;
+  $('#qnote').textContent=`분기별, 계약일 기준${S.v==='s'?', 해제 거래 제외':''}. ${QN}`;
   draw(seg);renderFeat();renderPeak();renderNewHigh();renderCx();renderGu(seg);renderTypes();renderDetail();
 }
 
@@ -808,7 +808,7 @@ let cqT;$('#f-cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(()=>{S.cshown=1
    const opt=ms.slice().reverse().map(v=>`<option value="${i2m(v)}">${Math.floor(v/100)}년 ${v%100}월</option>`).join('');
    ['#a0','#a1','#b0','#b1','#pa0','#pa1','#pk0','#pk1'].forEach(i=>{const el=$(i);if(!el)return;if(el.tagName==='SELECT')el.innerHTML=(i==='#pk0'?`<option value="">처음(${Y0}년 1월)</option>`:i==='#pk1'?'<option value="">최근 거래 직전까지</option>':'')+opt;else{el.min=`${Y0}-01`;el.max=i2m(m.last_ym)}})}
    const lq=Q[Q.length-1],qm0=(lq[1]-1)*3+1;
-   $('#qnote').textContent=`분기별, 계약일 기준, 해제 거래 제외. ${lq[0]}년 ${lq[1]}분기는 ${qm0===LMo?LMo+'월':qm0+'~'+LMo+'월'}만 있고, ${ymL(m.cm%100===12?m.cm+89:m.cm+1)} 이후 계약은 신고기한 미도래로 일부만 반영된 잠정치입니다. 매일 오전 6시경 자동 갱신(${m.built_at}). 증감 색: 상승 빨강 · 하락 파랑.`;
+   QN=`${lq[0]}년 ${lq[1]}분기는 ${qm0===LMo?LMo+'월':qm0+'~'+LMo+'월'}만 있고, ${ymL(m.cm%100===12?m.cm+89:m.cm+1)} 이후 계약은 신고기한 미도래로 일부만 반영된 잠정치입니다. 매일 오전 6시경 자동 갱신(${m.built_at}). 증감 색: 상승 빨강 · 하락 파랑.`;
    $('#chip').textContent=`국토부 실거래 ${dd(m.from).slice(0,7)}~${dd(m.to)} · 대상 ${nf(m.lux.lots)}개 단지 · ${nf(T.length)}개 타입 · ${m.built_at} 갱신`;
    $('#src1').textContent=`국토교통부 아파트 매매·전월세 실거래(공공데이터포털 API로 매일 갱신), 계약일 ${dd(m.from)}~${dd(m.to)}, 해제 거래 제외. 마지막 갱신 ${m.built_at}.`;
    $('#src2').textContent=`대상: ${Y0}년 이후 ${XMIN}억 이상 매매가 1건 이상 있었던 ${nf(m.lux.lots)}개 단지의 모든 타입 ${nf(T.length)}개(건축물대장에만 있는 거래 없는 타입 포함), 매매 ${nf(m.lux.trades)}건과 해당 타입의 전월세 거래 전부.`}
