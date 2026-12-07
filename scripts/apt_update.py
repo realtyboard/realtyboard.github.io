@@ -279,10 +279,11 @@ def update_reb(m):
     end = f'{now_kst():%Y%m}'
     cur = {k: {g: dict(v) for g, v in (old.get(k) or {}).items()} for k in REB_TABLES}
     changed = False
+    got_full = {}
     for kind, table in REB_TABLES.items():
         have = cur[kind]
-        full = len(have) < len(REB_CLS) or not have.get('서울')
-        start = '201901' if full else str(add_month(int(max(have['서울'])), -6))
+        full = len(have) < len(REB_CLS) or not have.get('서울') or old.get('from') != 'first'
+        start = '199001' if full else str(add_month(int(max(have['서울'])), -6))   # 처음엔 제공되는 가장 이른 시점부터
         try:
             got, pages = reb_table(table, start, end)
             if set(got) != set(REB_CLS):
@@ -295,7 +296,9 @@ def update_reb(m):
                 if have.setdefault(g, {}).get(ym) != v:
                     have[g][ym] = v
                     changed = True
-        say(f'한국부동산원 {kind} 지수: {start}~ {pages}쪽 받음')
+        say(f'한국부동산원 {kind} 지수: {start}~ {pages}쪽 받음' + (f' (첫 시점 {min(have["서울"])})' if have.get('서울') else ''))
+        if full:
+            got_full[kind] = True
     if not cur['sale'].get('서울'):
         return False
     last = max(cur['sale']['서울'])
@@ -303,16 +306,64 @@ def update_reb(m):
     for ym in sorted(cur['sale']['서울']):  # 모든 지역이 정확히 100인 달 = 기준시점(부동산원이 기준을 바꾸면 자동 반영)
         if all(abs(ser.get(ym, 0) - 100) < 1e-9 for ser in cur['sale'].values()):
             base = f'{ym[:4]}.{ym[4:]}=100'
-    m['reb'] = {'base': base, 'last': last, 'sale': cur['sale'], 'jeonse': cur['jeonse']}
+    frm = 'first' if old.get('from') == 'first' or len(got_full) == len(REB_TABLES) else ''
+    m['reb'] = {'base': base, 'last': last, 'sale': cur['sale'], 'jeonse': cur['jeonse'], 'from': frm}
     changed = changed or base != old.get('base')
     if changed:
         say(f'한국부동산원 구별 지수 갱신: {last[:4]}.{last[4:]}까지')
     return changed
 
 
+HIST_FROM = 200601   # 아파트 실거래 시작 월 — 금리도 이때부터 그래프에 그림
+
+
+def backfill_rates(m):
+    """주담대 금리(월)와 기준금리 결정 이력을 HIST_FROM부터 채움(이미 있으면 건너뜀)"""
+    changed = False
+    try:
+        if min(int(k) for k in m['mort']) > HIST_FROM:
+            got = ecos_monthly('121Y006', 'BECBLA0302', HIST_FROM)
+            add = {k: v for k, v in got.items() if k not in m['mort']}
+            if add:
+                m['mort'].update(add); m['mort'] = dict(sorted(m['mort'].items())); changed = True
+                say(f'주담대 금리 과거분 {len(add)}개월 채움({min(add)}~)')
+    except Exception as e:
+        warn(f'주담대 금리 과거분 채우기 실패(기존 값 유지): {e}')
+    try:
+        first = m['rate'][0][0]
+        want = f'{HIST_FROM // 100}-{HIST_FROM % 100:02d}-01'
+        if first > want:
+            a, b = f'{HIST_FROM // 100 - 1}0101', first.replace('-', '')
+            got = {}
+            d = datetime.date(int(a[:4]), 1, 1)
+            while d.strftime('%Y%m%d') < b:   # 일별 값을 반년씩(샘플키는 10건 한도라 실제 키 필요)
+                e = min(d + datetime.timedelta(days=180), datetime.date(int(b[:4]), int(b[4:6]), int(b[6:])))
+                got.update(ecos('722Y001', 'D', d.strftime('%Y%m%d'), e.strftime('%Y%m%d'), '0101000'))
+                d = e + datetime.timedelta(days=1)
+            pts, prev = [], None
+            for k in sorted(got):
+                if k >= b:
+                    break
+                if prev is None or abs(got[k] - prev) > 1e-9:
+                    pts.append([f'{k[:4]}-{k[4:6]}-{k[6:]}', got[k]]); prev = got[k]
+            keep = [p for p in pts if p[0] >= want]
+            before = [p for p in pts if p[0] < want]
+            if before and (not keep or keep[0][0] > want):
+                keep.insert(0, before[-1])   # 시작 시점에 적용 중이던 금리
+            if keep and abs(keep[-1][1] - m['rate'][0][1]) < 1e-9 and keep[-1][0] < first:
+                pass
+            if keep:
+                m['rate'] = keep + [p for p in m['rate'] if p[0] > keep[-1][0]]
+                changed = True
+                say(f'기준금리 과거 결정 {len(keep)}개 채움({keep[0][0]}~)')
+    except Exception as e:
+        warn(f'기준금리 과거분 채우기 실패(기존 값 유지): {e}')
+    return changed
+
+
 def update_macro():
     m = load_macro()
-    changed = False
+    changed = backfill_rates(m)
     for key, stat, item in [('mort', '121Y006', 'BECBLA0302')]:
         try:
             last = max(int(k) for k in m[key])
