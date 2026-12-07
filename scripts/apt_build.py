@@ -12,7 +12,10 @@ from apt_common import *
 
 OUT_APT = os.path.join(ROOT, 'site', 'apt', 'data')
 OUT_LUX = os.path.join(ROOT, 'site', 'lux', 'data')
-LUX_MIN = 500000   # 고가 아파트 대상: 2019년 이후 이 금액(만원) 이상 매매가 1건 이상 있었던 단지
+LUX_MIN = 500000   # 고가 아파트 대상: 자료 시작(2006년) 이후 이 금액(만원) 이상 매매가 1건 이상 있었던 단지
+# 고가 기준 계산에서만 빼는 거래(사용자가 잘못 신고로 보인다고 확인한 것만, 2026-12-07). 자동 기준 없음. 아파트 탭 거래 기록에는 그대로 남음
+LUX_NOT = {('강동구|상일동|187', 20060420, 565000),   # 주공7 65㎡ 56.5억
+           ('서초구|방배동|809-26', 20061031, 650000)}  # 방배대우멤버스카운티201 112㎡ 65억
 PY = 3.3058
 REGION = {'종로구': '도심권', '중구': '도심권', '용산구': '도심권',
           '성동구': '동북권', '광진구': '동북권', '동대문구': '동북권', '중랑구': '동북권', '성북구': '동북권', '강북구': '동북권', '도봉구': '동북권', '노원구': '동북권',
@@ -359,7 +362,9 @@ def build_trades(S, r):
 def build_lux(S, r, meta):
     S = S.copy(); r = r.copy()
     S['평형'] = np.floor(S['전용면적']).astype(int); r['평형'] = np.floor(r['전용면적']).astype(int)
-    mx = S.groupby(['lot', '평형'])['가격'].max(); LOTS = set(mx[mx >= LUX_MIN].index.get_level_values(0))
+    dk = pd.to_numeric(S['d'], errors='coerce')
+    ok = ~pd.Series([(l, int(d) if d == d else 0, int(p)) in LUX_NOT for l, d, p in zip(S['lot'], dk, S['가격'])], index=S.index)
+    mx = S[ok].groupby(['lot', '평형'])['가격'].max(); LOTS = set(mx[mx >= LUX_MIN].index.get_level_values(0))
     S2 = S[S['lot'].isin(LOTS)].sort_values('계약일자'); R2 = r[r['lot'].isin(LOTS)]
     types = sorted(set(zip(S2['lot'], S2['평형'])))
     name = pd.concat([S[['lot', '아파트명']], r[['lot', '아파트명']]]).groupby('lot')['아파트명'].agg(lambda v: v.value_counts().index[0])
