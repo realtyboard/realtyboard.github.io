@@ -1,8 +1,7 @@
 name: 아파트 실거래 과거 자료(2018년 이전) 수집
 
+# 2006.01~2018.12 매매, 2011.01~2018.12 전월세 수집 완료(2026-12-07). 정기 실행은 끔 — 다시 받을 때만 수동 실행
 on:
-  schedule:
-    - cron: '17 1 * * *'   # 매일 10:17 KST: 하루 호출 한도로 멈췄으면 이어받음(다 받았으면 바로 끝남)
   workflow_dispatch:
     inputs:
       probe:
@@ -13,6 +12,10 @@ on:
         description: '전월세 시작 월(YYYYMM, 비우면 201101)'
         type: string
         default: ''
+      publish:
+        description: '다 받은 월별 파일을 연도 파일로 합쳐 원자료 보관함(apt-data)에 올림(수집은 안 함)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,7 +35,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet pandas
+      - name: 연도 파일로 합쳐 원자료 보관함에 올리기
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BF_MERGE: '1'
+          BF_PUBLISH: '1'
+        run: python scripts/apt_backfill.py
       - name: 월별 이어받기
+        if: ${{ !inputs.publish }}
         id: collect
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
