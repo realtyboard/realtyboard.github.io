@@ -79,6 +79,48 @@ def prep(df):
     return df
 
 
+SPLIT = 20190101   # 개별 거래 파일 나눔 기준(이전 = tr_*_o 파일, 필요할 때만 화면이 불러옴). 집계와는 무관한 전송 단위
+
+
+def split_old(s, r):
+    """같은 지번에 재건축으로 새 단지가 들어선 경우 옛 단지 거래를 가려냄(지번 + 실거래 원자료 건축년도).
+    - 지금 단지 건축년도: 건축물대장(data/bldg.json)에 있으면 사용승인연도, 없으면 그 지번의 가장 최근 건축년도
+    - 다른 건축년도 거래 묶음은 그 묶음의 매매·전월세가 모두 지금 단지 사용승인일(대장이 없으면 지금 단지 첫 거래일) 전에
+      끝났고 건축년도가 더 이르면 '옛 단지'. 기간이 겹치는 등 판단이 애매하면 한 단지로 두고 목록(AMB)에 남김
+    반환: 옛 단지 (지번, 건축년도) 집합, 애매 목록"""
+    src = os.path.join(ROOT, 'data', 'bldg.json')
+    B = json.load(open(src, encoding='utf-8')) if os.path.exists(src) else {}
+    by = pd.concat([s[['lot', '건축년도', 'd', '아파트명']], r[['lot', '건축년도', 'd', '아파트명']]])
+    by['b'] = pd.to_numeric(by['건축년도'], errors='coerce')
+    by = by[by['b'].notna()]
+    nb = by.groupby('lot')['b'].nunique()
+    OLD, AMB = set(), []
+    for lot in nb[nb > 1].index:
+        g = by[by['lot'] == lot]
+        st = g.groupby('b').agg(n=('d', 'size'), d0=('d', 'min'), d1=('d', 'max'), nm=('아파트명', lambda v: v.value_counts().index[0]))
+        desc = ' / '.join(f'{int(b)}년 {x.nm} {x.n}건 {int(x.d0)}~{int(x.d1)}' for b, x in st.iterrows())
+        u = str((B.get(lot) or {}).get('u') or '')
+        if len(u) == 8 and u.isdigit():
+            cur, cut, how = int(u[:4]), int(u), f'대장 사용승인 {u}'
+            if cur not in st.index:
+                AMB.append([lot, '대장 사용승인연도와 같은 건축년도 거래 없음', how, desc]); continue
+        else:
+            cur = int(st.index.max()); cut, how = int(st.loc[cur, 'd0']), '대장 없음(최근 건축년도)'
+        for b, x in st.iterrows():
+            if b == cur:
+                continue
+            if b < cur and x.d1 < cut:
+                OLD.add((lot, int(b)))
+            else:
+                AMB.append([lot, '기간 겹침' if b < cur else '지금 단지보다 늦은 건축년도', how, desc])
+    return OLD, AMB
+
+
+def mark_old(df, OLD):
+    b = pd.to_numeric(df['건축년도'], errors='coerce')
+    return pd.Series([(l, int(x)) in OLD if x == x else False for l, x in zip(df['lot'], b)], index=df.index)
+
+
 def load():
     s = prep(read_raw('trade'))
     s['해제'] = s['cancel'] == 'O'
@@ -207,7 +249,8 @@ def build_apt(s, S, r, P, cm, last_ym, years):
                 d.pop(k, None)
     recent_from = add_month(cm, -2)
     REC = S[S['ym'] >= recent_from].sort_values('계약일자', ascending=False)
-    meta = {'built_at': now_kst().strftime('%Y-%m-%d %H:%M'), 'from': int(S['d'].min()), 'to': int(max(S['d'].max(), r['d'].max())), 'cm': cm, 'last_ym': last_ym,
+    meta = {'built_at': now_kst().strftime('%Y-%m-%d %H:%M'), 'from': int(S['d'].min()), 'rfrom': int(r['d'].min()), 'split': SPLIT,
+            'old': SPLITINFO, 'to': int(max(S['d'].max(), r['d'].max())), 'cm': cm, 'last_ym': last_ym,
             'years': years, 'periods': {k: list(v) for k, v in P.items()}, 'recent_from': recent_from * 100 + 1,
             'counts': {'sale_raw': int(len(s)), 'sale_cancel': int(s['해제'].sum()), 'sale_valid': int(len(S)), 'rent': int(len(r)),
                        'jeonse': int((r['유형'] == '전세').sum()), 'wolse': int((r['유형'] == '월세').sum())}}
@@ -227,7 +270,7 @@ def build_apt(s, S, r, P, cm, last_ym, years):
     # 단지·평형
     tot = pd.concat([S.groupby('lot').size().rename('sn'), r.groupby('lot').size().rename('rn')], axis=1).fillna(0)
     keep = set(tot.index)  # 모든 단지(거래 1건 이상) — 단지 카드에서 어느 단지를 눌러도 상세가 열리도록
-    SS = S[S['lot'].isin(keep)].copy(); RR = r[r['lot'].isin(keep)].copy()
+    SS = S[S['lot'].isin(keep) & ~S['old']].copy(); RR = r[r['lot'].isin(keep) & ~r['old']].copy()   # 단지별 = 지금 단지만
     SS['평형'] = np.floor(SS['전용면적']).astype(int); RR['평형'] = np.floor(RR['전용면적']).astype(int)
     name = pd.concat([SS[['lot', '아파트명']], RR[['lot', '아파트명']]]).groupby('lot')['아파트명'].agg(lambda v: v.value_counts().index[0])
     built = pd.concat([SS[['lot', '건축년도']], RR[['lot', '건축년도']]]).groupby('lot')['건축년도'].agg(lambda v: v.value_counts().index[0])
@@ -287,18 +330,30 @@ def build_trades(S, r):
     kinds = {'s': (S2, lambda x: np.column_stack([x.dn, x['가격'].astype('int64'), x.fn, x.z, x.af]).tolist()),
              'j': (R2[R2['유형'] == '전세'], lambda x: np.column_stack([x.dn, x['보증금'].astype('int64'), x.fn]).tolist()),
              'w': (R2[R2['유형'] == '월세'], lambda x: [[int(a), num(b), int(c), int(d)] for a, b, c, d in zip(x.dn, x['월세'], x['보증금'], x.fn)])}
-    size = 0
+    sdn = int((pd.Timestamp(str(SPLIT)) - D0).days)
+    size, osize = 0, 0
     for kind, (df, enc) in kinds.items():
         for gi, g in enumerate(GU):
             part = df[df['구'] == g]
-            t = {}
+            t, to, om = {}, {}, {}
             for (lot, py), x in part.groupby(['lot', 'py']):
-                t.setdefault(lot, {})[int(py)] = enc(x)
-            n = {lot: [name[lot], str(built[lot])] for lot in t}
+                a, o = x[x.dn >= sdn], x[x.dn < sdn]
+                if len(a):
+                    t.setdefault(lot, {})[int(py)] = enc(a)
+                if len(o):
+                    to.setdefault(lot, {})[int(py)] = enc(o)
+                    if kind != 'w':   # 나눔 기준 이전 최고가 [금액, 일, 층] — 직전 최고가·신고가 계산에 씀(과거 파일 없이)
+                        col = '가격' if kind == 's' else '보증금'
+                        m = o.loc[o[col].idxmax()]
+                        om.setdefault(lot, {})[int(py)] = [int(m[col]), int(m.dn), int(m.fn)]
+            n = {lot: [name[lot], str(built[lot])] for lot in set(t) | set(to)}
             path = os.path.join(OUT_APT, f'tr_{kind}_g{gi:02d}.json')
-            dump({'n': n, 't': t}, path)
+            dump({'n': n, 't': t, 'om': om}, path)
             size += os.path.getsize(path)
-    print(f'개별 거래 파일 {size / 1e6:.1f}MB')
+            path = os.path.join(OUT_APT, f'tr_{kind}_o_g{gi:02d}.json')
+            dump({'n': n, 't': to}, path)
+            osize += os.path.getsize(path)
+    print(f'개별 거래 파일 {size / 1e6:.1f}MB (과거분 {osize / 1e6:.1f}MB 따로)')
 
 
 def build_lux(S, r, meta):
@@ -351,12 +406,24 @@ def build_bldg():
     print(f'단지 기본정보 {len(out):,}곳 (타입별 세대수 {sum(1 for v in out.values() if v[6]):,}곳)')
 
 
+SPLITINFO = {}
+
+
 def main():
     s, S, r = load()
+    OLD, AMB = split_old(s, r)
+    for df in (s, S, r):
+        df['old'] = mark_old(df, OLD)
+    SPLITINFO.update({'lots': len({l for l, _ in OLD}), 'sale': int(S['old'].sum()), 'rent': int(r['old'].sum()), 'amb': len(AMB)})
+    print(f"옛 단지 구분: 지번 {SPLITINFO['lots']}곳 · 매매 {SPLITINFO['sale']:,}건 · 전월세 {SPLITINFO['rent']:,}건 (합계 화면에만 포함), 애매 {len(AMB)}건(한 단지로 둠)")
+    for a in AMB:
+        print('  애매:', ' | '.join(a))
+    dump({'old': sorted([l, b] for l, b in OLD), 'amb': AMB}, os.path.join(OUT_APT, 'lot_split.json'))
     P, cm, last_ym, years = periods(S, r)
     meta = build_apt(s, S, r, P, cm, last_ym, years)
-    build_trades(S, r)
-    build_lux(S, r, meta)
+    Sc, rc = S[~S['old']].copy(), r[~r['old']].copy()   # 단지별 화면 = 지금 단지만
+    build_trades(Sc, rc)
+    build_lux(Sc, rc, meta)
     build_bldg()
     build_geo()
 

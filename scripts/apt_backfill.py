@@ -6,6 +6,8 @@
 - 하루 호출 한도에 걸리면 멈추고, 다음 날 정기 실행이 남은 달부터 이어받음
 - 실행 시간이 다 되면 멈추고, 워크플로가 남은 달이 있으면 다시 실행
 - BF_PROBE='trade:200512,200601;rent:201012,201101' 처럼 주면 종로구·강남구 해당 달 건수만 확인하고 끝냄(제공 시작 시점 확인용)
+- BF_MERGE=1: 다 받은 월별 파일을 연도별 원자료(raw_apt/apt_{kind}_{YYYY}.csv.gz, 2019년 이후와 같은 형식)로 합침
+  BF_PUBLISH=1이면 합친 연도 파일을 원자료 보관함(apt-data)에도 올림 — 이때부터 매일 갱신·화면에 반영됨
 - 환경변수: DATA_GO_KR_KEY, GH_TOKEN, BF_MINUTES(기본 320), BF_WORKERS(기본 5), BF_RENT_FROM(YYYYMM)
 """
 import os, sys, time, gzip, threading, urllib.parse, urllib.request
@@ -123,7 +125,35 @@ def probe(spec):
                     say(f'확인 {kind} {ym} {gu}: 실패 {e}')
 
 
+def merge(publish=False):
+    from apt_common import RAW, RELEASE, write_year
+    have = assets()
+    miss = [f'{k} {ym}' for k in RANGE for ym in months(*RANGE[k]) if f'bf_{k}_{ym}.csv.gz' not in have]
+    if miss:
+        raise SystemExit(f'아직 다 받지 못함: {len(miss)}개월 (예: {miss[:3]})')
+    os.makedirs(WORK, exist_ok=True); os.makedirs(RAW, exist_ok=True)
+    gh('release', 'download', TAG, '-D', WORK, '--pattern', 'bf_*.csv.gz', '--clobber')
+    files = []
+    for kind in RANGE:
+        cols = TRADE_COLS if kind == 'trade' else RENT_COLS
+        dt = {c: 'string' for c in cols if c in STR_COLS}
+        for y in sorted({ym // 100 for ym in months(*RANGE[kind])}):
+            parts = [pd.read_csv(os.path.join(WORK, f'bf_{kind}_{ym}.csv.gz'), dtype=dt, keep_default_na=False,
+                                 na_values={c: [''] for c in cols if c not in STR_COLS}) for ym in months(*RANGE[kind]) if ym // 100 == y]
+            df = pd.concat(parts, ignore_index=True)
+            for c in cols:
+                if c in STR_COLS:
+                    df[c] = df[c].fillna('').astype(str)
+            files.append(write_year(kind, y, df[cols]))
+            say(f'{kind} {y}: {len(df):,}건')
+    if publish:
+        gh('release', 'upload', RELEASE, *files, '--clobber')
+        say(f'원자료 보관함({RELEASE})에 {len(files)}개 연도 파일 올림')
+
+
 def main():
+    if os.environ.get('BF_MERGE') == '1':
+        merge(os.environ.get('BF_PUBLISH') == '1'); return
     if not KEY:
         say('DATA_GO_KR_KEY 없음 — 건너뜀'); return
     if os.environ.get('BF_PROBE'):
