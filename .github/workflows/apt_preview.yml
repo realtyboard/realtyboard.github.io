@@ -1,0 +1,58 @@
+name: 아파트 화면 미리보기 빌드(배포 안 함)
+
+# 작업 브랜치의 집계 코드로 화면 자료를 만들어 내려받기용 묶음(artifact)으로만 남김. 사이트에는 반영하지 않음.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: '브랜치'
+        type: string
+        default: 'hist'
+      hist:
+        description: '과거 자료(apt-backfill) 합쳐서 만들기'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pandas numpy
+      - name: 원자료 내려받기(+ 과거 자료 합치기)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p raw_apt
+          gh release download apt-data -D raw_apt --pattern 'apt_*.csv.gz' --clobber
+          if [ "${{ inputs.hist }}" = "true" ]; then BF_MERGE=1 python scripts/apt_backfill.py; fi
+          ls -la raw_apt
+      - name: 금리·지수(가장 이른 시점부터)
+        env:
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
+          DATA_GO_KR_KEY: ''
+        run: python -c "import sys; sys.path.insert(0,'scripts'); import apt_update as A; A.update_macro()"
+      - name: 화면 자료 만들기
+        run: |
+          mkdir -p site/apt/data site/lux/data
+          python scripts/apt_build.py
+          du -sh site/apt/data site/lux/data
+          ls -laS site/apt/data | head -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-site
+          path: |
+            site/apt/data
+            site/lux/data
+            data/macro.json
+          retention-days: 3
