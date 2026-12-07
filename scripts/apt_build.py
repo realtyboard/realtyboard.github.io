@@ -421,6 +421,10 @@ def main():
     dump({'old': sorted([l, b] for l, b in OLD), 'amb': AMB}, os.path.join(OUT_APT, 'lot_split.json'))
     P, cm, last_ym, years = periods(S, r)
     meta = build_apt(s, S, r, P, cm, last_ym, years)
+    X = S[S['old']]   # 옛 단지 매매(합계 화면의 금액 범위 집계용): [구 번호, 계약년월, 거래금액(만원), 전용면적×100]
+    GI = {g: i for i, g in enumerate(GU)}
+    dump({'rows': [[GI[g], int(m), int(p), int(round(a * 100))] for g, m, p, a in zip(X['구'], X['ym'], X['가격'], X['전용면적']) if g in GI]},
+         os.path.join(OUT_APT, 'site_xold.json'))
     Sc, rc = S[~S['old']].copy(), r[~r['old']].copy()   # 단지별 화면 = 지금 단지만
     build_trades(Sc, rc)
     build_lux(Sc, rc, meta)
