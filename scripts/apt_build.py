@@ -318,7 +318,7 @@ def num(v):
 
 def build_trades(S, r):
     """아파트 탭 단지 카드·직전 최고가 표용 개별 거래(구별). 일자 = 2019-01-01부터 경과일.
-    tr_s: [일, 거래금액, 층, 직거래, 전용 소수부(0.01㎡)]  tr_j: [일, 보증금, 층]  tr_w: [일, 월세, 보증금, 층]"""
+    tr_s: [일, 거래금액, 층, 직거래, 전용 소수부(0.01㎡), 매수자, 매도자] (거래 주체: 0 미기재·1 개인·2 법인·3 공공기관·4 기타)  tr_j: [일, 보증금, 층]  tr_w: [일, 월세, 보증금, 층]"""
     def prep2(df):
         df = df.copy()
         df['dn'] = (pd.to_datetime(df['d'].astype(str), format='%Y%m%d') - D0).dt.days.astype(int)
@@ -328,9 +328,11 @@ def build_trades(S, r):
     S2 = prep2(S); R2 = prep2(r)
     S2['z'] = (S2['거래유형'] == '직거래').astype(int)
     S2['af'] = ((S2['전용면적'] - S2['py']) * 100).round().astype(int).clip(0, 99)
+    PC = {'개인': 1, '법인': 2, '공공기관': 3, '기타': 4}
+    S2['bc'] = S2['매수자구분'].map(PC).fillna(0).astype(int); S2['sc'] = S2['매도자구분'].map(PC).fillna(0).astype(int)
     name = pd.concat([S2[['lot', '아파트명']], R2[['lot', '아파트명']]]).groupby('lot')['아파트명'].agg(lambda v: v.value_counts().index[0])
     built = pd.concat([S2[['lot', '건축년도']], R2[['lot', '건축년도']]]).groupby('lot')['건축년도'].agg(lambda v: v.value_counts().index[0])
-    kinds = {'s': (S2, lambda x: np.column_stack([x.dn, x['가격'].astype('int64'), x.fn, x.z, x.af]).tolist()),
+    kinds = {'s': (S2, lambda x: np.column_stack([x.dn, x['가격'].astype('int64'), x.fn, x.z, x.af, x.bc, x.sc]).tolist()),
              'j': (R2[R2['유형'] == '전세'], lambda x: np.column_stack([x.dn, x['보증금'].astype('int64'), x.fn]).tolist()),
              'w': (R2[R2['유형'] == '월세'], lambda x: [[int(a), num(b), int(c), int(d)] for a, b, c, d in zip(x.dn, x['월세'], x['보증금'], x.fn)])}
     sdn = int((pd.Timestamp(str(SPLIT)) - D0).days)
@@ -371,7 +373,9 @@ def build_lux(S, r, meta):
     built = pd.concat([S[['lot', '건축년도']], r[['lot', '건축년도']]]).groupby('lot')['건축년도'].agg(lambda v: v.value_counts().index[0])
     area = pd.concat([S2[['lot', '평형', '전용면적']], R2[['lot', '평형', '전용면적']]]).groupby(['lot', '평형'])['전용면적'].agg(['min', 'max'])
     fl = lambda f: int(f) if str(f).lstrip('-').isdigit() else 0
-    TR = {k: [[int(str(d).replace('-', '')), int(p), fl(f), 1 if z == '직거래' else 0, round(float(a), 2)] for d, p, f, z, a in zip(g['계약일자'], g['가격'], g['층'], g['거래유형'], g['전용면적'])]
+    # 매매 [계약일, 거래가, 층, 직거래, 신고 전용면적, 매수자(0 미기재·1 법인·2 그 밖), 거래유형 기재(1 기재·0 미기재)]
+    sv = lambda v: v if isinstance(v, str) else ''
+    TR = {k: [[int(str(d).replace('-', '')), int(p), fl(f), 1 if z == '직거래' else 0, round(float(a), 2), 0 if not sv(by) else 1 if by == '법인' else 2, 1 if sv(z) else 0] for d, p, f, z, a, by in zip(g['계약일자'], g['가격'], g['층'], g['거래유형'], g['전용면적'], g['매수자구분'])]
           for k, g in S2.groupby(['lot', '평형'])}
     sale = [[lot, name[lot], built[lot], int(py), round(float(area.loc[(lot, py), 'min']), 2), round(float(area.loc[(lot, py), 'max']), 2), TR[(lot, py)]] for lot, py in types]
     lm = dict(meta, lux={'min': LUX_MIN // 10000, 'lots': len(LOTS), 'types': len(types), 'trades': int(sum(len(x[6]) for x in sale))})
@@ -382,9 +386,12 @@ def build_lux(S, r, meta):
             continue
         jj = g[g['유형'] == '전세']; ww = g[g['유형'] == '월세']
         gi = GU.index(lot.split('|')[0])
-        # 끝 값 = 신고 전용면적(소수 2자리) — 화면에서 대장 세부 면적(펜트하우스 등)별로 나눌 때 씀
-        rent.setdefault(gi, {})[f'{lot}#{py}'] = [sorted([[int(d), int(round(v)), fl(f), round(float(e), 2)] for d, v, f, e in zip(jj['d'], jj['보증금'], jj['층'], jj['전용면적'])]),
-                                                    sorted([[int(d), num(a), int(round(b)), fl(f), round(float(e), 2)] for d, a, b, f, e in zip(ww['d'], ww['월세'], ww['보증금'], ww['층'], ww['전용면적'])])]
+        # 전세 [계약일, 보증금, 층, 신고 전용면적, 계약구분, 종전 보증금, 종전 월세], 월세 [계약일, 월세, 보증금, 층, 신고 전용면적, 계약구분, 종전 보증금, 종전 월세]
+        # 신고 전용면적(소수 2자리)은 대장 세부 면적(펜트하우스 등)별로 나눌 때 씀. 계약구분: 0 미기재, 1 신규, 2 갱신, 3 갱신(갱신요구권 사용). 종전 값은 없으면 0
+        ck = lambda c, q: 1 if c == '신규' else (3 if q == '사용' else 2) if c == '갱신' else 0
+        pv = lambda v: 0 if v != v else int(round(v))
+        rent.setdefault(gi, {})[f'{lot}#{py}'] = [sorted([[int(d), int(round(v)), fl(f), round(float(e), 2), ck(c, q), pv(pd_), pv(pm)] for d, v, f, e, c, q, pd_, pm in zip(jj['d'], jj['보증금'], jj['층'], jj['전용면적'], jj['계약구분'], jj['갱신요구권사용'], jj['종전계약보증금'], jj['종전계약월세'])]),
+                                                    sorted([[int(d), num(a), int(round(b)), fl(f), round(float(e), 2), ck(c, q), pv(pd_), pv(pm)] for d, a, b, f, e, c, q, pd_, pm in zip(ww['d'], ww['월세'], ww['보증금'], ww['층'], ww['전용면적'], ww['계약구분'], ww['갱신요구권사용'], ww['종전계약보증금'], ww['종전계약월세'])])]
     for gi in range(len(GU)):
         dump(rent.get(gi, {}), os.path.join(OUT_LUX, f'lux_rent_g{gi:02d}.json'))
     print(f'고가 아파트 집계 완료: 단지 {len(LOTS):,}, 타입 {len(types):,}')
