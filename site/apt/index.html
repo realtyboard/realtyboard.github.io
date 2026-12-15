@@ -202,7 +202,7 @@ a{color:inherit}
   </div>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#sources">데이터 안내</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#rank">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#lots">단지 조회</a><a href="#sources">데이터 안내</a><a href="#memo-sec">상담 메모</a></div></nav>
 <section class="band top tp2">
 <div class="wrap">
 
@@ -264,16 +264,7 @@ a{color:inherit}
 </div>
 </section>
 
-<section class="band" id="memo-sec">
-<div class="wrap">
-  <h2>상담 근거 메모</h2>
-  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
-  <pre class="memo" id="memo"></pre>
-  <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
-</div>
-</section>
-
-<section class="band" id="rank" style="background:var(--soft)">
+<section class="band" id="rank">
 <div class="wrap">
   <h2>주요 단지</h2>
   <p class="sub" id="rk-sub">자료 불러오는 중</p>
@@ -284,7 +275,7 @@ a{color:inherit}
 </div>
 </section>
 
-<section class="band" id="peak">
+<section class="band" id="peak" style="background:var(--soft)">
 <div class="wrap">
   <h2 id="pk-title">직전 최고가 대비 최근 거래</h2>
   <p class="sub" id="pk-sub"></p>
@@ -321,7 +312,7 @@ a{color:inherit}
 </div>
 </section>
 
-<section class="band" id="lots" style="background:var(--soft)">
+<section class="band" id="lots">
 <div class="wrap">
   <h2>단지 조회</h2>
   <p class="sub">단지명·동·지번으로 찾습니다. <span class="hy">2019</span>년 이후 거래가 있는 <span id="lotn">—</span>개 단지(지번 기준). 시세는 평형(전용면적 정수 단위)별로 나눠 보여줍니다.</p>
@@ -360,6 +351,15 @@ a{color:inherit}
     <article><h3>전세가율</h3><p>같은 단지(구+법정동+지번)에서 같은 기간 매매·전세가 각 3건 이상인 단지의 (전세 중위 평당보증금 ÷ 매매 중위 평당가), 그 단지값의 중위값.</p></article>
     <article><h3>기간과 주의</h3><p>매일 오전 6시경 공공데이터포털 API로 최근 3개월을 다시 받아 갱신합니다. 진행 중인 연도는 연간 수치와 직접 비교하지 말고 '1~N월 동기'를 쓰세요. 기준월은 신고기한(30일)이 지난 마지막 달입니다. 최근 거래는 향후 해제가 반영될 수 있습니다. 거래유형은 2021.11~, 매수자 구분은 2024.01~ 기재분.</p><p>R-ONE 공식 거래량(신고일 기준)과 다를 수 있으며, 출처는 '국토부 실거래가 공개자료, 계약일 기준 자체 집계'로 표기합니다.</p></article>
   </div>
+</div>
+</section>
+
+<section class="band" id="memo-sec" style="background:var(--soft);border-top:1px solid var(--line)">
+<div class="wrap">
+  <h2>상담 근거 메모</h2>
+  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
+  <pre class="memo" id="memo"></pre>
+  <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
 </div>
 </section>
 

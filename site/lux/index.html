@@ -196,7 +196,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="bar1"><div class="brand"><nav class="nav"><a href="../">상업업무용</a><a href="../apt/">아파트</a><a href="./" aria-current="page">고가 아파트</a></nav></div><span class="chip" id="chip">자료 불러오는 중</span></div>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#gu-sec">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#memo-sec">상담 메모</a><a href="#feat">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#types">단지 조회</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#gu-sec">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#feat">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#types">단지 조회</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a><a href="#memo-sec">상담 메모</a></div></nav>
 <section class="band top tp2">
 <div class="wrap">
   <div class="filters">
@@ -213,13 +213,13 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="per">
     <fieldset id="b-fs"><legend>비교 기간</legend><label>시작월<select id="b0"></select></label><label>종료월<select id="b1"></select></label><label class="chk"><input type="checkbox" id="b-on" checked>비교 사용</label></fieldset>
   </div>
-  <div class="headline"><h1 id="headline">자료를 불러오는 중입니다</h1><p class="muted" id="scope" style="margin:0"></p><p class="muted" id="x-base" style="margin:2px 0 0"></p></div>
+  <div class="headline"><h1 id="headline">자료를 불러오는 중입니다</h1><p class="muted" id="scope" style="margin:0"></p><p class="muted" id="x-base" hidden style="margin:2px 0 0"></p></div>
   <div class="kpis" id="kpis"></div>
   <div class="chartbox">
     <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>조회 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span class="cpk" id="cpk"><span>함께 보기</span><button type="button" data-c="n" aria-pressed="true">거래 건수</button><button type="button" data-c="k" aria-pressed="false">부동산원 지수</button><button type="button" data-c="r" aria-pressed="false">금리</button></span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="분기별 고가 거래 건수와 중위 평당가"></svg><div class="tip" id="tip"></div></div>
   </div>
-  <p class="note" id="qnote">분기별, 계약일 기준, 해제 거래 제외.</p>
+  <p class="note" id="qnote" hidden>분기별, 계약일 기준, 해제 거래 제외.</p>
 </div>
 </section>
 
@@ -227,12 +227,12 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <div class="wrap grid2">
   <div>
     <h2 id="gu-title">자치구별 비교</h2>
-    <p class="sub" id="gu-sub"></p>
+    <p class="sub" id="gu-sub" hidden></p>
     <div class="scroll"><table id="gutab"></table></div>
   </div>
   <div>
     <h2 id="h-dist">매매 구성</h2>
-    <p class="sub" id="dist-sub"></p>
+    <p class="sub" id="dist-sub" hidden></p>
     <h3>금액대</h3><div class="rows" id="d-price"></div>
     <h3>전용면적</h3><div class="rows" id="d-area"></div>
     <h3>준공 경과연수</h3><div class="rows" id="d-age"></div>
@@ -245,7 +245,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <div class="wrap" style="display:grid;gap:clamp(24px,3vw,40px)">
   <div>
     <h2 id="h-yr">연도별 추이</h2>
-    <p class="sub" id="yr-sub"></p>
+    <p class="sub" id="yr-sub" hidden></p>
     <div class="scroll"><table id="yr" class="wrh" style="background:var(--bg)"></table></div>
   </div>
   <div>
@@ -257,16 +257,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 </div>
 </section>
 
-<section class="band" id="memo-sec">
-<div class="wrap">
-  <h2>상담 근거 메모</h2>
-  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
-  <pre class="memo" id="memo"></pre>
-  <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
-</div>
-</section>
-
-<section class="band" id="feat" style="background:var(--soft)">
+<section class="band" id="feat">
 <div class="wrap">
   <h2>주요 단지</h2>
   <p class="sub" id="feat-sub"></p>
@@ -277,7 +268,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 </div>
 </section>
 
-<section class="band" id="peak">
+<section class="band" id="peak" style="background:var(--soft)">
 <div class="wrap">
   <h2 id="pk-title">직전 최고가 대비 최근 거래</h2>
   <p class="sub" id="pk-sub"></p>
@@ -318,7 +309,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <div class="wrap" id="cxwrap"></div>
 </section>
 
-<section class="band" id="types" style="background:var(--soft)">
+<section class="band" id="types">
 <div class="wrap">
   <h2>단지 조회</h2>
   <p class="sub" id="type-sub"></p>
@@ -328,7 +319,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 </div>
 </section>
 
-<section class="band" id="detail">
+<section class="band" id="detail" style="background:var(--soft)">
 <div class="wrap" id="dwrap"><h2>타입 상세</h2><p class="sub">위 목록에서 타입을 누르면 <span class="hy">2019</span>년 이후 모든 매매 거래와 분기 중위가, 전세 추이가 나옵니다.</p></div>
 </section>
 
@@ -348,6 +339,15 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
     <article><h3>전세가율</h3><p>같은 단지(구+법정동+지번)에서 같은 기간 매매·전세가 각 3건 이상인 단지의 (전세 중위 평당보증금 ÷ 매매 중위 평당가), 그 단지값의 중위값(아파트 탭과 같은 방식). 매매 최고가가 금액 기준 이상인 타입들의 매매·전세로 계산합니다.</p></article>
     <article><h3>기간과 주의</h3><p>매일 오전 6시경 공공데이터포털 API로 최근 3개월을 다시 받아 갱신합니다. 최근 1~2개월은 신고기한(30일) 내 미신고분이 있고, 이후 해제 신고가 반영될 수 있습니다. 공식 통계(신고일 기준)와 다를 수 있습니다.</p></article>
   </div>
+</div>
+</section>
+
+<section class="band" id="memo-sec" style="background:var(--soft);border-top:1px solid var(--line)">
+<div class="wrap">
+  <h2>상담 근거 메모</h2>
+  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
+  <pre class="memo" id="memo"></pre>
+  <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
 </div>
 </section>
 
