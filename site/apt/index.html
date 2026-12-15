@@ -226,7 +226,7 @@ a{color:inherit}
     <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>조회 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span class="cpk" id="cpk"><span>함께 보기</span><button type="button" data-c="n" aria-pressed="true">거래 건수</button><button type="button" data-c="k" aria-pressed="false">부동산원 지수</button><button type="button" data-c="r" aria-pressed="false">금리</button></span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="월별 중위가격과 거래건수"></svg><div class="tip" id="tip"></div></div>
   </div>
-  <p class="note" id="chartnote"></p>
+  <p class="note" id="chartnote" hidden></p>
 </div>
 </section>
 
@@ -234,12 +234,12 @@ a{color:inherit}
 <div class="wrap grid2">
   <div>
     <h2 id="cmp-title">자치구별 비교</h2>
-    <p class="sub" id="cmp-sub">행을 누르면 그 지역으로 좁혀집니다. 머리글을 누르면 정렬됩니다.</p>
+    <p class="sub" id="cmp-sub" hidden>행을 누르면 그 지역으로 좁혀집니다. 머리글을 누르면 정렬됩니다.</p>
     <div class="scroll"><table id="cmp"></table></div>
   </div>
   <div>
     <h2 id="h-dist">매매 구성</h2>
-    <p class="sub" id="dist-sub"></p>
+    <p class="sub" id="dist-sub" hidden></p>
     <h3>금액대</h3><div class="rows" id="d-price"></div>
     <h3>전용면적</h3><div class="rows" id="d-area"></div>
     <h3>준공 경과연수</h3><div class="rows" id="d-age"></div>
@@ -252,7 +252,7 @@ a{color:inherit}
 <div class="wrap" style="display:grid;gap:clamp(24px,3vw,40px)">
   <div>
     <h2 id="h-yr">연도별 추이</h2>
-    <p class="sub" id="yr-sub"></p>
+    <p class="sub" id="yr-sub" hidden></p>
     <div class="scroll"><table id="yr" class="wrh" style="background:var(--bg)"></table></div>
   </div>
   <div>
