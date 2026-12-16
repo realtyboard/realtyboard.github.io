@@ -318,7 +318,7 @@ def num(v):
 
 def build_trades(S, r):
     """아파트 탭 단지 카드·직전 최고가 표용 개별 거래(구별). 일자 = 2019-01-01부터 경과일.
-    tr_s: [일, 거래금액, 층, 직거래, 전용 소수부(0.01㎡), 매수자, 매도자] (거래 주체: 0 미기재·1 개인·2 법인·3 공공기관·4 기타)  tr_j: [일, 보증금, 층]  tr_w: [일, 월세, 보증금, 층]"""
+    tr_s: [일, 거래금액, 층, 직거래, 전용 소수부(0.01㎡), 매수자, 매도자, 등기일 기재(1/0)] (거래 주체: 0 미기재·1 개인·2 법인·3 공공기관·4 기타)  tr_j: [일, 보증금, 층, 계약구분(0 미기재/1 신규/2 갱신/3 갱신+요구권), 종전 보증금(없으면 0)]  tr_w: [일, 월세, 보증금, 층]"""
     def prep2(df):
         df = df.copy()
         df['dn'] = (pd.to_datetime(df['d'].astype(str), format='%Y%m%d') - D0).dt.days.astype(int)
@@ -330,10 +330,13 @@ def build_trades(S, r):
     S2['af'] = ((S2['전용면적'] - S2['py']) * 100).round().astype(int).clip(0, 99)
     PC = {'개인': 1, '법인': 2, '공공기관': 3, '기타': 4}
     S2['bc'] = S2['매수자구분'].map(PC).fillna(0).astype(int); S2['sc'] = S2['매도자구분'].map(PC).fillna(0).astype(int)
+    S2['rg'] = S2['rgst'].fillna('').astype(str).str.strip().ne('').astype(int)
+    R2['ck'] = [1 if c == '신규' else (3 if q == '사용' else 2) if c == '갱신' else 0 for c, q in zip(R2['계약구분'], R2['갱신요구권사용'])]
+    R2['pdn'] = R2['종전계약보증금'].fillna(0).round().astype('int64')
     name = pd.concat([S2[['lot', '아파트명']], R2[['lot', '아파트명']]]).groupby('lot')['아파트명'].agg(lambda v: v.value_counts().index[0])
     built = pd.concat([S2[['lot', '건축년도']], R2[['lot', '건축년도']]]).groupby('lot')['건축년도'].agg(lambda v: v.value_counts().index[0])
-    kinds = {'s': (S2, lambda x: np.column_stack([x.dn, x['가격'].astype('int64'), x.fn, x.z, x.af, x.bc, x.sc]).tolist()),
-             'j': (R2[R2['유형'] == '전세'], lambda x: np.column_stack([x.dn, x['보증금'].astype('int64'), x.fn]).tolist()),
+    kinds = {'s': (S2, lambda x: np.column_stack([x.dn, x['가격'].astype('int64'), x.fn, x.z, x.af, x.bc, x.sc, x.rg]).tolist()),
+             'j': (R2[R2['유형'] == '전세'], lambda x: np.column_stack([x.dn, x['보증금'].astype('int64'), x.fn, x.ck, x.pdn]).tolist()),
              'w': (R2[R2['유형'] == '월세'], lambda x: [[int(a), num(b), int(c), int(d)] for a, b, c, d in zip(x.dn, x['월세'], x['보증금'], x.fn)])}
     sdn = int((pd.Timestamp(str(SPLIT)) - D0).days)
     size, osize = 0, 0
