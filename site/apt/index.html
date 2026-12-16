@@ -259,7 +259,7 @@ a{color:inherit}
     <h2 id="h-rn">전월세 갱신계약</h2>
     <p class="sub" id="rn-sub"></p>
     <div class="scroll"><table id="rn" style="background:var(--bg)"></table></div>
-    <p class="note">갱신요구권·계약구분은 2021.06 이후 신고분부터 기재. 보증금 변동률은 전세→전세 갱신 중 종전보증금이 기재된 계약 기준.</p>
+    <p class="note">2021.06 이후 신고분부터 기재</p>
   </div>
 </div>
 </section>
@@ -315,7 +315,7 @@ a{color:inherit}
 <section class="band" id="lots">
 <div class="wrap">
   <h2>단지 조회</h2>
-  <p class="sub">단지명·동·지번으로 찾습니다. <span class="hy">2019</span>년 이후 거래가 있는 <span id="lotn">—</span>개 단지(지번 기준). 시세는 평형(전용면적 정수 단위)별로 나눠 보여줍니다.</p>
+  <p class="sub"><span id="lotn">—</span>개 단지 · <span class="hy">2019</span>년 이후 거래</p>
   <div class="toolrow"><input type="search" id="lq" placeholder="예: 나인원한남, 압구정동 현대, 목동신시가지"><label><input type="checkbox" id="lq-gu" checked>선택한 구 안에서만</label></div>
   <div class="lotlist lotfull" id="lotlist"><p class="loading">단지 자료 불러오는 중</p></div>
   <div id="lotdetail" hidden></div>
@@ -357,7 +357,7 @@ a{color:inherit}
 <section class="band" id="memo-sec" style="background:var(--soft);border-top:1px solid var(--line)">
 <div class="wrap">
   <h2>상담 근거 메모</h2>
-  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
+  <p class="sub">현재 필터 기준</p>
   <pre class="memo" id="memo"></pre>
   <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
 </div>
@@ -803,7 +803,7 @@ async function renderRank(){
   const key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n}[RK.sort],ty=RK.unit==='ty';
   const list=(ty?RKT.filter(qOk).map(t=>({t,st:tyS(t)})):Object.values(CXM).filter(c=>qOk({...c,n:c.n})).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
   const fl=(S.band!=='전체'?` · 전용 ${S.band}`:'')+(pr?` · 거래금액 ${priceL()}`:'');
-  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm} 기준${fl} · ${ty?'타입':'단지'} 단위 · 「${$('#rk-sort').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. 위 필터(구·동·면적·금액·기간)를 따릅니다. ※ 표본 3건 미만 중위값. '단일가' = 조회 기간 거래가 모두 같은 금액. ${kind==='s'?'매매 카드 아래 회색 줄은 국토부 공개 항목의 거래 주체(법인·공공기관 매수·매도, 직거래) 건수입니다(매수·매도자 구분은 2024년, 거래유형은 2021.11 이후 기재분). ':''}${ty?'':'단지 카드의 첫 줄은 여러 타입이 섞인 단지 전체 값이고, 아래 줄은 같은 조건의 타입(전용㎡)별 건수·중위·가격 범위입니다(줄을 누르면 그 타입 상세). '}카드를 누르면 단지 상세 창이 열리고, ☆로 관심 단지·타입을 고정합니다(이 브라우저에만 저장).`;
+  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm}${fl} · ${$('#rk-sort').selectedOptions[0].text} 순 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색)':''} · 선정 판단 없음 · ※ 3건 미만`;
   const pins=RKPINS.map(k=>{const[lk,py]=k.split('#');if(py){const t=RKT.find(t=>t.k===lk&&t.t===+py);return t?tc(t,tyS(t)):''}return CXM[lk]?cc(CXM[lk],cxS(CXM[lk]),1):''}).filter(Boolean);
   $('#rk-pins').innerHTML=pins.length?`<h3>내 관심 단지·타입${S.gu?' ('+esc(S.gu)+(S.dong?' '+esc(S.dong):'')+' 안)':''}</h3><div class="cards${pins.length&&RKPINS.some(k=>!k.includes('#'))?' cx':''}">${pins.join('')}</div><h3>자동 정렬</h3>`:'';
   $('#rk-cards').classList.toggle('cx',!ty);
@@ -855,7 +855,7 @@ function renderNewHigh(kind,v,aOk,pOk,fl){
   const key={date:x=>-x.r.d,amt:x=>-x.diff,pct:x=>-x.pct,p:x=>-x.r.p}[RK.nhs];rows.sort((a,b)=>key(a)-key(b)||b.r.d-a.r.d);NHL=rows;
   const lots=new Set(rows.map(x=>x.t.k)),types=new Set(rows.map(x=>x.t.k+'#'+x.t.t)),byGu={};rows.forEach(x=>byGu[x.t.g]=(byGu[x.t.g]||0)+1);
   const from=new Date(cut),fs=`${from.getUTCFullYear()}.${String(from.getUTCMonth()+1).padStart(2,'0')}.${String(from.getUTCDate()).padStart(2,'0')}`;
-  $('#nh-sub').textContent=`${place()} · 계약일 ${fs}~${dstr(to)} · 같은 단지·같은 평형에서 그 이전(${HYk(kind)}년 이후) ${v.nm} ${hi}보다 높게 계약된 ${v.nm}${fl}${kind==='s'?' · 금액 범위는 갱신 거래가에 적용':' · 신규·갱신 계약 구분 없음'}. 해제 거래 제외. 최근 30일 계약은 신고기한(30일) 안이라 더 늘 수 있습니다. ${HYk(kind)}년 이전 ${kind==='s'?'거래':'계약'}는 자료에 없어 그때의 최고가는 반영되지 않습니다.`;
+  $('#nh-sub').textContent=`${place()} · ${fs}~${dstr(to)} 계약 · 이전 ${hi}보다 높은 ${v.nm}${fl}`;
   $('#nh-sum').innerHTML=rows.length?`갱신 <b>${nf(rows.length)}건</b> · 단지 <b>${nf(lots.size)}곳</b> · 평형 <b>${nf(types.size)}개</b>${!S.gu?' · 구별 건수(많은 순): '+Object.entries(byGu).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`${esc(g.replace(/구$/,''))} ${nf(n)}`).join(' · '):''}`:'';
   $('#nhtab').innerHTML=`<thead><tr><th class="mh">계약일</th><th class="mh">지역</th><th>단지명</th><th class="n mh">전용</th><th class="n">${kind==='s'?'거래가':'보증금'}</th><th class="n">직전 ${hi}</th><th class="n">차이</th></tr></thead><tbody>`+
     (rows.length?rows.slice(0,RK.nhn).map(x=>`<tr class="click" tabindex="0" data-k="${esc(x.t.k)}" data-t="${x.t.t}"><td class="mh" style="white-space:nowrap">${dstr(x.r.d)}</td><td class="mh" style="white-space:nowrap">${esc(x.t.g.replace(/구$/,''))}<br><span class="note">${esc(x.t.d)}</span></td><td><b>${esc(x.t.n)}</b><span class="ms note"><br>${esc(x.t.g.replace(/구$/,''))} ${esc(x.t.d)} · ${x.t.t}㎡<br>${dstr(x.r.d)} 계약</span></td><td class="n mh">${x.t.t}㎡</td><td class="n"><span class="big">${eok(x.r.p)}</span><br><span class="note"><span class="mh">${x.r.f}층</span>${x.r.z?'<span class="mh"> · </span>직거래':''}</span></td><td class="n">${eok(x.top.p)}<br><span class="note">${dsh(x.top.d)}</span></td><td class="n up">+${eok(x.diff)}<br><span class="note">+${nf(x.pct*100,1)}%</span></td></tr>`).join(''):`<tr><td colspan="7" class="empty">이 기간에 조건에 맞는 갱신 ${kind==='s'?'거래':'계약'}가 없습니다</td></tr>`)+'</tbody>';

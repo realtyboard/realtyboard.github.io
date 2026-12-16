@@ -252,7 +252,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
     <h2 id="h-rn">전월세 갱신계약</h2>
     <p class="sub" id="rn-sub"></p>
     <div class="scroll"><table id="rn" style="background:var(--bg)"></table></div>
-    <p class="note">갱신요구권·계약구분은 2021.06 이후 신고분부터 기재. 보증금 변동률은 전세→전세 갱신 중 종전보증금이 기재된 계약 기준.</p>
+    <p class="note">2021.06 이후 신고분부터 기재</p>
   </div>
 </div>
 </section>
@@ -320,7 +320,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 </section>
 
 <section class="band" id="detail" style="background:var(--soft)">
-<div class="wrap" id="dwrap"><h2>타입 상세</h2><p class="sub">위 목록에서 타입을 누르면 <span class="hy">2019</span>년 이후 모든 매매 거래와 분기 중위가, 전세 추이가 나옵니다.</p></div>
+<div class="wrap" id="dwrap"><h2>타입 상세</h2><p class="sub">위 목록에서 타입 선택</p></div>
 </section>
 
 <section class="band" id="sources" style="border-top:1px solid var(--line)">
@@ -345,7 +345,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <section class="band" id="memo-sec" style="background:var(--soft);border-top:1px solid var(--line)">
 <div class="wrap">
   <h2>상담 근거 메모</h2>
-  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
+  <p class="sub">현재 필터 기준</p>
   <pre class="memo" id="memo"></pre>
   <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
 </div>
@@ -563,7 +563,7 @@ function renewStat(){const R=[];rentT().forEach(t=>{t.trJ.forEach(r=>{if(inA(r.y
 function renderRenew(){
   if(!RENTALL){$('#rn-sub').textContent='전월세 자료 불러오는 중';return}
   const a=renewStat();
-  $('#rn-sub').textContent=`${gdL()||'서울'} · 조회 기간 ${perL(...S.a)} · 매매 최고가 ${xL()} 타입의 전월세 계약${areaOn()?' · 전용 '+areaL():''} · 계약구분 기재 ${nf(a.kn)}건`;
+  $('#rn-sub').textContent=`${gdL()||'서울'} · ${perL(...S.a)}${areaOn()?' · 전용 '+areaL():''} · 계약구분 기재 ${nf(a.kn)}건`;
   const L=[['갱신계약 비중','rg'],['갱신요구권 사용률(갱신 중)','rq'],['전세 갱신 보증금 변동률(중위)','rmed',1],['감액 갱신 비중','rdec'],['5% 초과 인상 비중','rup5']];
   $('#rn').innerHTML=`<thead><tr><th>지표</th><th class="n">${perL(...S.a)}</th></tr></thead><tbody>`+L.map(([l,k,s])=>`<tr><td>${l}</td><td class="n">${s?sg(a[k]):pc(a[k])}</td></tr>`).join('')+`<tr><td>분석 대상 전세 갱신</td><td class="n">${nf(a.rn)}건</td></tr></tbody>`;
 }
@@ -596,7 +596,7 @@ function renderTypes(){
   if(!S.all)rs=rs.filter(r=>r.an||r.bn);
   const key={an:r=>r.an,ap:r=>r.ap??-1,bn:r=>r.bn,bp:r=>r.bp??-1,last:r=>r.last.d,top:r=>r.top.p,area:r=>r.area,n:r=>r.t.n}[S.sort];
   rs.sort((x,y)=>{const a=key(x),b=key(y);return(a>b?1:a<b?-1:0)*S.dir||y.an-x.an});LIST=rs;
-  $('#type-sub').textContent=`${Y0}년 이후 매매 최고가가 ${xL()}인 타입${S.v==='s'?'':' 중 '+v.nm+' 계약이 있는 타입'} ${nf(rs.length)}개${S.gu?' · '+gdL():''}${S.all?'':S.bOn?' (두 기간 모두 거래 없는 타입 제외)':' (조회 기간에 거래 없는 타입 제외)'}. 머리글을 누르면 정렬, 행을 누르면 상세. 개별 타입은 거래가 적어 증감률 대신 건수·중위가·가격 범위를 표시합니다. ※ 표본 3건 미만 중위값.`;
+  $('#type-sub').textContent=`매매 최고가 ${xL()} 타입 ${nf(rs.length)}개${S.gu?' · '+gdL():''} · ※ 3건 미만`;
   const ar=k=>S.sort===k?(S.dir<0?' ↓':' ↑'):'';
   $('#ttab').innerHTML=`<thead><tr><th class="sort" data-s="n">단지${ar('n')}</th><th class="n sort mh" data-s="area">전용${ar('area')}</th><th class="n mh">준공</th><th class="n a sort" data-s="an">조회 ${v.nm}${ar('an')}</th><th class="n a sort" data-s="ap">조회 중위 ${v.p}${ar('ap')}</th><th class="n a mh">조회 ${v.p} 범위</th>${S.bOn?`<th class="n sort" data-s="bn">비교 ${v.nm}${ar('bn')}</th><th class="n sort" data-s="bp">비교 중위 ${v.p}${ar('bp')}</th><th class="n">비교 ${v.p} 범위</th>`:''}<th class="sort" data-s="last">최근 ${v.nm}${ar('last')}</th><th class="n sort mh" data-s="top">${Y0}년 이후 최고 ${v.p}${ar('top')}</th></tr></thead><tbody>`+
     (rs.length?rs.slice(0,S.shown).map(r=>`<tr class="click${S.sel===r.t.id?' sel':''}" tabindex="0" data-i="${r.t.id}"><td><b>${esc(r.t.n)}</b><br><span class="note">${esc(r.t.g)} ${esc(r.t.d)} ${esc(r.t.j)}<span class="ms"> · ${tl(r.t,1)}</span></span></td><td class="n mh">${tl(r.t,1)}</td><td class="n mh">${esc(r.t.b)}</td><td class="n a">${nf(r.an)}</td><td class="n a">${low(r.an,pf(r.ap))}</td><td class="n a mh">${rng(r.an,r.amn,r.amx,pf)}</td>${S.bOn?`<td class="n">${nf(r.bn)}</td><td class="n">${low(r.bn,pf(r.bp))}</td><td class="n">${rng(r.bn,r.bmn,r.bmx,pf)}</td>`:''}<td style="white-space:nowrap">${dsh(r.last.d)}<br><b>${pf(r.last.p)}</b><span class="mh"> ${r.last.f}층</span></td><td class="n mh">${pf(r.top.p)}<br><span class="note">${dstr(r.top.d)}</span></td></tr>`).join(''):`<tr><td colspan="11" class="empty">조건에 맞는 타입이 없습니다</td></tr>`)+'</tbody>';
@@ -628,7 +628,7 @@ function renderFeat(){
   const list=ty?T.filter(t=>typeOk(t)&&xOk(t.max)&&t.tr.length).map(t=>({t,st:tyStat(t,S.a)})):Object.values(CX).filter(c=>(!S.gu||c.g===S.gu)&&(!S.dong||c.d===S.dong)).map(c=>({c,st:cxStat(c,S.a)}));
   const qw=($('#f-cq').value||'').trim().split(/\s+/).filter(Boolean),qOk=o=>!qw.length||qw.every(w=>(o.n+' '+o.g+' '+o.d+' '+o.j).includes(w));
   const rk=list.filter(x=>x.st.n>0&&qOk(x.t||x.c)).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
-  $('#feat-sub').textContent=`${gdL()||'서울'} · 조회 기간 ${perL(...S.a)} ${v.nm} 기준${areaOn()?' · 전용 '+areaL():''} · ${ty?'타입':'단지'} 단위 · 「${$('#f-rank').selectedOptions[0].text}」 순 자동 정렬(선정 판단 없음) · 해당 ${nf(rk.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색 적용)':''}. ※ 표본 3건 미만 중위값(1건이면 그 거래 값). ${ty?'카드를 누르면 타입 상세가 열립니다.':'단지 카드의 첫 줄은 여러 타입이 섞인 단지 전체 값이고, 아래 줄은 같은 조건의 타입(전용㎡)별 건수·중위·가격 범위입니다. 카드를 누르면 단지 전체 거래 동향, 타입 줄을 누르면 그 타입 상세가 열립니다.'} ☆로 관심 단지·타입을 고정합니다.`;
+  $('#feat-sub').textContent=`${gdL()||'서울'} · ${perL(...S.a)} ${v.nm}${areaOn()?' · 전용 '+areaL():''} · ${$('#f-rank').selectedOptions[0].text} 순 ${nf(rk.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색)':''} · 선정 판단 없음 · ※ 3건 미만`;
   const pc=PINS.filter(k=>!k.includes('#')).map(k=>CX[k]).filter(Boolean),pt=PINS.filter(k=>k.includes('#')).map(k=>T.find(t=>t.k+'#'+t.t===k)).filter(Boolean);
   $('#pins').innerHTML=pc.length||pt.length?`<h3>내 관심 단지·타입</h3><div class="cards${pc.length?' cx':''}">${pc.map(c=>card(c,cxStat(c,S.a),1)).join('')}${pt.map(t=>tcard(t,tyStat(t,S.a))).join('')}</div><h3>자동 정렬</h3>`:'';
   $('#cards').classList.toggle('cx',!ty);
@@ -654,7 +654,7 @@ function renderNewHigh(){
   const key={date:x=>-x.r.d,amt:x=>-x.diff,pct:x=>-x.pct,p:x=>-x.r.p}[S.nhs];rows.sort((a,b)=>key(a)-key(b)||b.r.d-a.r.d);NHL=rows;
   const lots=new Set(rows.map(x=>x.t.k)),byGu={};rows.forEach(x=>byGu[x.t.g]=(byGu[x.t.g]||0)+1);
   const f=new Date(cut),fs=`${f.getUTCFullYear()}.${String(f.getUTCMonth()+1).padStart(2,'0')}.${String(f.getUTCDate()).padStart(2,'0')}`;
-  $('#nh-sub').textContent=`${gdL()||'서울'} 고가 아파트 · 계약일 ${fs}~${dstr(NHTO)} · 같은 단지·같은 평형에서 그 이전(${Y0}년 이후) 매매 최고가보다 높게 계약된 매매${areaOn()?' · 전용 '+areaL():''} · 금액 범위(${xL()})는 갱신 거래가에 적용. 해제 거래 제외. 최근 30일 계약은 신고기한(30일) 안이라 더 늘 수 있습니다. ${Y0}년 이전 거래는 자료에 없어 그때의 최고가는 반영되지 않습니다.`;
+  $('#nh-sub').textContent=`${gdL()||'서울'} · ${fs}~${dstr(NHTO)} 계약 · 이전 최고가보다 높은 매매${areaOn()?' · 전용 '+areaL():''}`;
   $('#nh-sum').innerHTML=rows.length?`갱신 <b>${nf(rows.length)}건</b> · 단지 <b>${nf(lots.size)}곳</b>${!S.gu?' · 구별 건수(많은 순): '+Object.entries(byGu).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`${esc(g.replace(/구$/,''))} ${nf(n)}`).join(' · '):''}`:'';
   $('#nhtab').innerHTML=`<thead><tr><th class="mh">계약일</th><th class="mh">지역</th><th>단지명</th><th class="n mh">전용</th><th class="n">거래가</th><th class="n">직전 최고가</th><th class="n">차이</th></tr></thead><tbody>`+
     (rows.length?rows.slice(0,S.nhn).map(x=>`<tr class="click" tabindex="0" data-i="${x.t.id}"><td class="mh" style="white-space:nowrap">${dstr(x.r.d)}</td><td class="mh" style="white-space:nowrap">${esc(x.t.g.replace(/구$/,''))}<br><span class="note">${esc(x.t.d)}</span></td><td><b>${esc(x.t.n)}</b><span class="ms note"><br>${esc(x.t.g.replace(/구$/,''))} ${esc(x.t.d)} · ${tl(x.t)}<br>${dstr(x.r.d)} 계약</span></td><td class="n mh">${tl(x.t)}</td><td class="n"><span class="big">${eok(x.r.p)}</span><br><span class="note"><span class="mh">${x.r.f}층</span>${x.r.z?'<span class="mh"> · </span>직거래':''}</span></td><td class="n">${eok(x.top.p)}<br><span class="note">${dsh(x.top.d)}</span></td><td class="n up">+${eok(x.diff)}<br><span class="note">+${nf(x.pct*100,1)}%</span></td></tr>`).join(''):'<tr><td colspan="7" class="empty">이 기간에 조건에 맞는 갱신 거래가 없습니다</td></tr>')+'</tbody>';
