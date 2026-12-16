@@ -187,6 +187,19 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 .sumline{background:var(--soft);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
 .hide{display:none!important}
 @media(max-width:600px){table{font-size:13px}}
+#sheet{position:fixed;inset:0;z-index:200;background:#8a938f;overflow:auto;padding:12px 0 40px}
+#sheet .sbar{width:210mm;margin:0 auto 8px;display:flex;gap:8px;justify-content:flex-end}
+#sheet .pg{width:210mm;min-height:297mm;margin:0 auto;background:#fff;color:#111;padding:11mm 11mm 9mm;box-sizing:border-box;font-size:10.5px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#sheet header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #00463c;padding-bottom:5px;margin-bottom:6px}
+#sheet h1{font-size:19px;margin:0}#sheet header p{margin:2px 0 0;color:#555}#sheet header .r{text-align:right;font-size:9.5px}
+#sheet h2{font-size:12px;margin:9px 0 3px}#sheet h2 small{font-weight:400;color:#777;font-size:9.5px;margin-left:4px}
+#sheet table{width:100%;border-collapse:collapse;font-size:10px}#sheet th,#sheet td{padding:2px 4px;border-bottom:1px solid #e3e6e4;text-align:left;white-space:nowrap}
+#sheet table th{background:#f3f7f4;font-weight:600;font-size:10px;letter-spacing:0}#sheet .n{text-align:right}#sheet .c{text-align:center}#sheet small{color:#777;font-size:9px}
+#sheet .tt tbody tr{cursor:pointer}#sheet tr.sel td{background:#fff6d6}
+#sheet .lfig{height:230px;margin:0}#sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sheet .ft{margin:10px 0 0;border-top:1px solid #ccc;padding-top:5px;color:#666;font-size:9px}
+@media print{body>*:not(#sheet){display:none!important}#sheet{position:static;background:none;padding:0;overflow:visible}#sheet .sbar,#sheet .scr{display:none}#sheet .pg{box-shadow:none;margin:0;width:auto;min-height:0;padding:0}#sheet .ltip{display:none!important}@page{size:A4;margin:9mm}}
+#sheet .lfig{position:relative}#sheet .lfig>svg{position:absolute;inset:0;width:100%;height:100%}
 </style></head>
 <body>
 <div class="toast" id="toast"></div>
@@ -451,7 +464,7 @@ const svg=$('#svg'),tip=$('#tip');let SEG=[];
 let Q=[];
 const qOf=ym=>(Math.floor(ym/100)-Y0)*4+Math.floor((ym%100-1)/3);
 // 금리·한국부동산원 지수(아파트 탭과 같은 자료). 지수는 아파트 전체 지수이며 고가 아파트만의 지수가 아님
-let RATE=[],MORT={},REB=null;
+let RATE=[],MORT={},REB=null,SHM=null;
 const rateAt=ym=>{const e=String(ym).slice(0,4)+'-'+String(ym).slice(4)+'-31';let v=null;for(const[d,r]of RATE)if(d<=e)v=r;return v};
 const rf=v=>fin(v)?v.toFixed(2)+'%':'—',rebArea=()=>S.gu||'서울',rebS=k=>REB?.[k]?.[rebArea()]||{};
 // 그래프 칸 고르기: 기본은 가격 + 거래 건수 두 칸. 지수·금리는 눌러서 추가(툴팁에는 항상 모든 수치)
@@ -711,7 +724,7 @@ async function renderCx(){
   const last=c.types.flatMap(t=>t.tr.map(r=>({...r,t}))).sort((a,b)=>b.d-a.d);
   const v=V(),pf=v.pf,ts=S.v==='s';const rows=[...c.types].sort((a,b)=>a.t-b.t).map(t=>{const st=typeStat(t),rr=rentOf(R,t),aj=rr[0].filter(([d])=>inA(Math.floor(d/100))).map(x=>x[1]);return{t,st,aj:aj.length,ajm:med(aj)}});
   const pin=PINS.includes(c.k);
-  $('#cxwrap').innerHTML=`<div class="toolrow" style="justify-content:space-between;margin:0"><h2>${esc(c.n)}</h2><button type="button" class="btn" id="cxpin" aria-pressed="${pin}">${pin?'★ 관심 단지 해제':'☆ 관심 단지 추가'}</button></div>
+  $('#cxwrap').innerHTML=`<div class="toolrow" style="justify-content:space-between;margin:0"><h2>${esc(c.n)}</h2><span style="display:flex;gap:6px"><button type="button" class="btn lime" id="cxsheet">1장 출력</button><button type="button" class="btn" id="cxpin" aria-pressed="${pin}">${pin?'★ 관심 단지 해제':'☆ 관심 단지 추가'}</button></span></div>
    <p class="sub">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년 준공 · 타입 ${c.types.length}개 · ${Y0}년 이후 ${v.nm} ${nf(all)}건 · 조회 ${perL(...S.a)}${B?' / 비교 '+perL(...S.b):''}${areaOn()?' · 전용 '+areaL()+' 타입만 집계':''}</p>${bInfo(c.k)?`<p class="sub" style="margin-top:-10px">건축물대장: ${bLine(bInfo(c.k))}</p>`:''}
    <div class="lmap" id="cxmap"></div>
    <div class="facts">
@@ -732,12 +745,57 @@ async function renderCx(){
    ${last.length>30&&!S.cxFull?`<div class="toolrow" style="margin-top:12px"><button class="btn" id="cxfull" type="button">전체 ${nf(last.length)}건 보기</button></div>`:''}`;
   drawCx(c,col);lotMap($('#cxmap'),c.k,c.n);
   $('#cxchips').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.cxT=b.dataset.ct===''?null:+b.dataset.ct;$('#cxchips').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawCx(c,col)});
+  $('#cxsheet').onclick=()=>printCx(c);
   $('#cxpin').onclick=()=>{PINS=PINS.includes(c.k)?PINS.filter(x=>x!==c.k):[...PINS,c.k];savePins();renderFeat();renderCx()};
   $('#cxfull')&&($('#cxfull').onclick=()=>{S.cxFull=true;renderCx()});
   $('#cxwrap').querySelectorAll('button[data-ty]').forEach(b=>b.onclick=()=>{S.sel=+b.dataset.ty;S.full=false;renderTypes();pop('dwrap');renderDetail()});
   $('#copy-cx').onclick=()=>copy([`${c.n} (${c.g} ${c.d} ${c.j}, ${c.b}년) · ${v.nm} · 조회 ${perL(...S.a)}${B?' / 비교 '+perL(...S.b):''}`,['타입(㎡)','전용',`조회 ${v.nm}`,`조회 중위 ${v.p}(만원)`,`조회 최저 ${v.p}(만원)`,`조회 최고 ${v.p}(만원)`,`비교 ${v.nm}`,`비교 중위 ${v.p}(만원)`,`비교 최저 ${v.p}(만원)`,`비교 최고 ${v.p}(만원)`,'최근 계약일',`최근 ${v.p}(만원)`,'최근 층',`최고 ${v.p}(만원)`,'최고 일자','조회 전세 건수','조회 전세 중위(만원)'].join('\t'),
     ...rows.map(({t,st,aj,ajm})=>[tl(t),t.a0===t.a1?t.a0:t.a0+'~'+t.a1,st.an,st.ap??'',st.amn??'',st.amx??'',st.bn,st.bp??'',st.bmn??'',st.bmx??'',st.last?dstr(st.last.d):'',st.last?.p??'',st.last?.f??'',st.top?.p??'',st.top?dstr(st.top.d):'',aj,ajm??''].join('\t'))].join('\n'),'타입별 표를 복사했습니다');
 }
+// 단지 1장 출력(A4 세로, 아파트 탭과 같은 구성): 타입별 표·선택 타입 그래프·최근 매매·전세 계약·금리. 화면에서 미리 보고 브라우저 인쇄(PDF 저장)
+async function printCx(c){const sh=$('#sheet'),dl=$('#popdlg'),wasOpen=dl.open;sh.hidden=false;document.body.style.overflow='hidden';
+  sh.innerHTML='<div class="sbar"><button class="btn lime" data-p type="button">인쇄 · PDF 저장</button><button class="btn" data-x type="button">닫기 ✕</button></div><div class="pg"><p class="loading">불러오는 중</p></div>';
+  sh.querySelector('[data-x]').onclick=()=>{sh.hidden=true;sh.innerHTML='';document.body.style.overflow='';if(wasOpen)dl.showModal()};sh.querySelector('[data-p]').onclick=()=>window.print();
+  if(wasOpen)dl.close();await loadRent(GU.indexOf(c.g));c.types.forEach(rentParse);
+  const bi=bInfo(c.k),L=SHM.last_ym,F=L-100,tys=[...c.types].sort((a,b)=>a.t-b.t||(a.lb||'').localeCompare(b.lb||''));
+  const lastOf=a=>a.reduce((m,r)=>!m||r.d>=m.d?r:m,null),topOf=a=>a.reduce((m,r)=>!m||r.p>m.p||(r.p===m.p&&r.d>m.d)?r:m,null);
+  let ty=(tys.filter(t=>t.trS.length).sort((a,b)=>b.trS.length-a.trS.length)[0]||tys[0]);
+  const ymL=ym=>`${Math.floor(ym/100)}.${String(ym%100).padStart(2,'0')}`,f12=F%100===12?F+89:F+1,per=`${ymL(f12)}~${ymL(L)}`,ds=d=>dstr(d).slice(2);
+  const ar=t=>t.a0===t.a1?nf(t.a0,2):nf(t.a0,2)+'~'+nf(t.a1,2);
+  const CK=['—','신규','갱신','갱신(요구권)'];
+  const mk=RATE.length?RATE[RATE.length-1]:null,mo=Object.keys(MORT).length?Math.max(...Object.keys(MORT).map(Number)):null;
+  const draw=()=>{const pg=sh.querySelector('.pg'),jr=(ty.trJ||[]).slice().sort((a,b)=>b.d-a.d).slice(0,8);
+    const rows=tys.map((t,i)=>{const s=t.trS,j=t.trJ||[],s12=s.filter(r=>r.ym>F),j12=j.filter(r=>r.ym>F),ls=lastOf(s),tp=topOf(s),lj=lastOf(j);
+      return`<tr data-i="${i}"${t===ty?' class="sel"':''}><td>${tl(t)}</td><td class="n">${ar(t)}</td><td class="n">${t.hh?nf(t.hh):'—'}</td><td class="n">${nf(s12.length)}</td><td class="n">${s12.length?eok(med(s12.map(r=>r.p)))+(s12.length<3?'※':''):'—'}</td>
+      <td class="n">${ls?`<b>${eok(ls.p)}</b> <small>${ds(ls.d)} · ${ls.f}층</small>`:'—'}</td><td class="n">${tp?`${eok(tp.p)} <small>${ds(tp.d)}</small>`:'—'}</td>
+      <td class="n">${nf(j12.length)}</td><td class="n">${j12.length?eok(med(j12.map(r=>r.p)))+(j12.length<3?'※':''):'—'}</td><td class="n">${lj?`${eok(lj.p)} <small>${ds(lj.d)}</small>`:'—'}</td></tr>`}).join('');
+    const rec=tys.flatMap(t=>t.trS.map(r=>({...r,t}))).sort((a,b)=>b.d-a.d).slice(0,10);
+    pg.innerHTML=`<header><div><h1>${esc(c.n)}</h1><p>${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${bi?bLine(bi):esc(c.b)+'년 준공'}</p></div><p class="r">자료 기준 ${esc(String(SHM.built_at).slice(0,10))}<br>출력 ${(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date())}</p></header>
+    <h2>타입별 <small>최근 12개월 ${per}<span class="scr"> · 줄을 누르면 아래 타입 변경</span></small></h2>
+    <table class="tt"><thead><tr><th rowspan="2">타입</th><th class="n" rowspan="2">전용㎡</th><th class="n" rowspan="2">세대수</th><th colspan="4" class="c">매매</th><th colspan="3" class="c">전세</th></tr><tr><th class="n">건수</th><th class="n">중위</th><th class="n">최근 거래</th><th class="n">${Y0}년 이후 최고</th><th class="n">건수</th><th class="n">중위</th><th class="n">최근 계약</th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>${tl(ty)} 매매·전세 <small>점 = 매매 거래, 선 = 분기 중위</small></h2>
+    <div class="lfig"><svg></svg></div>
+    <div class="two"><div><h2>최근 매매 10건</h2><table><thead><tr><th>계약일</th><th class="n">전용㎡</th><th class="n">층</th><th class="n">금액</th><th class="c">등기</th><th>비고</th></tr></thead><tbody>${rec.map(r=>`<tr><td>${dstr(r.d)}</td><td class="n">${nf(r.a,2)}</td><td class="n">${r.f}</td><td class="n"><b>${eok(r.p)}</b></td><td class="c">${r.rg?'○':''}</td><td>${[r.z?'직거래':'',r.by===1?'매수 법인':''].filter(Boolean).join(' · ')}</td></tr>`).join('')||'<tr><td colspan="6">거래 없음</td></tr>'}</tbody></table></div>
+    <div><h2>${tl(ty)} 최근 전세 8건</h2><table><thead><tr><th>계약일</th><th class="n">층</th><th class="n">보증금</th><th>구분</th><th class="n">종전</th><th class="n">변동</th></tr></thead><tbody>${jr.map(r=>`<tr><td>${dstr(r.d)}</td><td class="n">${r.f}</td><td class="n"><b>${eok(r.p)}</b></td><td>${CK[r.c||0]}</td><td class="n">${r.pd?eok(r.pd):''}</td><td class="n">${r.c>=2&&r.pd?(r.p===r.pd?'0':(r.p>r.pd?'+':'−')+eok(Math.abs(r.p-r.pd))):''}</td></tr>`).join('')||'<tr><td colspan="6">계약 없음</td></tr>'}</tbody></table></div></div>
+    <p class="ft">${mk?`기준금리 ${nf(mk[1],2)}% (${esc(mk[0])})`:''}${mo?` · 주담대 금리 ${nf(MORT[mo],2)}% (${ymL(mo)}, 예금은행 신규취급)`:''}<br>출처: 국토교통부 실거래가(해제 거래 제외) · 서울시 건축물대장 · 한국은행 ECOS · 등기 ○ = 등기일 기재 · ※ 3건 미만 중위</p>`;
+    pg.querySelectorAll('.tt tbody tr').forEach(tr=>tr.onclick=()=>{ty=tys[+tr.dataset.i];draw()});
+    sheetFig(pg.querySelector('.lfig svg'),ty.trS,ty.trJ||[])};
+  draw()}
+// 1장 출력 그래프: 매매 개별 거래(점) + 매매·전세 분기 중위(선). 가로축은 이 타입 첫 거래 해부터
+function sheetFig(sv,sr,jr){const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
+  if(!sr.length&&!jr.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="fill:var(--muted)" font-size="13">거래 없음</text>`;return}
+  const ds=[...sr,...jr].map(r=>r.d),A0=Math.max(Y0,Math.floor(Math.min(...ds)/1e4)),LYm=SHM.last_ym,YE=Math.floor(LYm/100)+(LYm%100)/12,pl=54,pr=10,pt=10,pb=24,iw=W-pl-pr,ih=H-pt-pb;
+  const tx=d=>Math.floor(d/1e4)+(Math.floor(d/100)%100-1)/12+(d%100-1)/365,X=v=>pl+(v-A0)/(YE-A0||1)*iw;
+  const NQ=Math.ceil((YE-A0)*4),qi=ym=>(Math.floor(ym/100)-A0)*4+Math.floor((ym%100-1)/3),qs=Array.from({length:NQ},()=>[]),js=Array.from({length:NQ},()=>[]);
+  sr.forEach(r=>qs[qi(r.ym)]?.push(r.p));jr.forEach(r=>js[qi(r.ym)]?.push(r.p));
+  const qm=qs.map(a=>a.length?med(a):null),jm=js.map(a=>a.length?med(a):null);
+  const all=[...sr.map(r=>r.p),...jm.filter(fin)],mx=Math.max(...all)*1.06,mn=Math.min(...all)*.9;
+  const nice=v=>{const p=10**Math.floor(Math.log10(Math.max(v,1))),f=v/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p},st=nice((mx-mn)/4||1),lo=Math.max(0,Math.floor(mn/st)*st),hi=Math.ceil(mx/st)*st,Yv=v=>pt+ih-(v-lo)/(hi-lo||1)*ih;
+  let s='';for(let v=lo;v<=hi+1e-9;v+=st)s+=`<line x1="${pl}" x2="${W-pr}" y1="${Yv(v)}" y2="${Yv(v)}" style="stroke:var(--line)"/><text x="${pl-5}" y="${Yv(v)+4}" style="fill:var(--muted)" font-size="11" text-anchor="end">${nf(v/1e4,st<1e4?1:0)}억</text>`;
+  for(let y=A0;y<=Math.floor(YE);y++)if(X(y)<=W-pr-24)s+=`<text x="${X(y)}" y="${H-6}" style="fill:var(--muted)" font-size="11">${y}</text>`;
+  const line=(arr,c)=>{let d='',pen=false;arr.forEach((v,i)=>{if(!fin(v)){pen=false;return}d+=(pen?'L':'M')+X(A0+i/4+.125).toFixed(1)+','+Yv(v).toFixed(1);pen=true});return`<path d="${d}" fill="none" style="stroke:var(${c})" stroke-width="2" stroke-linejoin="round"/>`};
+  s+=line(jm,'--jeon')+line(qm,'--sale')+sr.map(r=>`<circle cx="${X(tx(r.d)).toFixed(1)}" cy="${Yv(r.p).toFixed(1)}" r="4" style="fill:var(--sale);stroke:var(--bg)" fill-opacity=".55" stroke-width="1"/>`).join('');
+  sv.innerHTML=s}
 function drawCx(c,col){
   const sv=$('#cxsvg');if(!sv)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
   const pl=W<520?44:58,pr=12,pt=14,pb=26,iw=W-pl-pr,ih=H-pt-pb,tx=d=>{const y=Math.floor(d/1e4),m=Math.floor(d/100)%100,dd=d%100;return y+(m-1)/12+(dd-1)/365},X=v=>pl+(v-Y0)/YN*iw;
@@ -917,8 +975,8 @@ $('#copy-memo').onclick=()=>copy(MEMO,'메모를 복사했습니다');
 let cqT;$('#f-cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(()=>{S.cshown=12;renderFeat()},250)};
 (async()=>{
   const BP=get('../apt/data/bldg.json').then(j=>{BLD=j}).catch(()=>{});
-  let raw,META;try{const J=await get('data/lux_sale.json');await BP;raw=J.types;META=J.meta;const mc=J.macro;if(mc){RATE=mc.rate||[];MORT=Object.fromEntries(Object.entries(mc.mort||{}).map(([k,v])=>[+k,v]));if(mc.reb){const cv=o=>Object.fromEntries(Object.entries(o).map(([g,ser])=>[g,Object.fromEntries(Object.entries(ser).map(([k,v])=>[+k,v]))]));REB={base:mc.reb.base,last:mc.reb.last,sale:cv(mc.reb.sale),jeonse:cv(mc.reb.jeonse)}}}}catch(e){$('#headline').textContent='자료를 불러오지 못했습니다. 새로고침해 주세요';return}
-  T=splitTypes(raw.map(([k,n,b,t,a0,a1,tr])=>{const[g,d,j]=k.split('|'),area=(a0+a1)/2;const trs=tr.map(([d,p,f,z,ea,by,dk])=>({d,p,f,z,by:by||0,dk:dk||0,a:ea??area,ym:Math.floor(d/100),q:p/((ea??area)/PY)}));return{k,n,b,t,a0,a1,g,d,j,tr:trs,s:[n,g,d,j].join(' ')}}));
+  let raw,META;try{const J=await get('data/lux_sale.json');await BP;raw=J.types;META=J.meta;SHM=J.meta;const mc=J.macro;if(mc){RATE=mc.rate||[];MORT=Object.fromEntries(Object.entries(mc.mort||{}).map(([k,v])=>[+k,v]));if(mc.reb){const cv=o=>Object.fromEntries(Object.entries(o).map(([g,ser])=>[g,Object.fromEntries(Object.entries(ser).map(([k,v])=>[+k,v]))]));REB={base:mc.reb.base,last:mc.reb.last,sale:cv(mc.reb.sale),jeonse:cv(mc.reb.jeonse)}}}}catch(e){$('#headline').textContent='자료를 불러오지 못했습니다. 새로고침해 주세요';return}
+  T=splitTypes(raw.map(([k,n,b,t,a0,a1,tr])=>{const[g,d,j]=k.split('|'),area=(a0+a1)/2;const trs=tr.map(([d,p,f,z,ea,by,dk,rg])=>({d,p,f,z,by:by||0,dk:dk||0,rg:rg||0,a:ea??area,ym:Math.floor(d/100),q:p/((ea??area)/PY)}));return{k,n,b,t,a0,a1,g,d,j,tr:trs,s:[n,g,d,j].join(' ')}}));
   buildAll();
   T.forEach(t=>{(CX[t.k]=CX[t.k]||{k:t.k,n:t.n,b:t.b,g:t.g,d:t.d,j:t.j,types:[]}).types.push(t)});
   $('#f-gu').innerHTML='<option value="">서울 전체</option>'+GU.filter(g=>T.some(t=>t.g===g)).map(g=>`<option>${esc(g)}</option>`).join('');
@@ -945,5 +1003,6 @@ let cqT;$('#f-cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(()=>{S.cshown=1
 })();
 }
 </script>
+<div id="sheet" hidden></div>
 </body>
 </html>

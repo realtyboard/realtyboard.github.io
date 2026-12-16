@@ -376,9 +376,9 @@ def build_lux(S, r, meta):
     built = pd.concat([S[['lot', '건축년도']], r[['lot', '건축년도']]]).groupby('lot')['건축년도'].agg(lambda v: v.value_counts().index[0])
     area = pd.concat([S2[['lot', '평형', '전용면적']], R2[['lot', '평형', '전용면적']]]).groupby(['lot', '평형'])['전용면적'].agg(['min', 'max'])
     fl = lambda f: int(f) if str(f).lstrip('-').isdigit() else 0
-    # 매매 [계약일, 거래가, 층, 직거래, 신고 전용면적, 매수자(0 미기재·1 법인·2 그 밖), 거래유형 기재(1 기재·0 미기재)]
+    # 매매 [계약일, 거래가, 층, 직거래, 신고 전용면적, 매수자(0 미기재·1 법인·2 그 밖), 거래유형 기재(1 기재·0 미기재), 등기일 기재(1/0)]
     sv = lambda v: v if isinstance(v, str) else ''
-    TR = {k: [[int(str(d).replace('-', '')), int(p), fl(f), 1 if z == '직거래' else 0, round(float(a), 2), 0 if not sv(by) else 1 if by == '법인' else 2, 1 if sv(z) else 0] for d, p, f, z, a, by in zip(g['계약일자'], g['가격'], g['층'], g['거래유형'], g['전용면적'], g['매수자구분'])]
+    TR = {k: [[int(str(d).replace('-', '')), int(p), fl(f), 1 if z == '직거래' else 0, round(float(a), 2), 0 if not sv(by) else 1 if by == '법인' else 2, 1 if sv(z) else 0, 1 if sv(rg).strip() else 0] for d, p, f, z, a, by, rg in zip(g['계약일자'], g['가격'], g['층'], g['거래유형'], g['전용면적'], g['매수자구분'], g['rgst'])]
           for k, g in S2.groupby(['lot', '평형'])}
     sale = [[lot, name[lot], built[lot], int(py), round(float(area.loc[(lot, py), 'min']), 2), round(float(area.loc[(lot, py), 'max']), 2), TR[(lot, py)]] for lot, py in types]
     lm = dict(meta, lux={'min': LUX_MIN // 10000, 'lots': len(LOTS), 'types': len(types), 'trades': int(sum(len(x[6]) for x in sale))})
