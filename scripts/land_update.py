@@ -20,6 +20,7 @@ REB_KEY = ''.join(ch for ch in os.environ.get('REB_KEY', '') if ch.isascii() and
 MINUTES = float(os.environ.get('LAND_MINUTES', '40'))
 GU = ['종로구', '중구', '용산구', '성동구', '광진구', '동대문구', '중랑구', '성북구', '강북구', '도봉구', '노원구', '은평구', '서대문구',
       '마포구', '양천구', '강서구', '구로구', '금천구', '영등포구', '동작구', '관악구', '서초구', '강남구', '송파구', '강동구']
+EXTRA = ['부천시']   # 상업업무용 추가 지역(scripts/update.py EXTRA와 같게). 시 단위만 받음
 SUMMARY = []
 
 
@@ -89,6 +90,8 @@ def fetch_all(params):
 def key_of(full):
     """'서울' → '서울', '서울>강남구' → '강남구', '서울>강남구>역삼동' → '강남구 역삼동' (중간 묶음 단계가 끼어 있어도 구 이름으로 찾음)"""
     p = [x.strip() for x in str(full or '').split('>')]
+    if len(p) == 2 and p[0].startswith('경기') and p[1] in EXTRA:   # 서울 밖 추가 지역(시 단위만)
+        return p[1]
     if not p or p[0] != '서울':
         return None
     if len(p) == 1:
@@ -128,7 +131,7 @@ def save(series, full_keys, ids):
     last = max(max(s) for s in series.values() if s)
     first = min(min(s) for s in series.values() if s)
     span = months(first, last)
-    order = ['서울'] + [g for g in GU if g in series] + sorted(k for k in series if ' ' in k)
+    order = ['서울'] + [g for g in GU if g in series] + [g for g in EXTRA if g in series] + sorted(k for k in series if ' ' in k)
     out = {
         'src': '한국부동산원 전국지가변동률조사 (월) 지역별 지가변동률',
         'table': TABLE, 'unit': '%', 'start': str(first), 'last': str(last),
@@ -170,10 +173,13 @@ def main():
     if miss:
         raise RuntimeError(f'최근 자료에서 서울·자치구를 찾지 못함: {", ".join(miss[:5])} (받은 행 {len(rows)})')
     ndong = sum(1 for k in ids if ' ' in k)
+    for g in EXTRA:
+        if g not in ids:
+            say(f'지가변동률: {g}을(를) 최근 자료에서 찾지 못함', bad=True)
     say(f'지가변동률 최근 {RECENT}개월: {pages}쪽, 서울·25개 구·동 {ndong}곳')
 
     # 2) 전체 기간이 아직 없는 지역은 지역별로 2006.01부터 (서울·구 먼저, 동은 시간 한도 안에서)
-    todo = [k for k in ['서울'] + GU if k not in full_keys] + sorted(k for k in ids if ' ' in k and k not in full_keys)
+    todo = [k for k in ['서울'] + GU + [g for g in EXTRA if g in ids] if k not in full_keys] + sorted(k for k in ids if ' ' in k and k not in full_keys)
     done, failed = 0, []
     for k in todo:
         if ' ' in k and time.time() - t0 > MINUTES * 60:

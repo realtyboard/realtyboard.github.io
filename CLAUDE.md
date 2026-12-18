@@ -24,6 +24,7 @@
   - `seoul_expos.yml`: 타입별 세대수(`scripts/seoul_expos.py`, 전유공유면적표 약 2천만 줄). XML로 받음(JSON은 22자리 일련번호가 뭉개져 호가 합쳐짐). 전체 집계 때 호 단위 기준본 base.csv.gz를 Release에 남기고, 이후 전체는 다시 받지 않음. 매일 04:23 KST에 WORK_DTTM(작업일시) 조건으로 그날 바뀐 줄만 받음(1분 안팎). 변경분은 Release `bldg-expos`의 delta.csv.gz에 쌓고, 변경분이 닿은 단지만 기준본+변경분으로 다시 세어 `data/bldg_types.json` 갱신. 진행 상태 `data/bldg_types_inc.json`. 전체 다시 받기는 수동 실행 때 full 체크(수십 시간, 블록 이어받기·자동 재실행).
   - `geo.yml`: 04:47 KST 단지 위치 좌표(`scripts/vworld_geo.py` → `data/geo.json` {_meta, g:{지번키:[x,y,'p'|'s']}, miss}). 카카오 로컬 API(KAKAO_KEY, 카카오 앱에서 '카카오맵' 사용 설정 필요) — 브이월드는 해외(GitHub) IP를 막아 안 씀. 새 단지만 변환, 못 찾은 지번은 30일 뒤 재시도. 45분 단위·200건마다 저장·남으면 자동 재실행, 입력 `limit`.
   - `update.yml`·`bldg.yml`은 concurrency `rt-update` 공유(대기 실행은 1개만 남음).
+- 상업업무용 서울 밖 지역(2026-12-18 사용자 요청): 부천시만 추가(인천 제물포구는 보류). `scripts/update.py` EXTRA — 구 자리에 '부천시'로 저장, 부천은 시기별 지역코드(41190·41192·41194·41196·41195·41197·41199)를 매달 모두 조회하고 코드끼리 겹친 거래는 한 번만 셈. 처음 한 번 2006.01부터 받고 `site/data/regions.json`에 기록. 화면은 '지역' 선택(서울/부천시), 기본 서울이라 서울 25개 구 표현은 그대로. 지가변동률은 `land_update.py` EXTRA(경기>부천시, 시 단위).
 - 고가 아파트 탭 비교 기간 기능은 꺼 둠(2026-12-05 사용자 요청). `site/lux/index.html`의 `const CMP=false`를 true로 바꾸면 비교 기간 입력·증감·비교 열·프리셋 'vs' 문구가 모두 돌아옴.
 - 아파트 탭 기간 비교(전년 동기 등 증감)도 꺼 둠(2026-12-05). `site/apt/index.html`의 `const CMPON=false`를 true로 바꾸면 돌아옴.
 - 아파트 탭 최근 매매 거래 목록도 꺼 둠(2026-12-06). `site/apt/index.html`의 `const RECON=false`를 true로 바꾸면 돌아옴.

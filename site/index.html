@@ -114,6 +114,7 @@ a{color:inherit}
 
   <div class="filters" id="filters">
     <label>유형<select id="f-kind"></select></label>
+    <label>지역<select id="f-sido"><option value="서울">서울</option></select></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
     <label>건물 유형<select id="f-ptype"><option value="">전체</option><option value="일반">일반건물(통건물)</option><option value="집합">집합건물(구분소유)</option></select></label>
@@ -243,7 +244,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const PY=3.305785;
 const LANDK=['상업업무용','토지','단독다가구','공장창고'];
 let ALL=[],FILES=[],EXTRA=[],BASE=null,SAMPLE=true,SHOWN=100;
-const S={kind:'',ptype:'',gu:'',dong:'',use:'',from:'',to:'',min:'',max:'',basis:'auto',exC:true,exS:false,q:'',sort:'date',dir:-1};
+const S={sido:'서울',kind:'',ptype:'',gu:'',dong:'',use:'',from:'',to:'',min:'',max:'',basis:'auto',exC:true,exS:false,q:'',sort:'date',dir:-1};
 
 /* ---------- 포맷 ---------- */
 const nf=(v,d=0)=>v==null||!isFinite(v)?'—':v.toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -326,9 +327,11 @@ async function save(){try{const d=await idb();d.transaction('kv','readwrite').ob
 async function load(){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get('extra2');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
 
 /* ---------- 기본 탑재 데이터 ---------- */
+// 지역: 서울 25개 구 밖 추가 지역은 구 자리에 시 이름(부천시)이 들어 있음
+const SIDO_OF=g=>g==='부천시'?'부천시':'서울';
 function decodePart(P,out,kind){const D=P.dict,C=P.cols;
   for(let i=0;i<P.n;i++){const d=String(C.date[i]),date=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
-    out.push({kind,ptype:D.ptype[C.ptype[i]],gu:D.gu[C.gu[i]],dong:D.dong[C.dong[i]],jibun:C.jibun[i],name:'',use:D.use[C.use[i]],zone:D.zone[C.zone[i]],
+    const gu=D.gu[C.gu[i]];out.push({kind,ptype:D.ptype[C.ptype[i]],gu,sido:SIDO_OF(gu),dong:D.dong[C.dong[i]],jibun:C.jibun[i],name:'',use:D.use[C.use[i]],zone:D.zone[C.zone[i]],
       amt:C.amt[i],bldg:C.bldg[i],land:C.land[i],date,ym:date.slice(0,7),buyer:D.buyer[C.buyer[i]],seller:D.seller[C.seller[i]],
       cancel:!!C.cancel[i],share:!!C.share[i],built:D.built[C.built[i]],deal:D.deal[C.deal[i]],floor:D.floor[C.floor[i]]})}}
 async function loadBase(){
@@ -344,6 +347,7 @@ async function loadLand(){try{const r=await fetch('data/land.json',{cache:'no-ca
   if(d&&d.rates&&d.rates['서울'])LAND={...d,st:d.start.slice(0,4)+'-'+d.start.slice(4,6),lastM:d.last.slice(0,4)+'-'+d.last.slice(4,6)}}catch(e){}}
 const mIdx=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5));
 function landArea(){if(!LAND)return null;const R=LAND.rates;
+  if(S.sido!=='서울')return R[S.sido]?{key:S.sido,label:S.sido,fb:S.dong?`${S.dong}: 부동산원 동 단위 자료 없음 → ${S.sido} 기준`:''}:null;
   if(S.dong&&R[`${S.gu} ${S.dong}`])return{key:`${S.gu} ${S.dong}`,label:`${S.gu} ${S.dong}`,fb:''};
   if(S.gu&&R[S.gu])return{key:S.gu,label:S.gu,fb:S.dong?`${S.dong}: 부동산원 동 단위 자료 없음 → ${S.gu} 기준`:''};
   return{key:'서울',label:'서울',fb:S.gu?`${S.gu}: 부동산원 자료 없음 → 서울 기준`:''}}
@@ -378,7 +382,7 @@ const uniq=a=>[...new Set(a.filter(Boolean))];
 function fill(sel,vals,cur,all){sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(v)}</option>`).join('')}
 function resetFilters(){
   const kinds=uniq(ALL.map(r=>r.kind));S.kind=kinds.includes('상업업무용')?'상업업무용':kinds[0]||'';
-  S.gu=S.dong=S.use='';S.min=S.max='';
+  S.gu=S.sido==='서울'?'':S.sido;S.dong=S.use='';S.min=S.max='';
   S.ptype=ALL.some(r=>r.kind===S.kind&&r.ptype==='일반')?'일반':'';
   const yms=ALL.map(r=>r.ym).sort();S.to=yms[yms.length-1]||'';
   const d=S.to?new Date(+S.to.slice(0,4),+S.to.slice(5)-12,1):null;S.from=d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):'';
@@ -388,8 +392,9 @@ function resetFilters(){
 function syncSelects(){
   const kinds=uniq(ALL.map(r=>r.kind));fill($('#f-kind'),kinds,S.kind,'전체 유형');
   const hasP=ALL.some(r=>(!S.kind||r.kind===S.kind)&&(r.ptype==='일반'||r.ptype==='집합'));$('#f-ptype').value=S.ptype;$('#f-ptype').disabled=!hasP;if(!hasP)S.ptype='';
-  const k=ALL.filter(r=>(!S.kind||r.kind===S.kind)&&(!S.ptype||r.ptype===S.ptype));
-  fill($('#f-gu'),uniq(k.map(r=>r.gu)).sort(),S.gu,'서울 전체');
+  const sd=uniq(ALL.map(r=>r.sido||'서울')).sort((a,b)=>(b==='서울')-(a==='서울')||a.localeCompare(b));$('#f-sido').innerHTML=sd.map(v=>`<option${v===S.sido?' selected':''}>${esc(v)}</option>`).join('');$('#f-sido').disabled=sd.length<2;
+  const k=ALL.filter(r=>(r.sido||'서울')===S.sido&&(!S.kind||r.kind===S.kind)&&(!S.ptype||r.ptype===S.ptype));
+  if(S.sido==='서울')fill($('#f-gu'),uniq(k.map(r=>r.gu)).sort(),S.gu,'서울 전체');else{$('#f-gu').innerHTML=`<option>${esc(S.sido)}</option>`}$('#f-gu').disabled=S.sido!=='서울';
   fill($('#f-dong'),S.gu?uniq(k.filter(r=>r.gu===S.gu).map(r=>r.dong)).sort():[],S.dong,S.gu?'구 전체':'구를 먼저 선택');
   const uc={};k.forEach(r=>{if(r.use)uc[r.use]=(uc[r.use]||0)+1});
   fill($('#f-use'),Object.keys(uc).sort((a,b)=>uc[b]-uc[a]).slice(0,20),S.use,'전체 용도');
@@ -400,7 +405,7 @@ function basisOf(){if(S.basis!=='auto')return S.basis;if(S.ptype==='집합')retu
 const pyOf=(r,b)=>{const a=b==='land'?r.land:r.bldg;return a>0?r.amt/(a/PY):null};
 function filtered(noGeo){
   const mn=S.min===''?null:+S.min*1e4,mx=S.max===''?null:+S.max*1e4;
-  return ALL.filter(r=>(!S.kind||r.kind===S.kind)&&(!S.ptype||r.ptype===S.ptype)&&(noGeo||!S.gu||r.gu===S.gu)&&(noGeo||!S.dong||r.dong===S.dong)&&(!S.use||r.use===S.use)
+  return ALL.filter(r=>(r.sido||'서울')===S.sido&&(!S.kind||r.kind===S.kind)&&(!S.ptype||r.ptype===S.ptype)&&(noGeo||!S.gu||r.gu===S.gu)&&(noGeo||!S.dong||r.dong===S.dong)&&(!S.use||r.use===S.use)
     &&(!S.from||r.ym>=S.from)&&(!S.to||r.ym<=S.to)&&(mn==null||r.amt>=mn)&&(mx==null||r.amt<=mx)&&!(S.exC&&r.cancel)&&!(S.exS&&r.share));
 }
 function agg(rows,b){
@@ -550,8 +555,8 @@ function renderList(rows,b){
 }
 
 /* ---------- 이벤트 ---------- */
-const bind=(id,k,ev='change',fn=v=>v)=>$(id).addEventListener(ev,e=>{S[k]=fn(e.target.type==='checkbox'?e.target.checked:e.target.value);if(k==='kind'){S.gu=S.dong=S.use='';S.ptype=ALL.some(r=>r.kind===S.kind&&r.ptype==='일반')?'일반':''}if(k==='ptype')S.use='';if(k==='gu')S.dong='';SHOWN=100;render()});
-bind('#f-kind','kind');bind('#f-ptype','ptype');bind('#f-gu','gu');bind('#f-dong','dong');bind('#f-use','use');bind('#f-from','from');bind('#f-to','to');
+const bind=(id,k,ev='change',fn=v=>v)=>$(id).addEventListener(ev,e=>{S[k]=fn(e.target.type==='checkbox'?e.target.checked:e.target.value);if(k==='sido'){S.gu=S.sido==='서울'?'':S.sido;S.dong=''}if(k==='kind'){S.gu=S.sido==='서울'?'':S.sido;S.dong=S.use='';S.ptype=ALL.some(r=>r.kind===S.kind&&r.ptype==='일반')?'일반':''}if(k==='ptype')S.use='';if(k==='gu')S.dong='';SHOWN=100;render()});
+bind('#f-sido','sido');bind('#f-kind','kind');bind('#f-ptype','ptype');bind('#f-gu','gu');bind('#f-dong','dong');bind('#f-use','use');bind('#f-from','from');bind('#f-to','to');
 bind('#f-min','min','input');bind('#f-max','max','input');bind('#f-basis','basis');bind('#f-cancel','exC');bind('#f-share','exS');
 $('#q').addEventListener('input',e=>{S.q=e.target.value;SHOWN=100;renderList(filtered(),basisOf())});
 $('#more').onclick=()=>{SHOWN+=200;renderList(filtered(),basisOf())};
