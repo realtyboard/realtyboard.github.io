@@ -428,6 +428,11 @@ const rebLast=()=>REB?+REB.last:null;
 const mortAvg=(a,b)=>{const v=Object.entries(MORT).filter(([k])=>+k>=a&&+k<=b).map(x=>x[1]);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
 // 매매 거래금액 범위(억): 하한 초과 ~ 상한 이하. 집계는 개별 거래(tr_s)로 화면에서 직접 계산
 const priceOn=()=>(S.p0!=null||S.p1!=null)&&!S.dong;
+// 면적 범위는 아무 값이나(초과~이하). 미리 계산본은 경계(60·85·102·135) 구간뿐이라, 경계가 아닌 범위면 매매는 개별 거래로 직접 집계하고 전세·월세 합계는 그 범위를 품는 경계 구간(PB) 값을 씀
+const PBK=()=>{const r=bandR(S.band);return r?bandOf(snapLo(r[0]),snapHi(r[1])):'전체'};
+const offB=()=>S.band!=='전체'&&!S.dong&&PBK()!==S.band;
+const ixOn=()=>priceOn()||(offB()&&S.view==='s');
+const pbL=()=>PBK()==='전체'?'전체 면적':'전용 '+PBK();
 const pIn=p=>(S.p0==null||p>S.p0*1e4)&&(S.p1==null||p<=S.p1*1e4);
 const ek=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:2});
 const priceL=()=>S.p0!=null&&S.p1!=null?`${ek(S.p0)}억 초과 ${ek(S.p1)}억 이하`:S.p0!=null?`${ek(S.p0)}억 초과`:`${ek(S.p1)}억 이하`;
@@ -459,9 +464,9 @@ const lowU=(n,h)=>n>0&&n<3?`<span class="low" title="표본 ${n}건">${h}</span>
 const per=()=>PER.find(p=>p.id===S.per);
 const regKey=()=>S.dong?S.gu+'|'+S.dong:S.gu||'서울';
 const place=()=>S.dong?`${S.gu} ${S.dong}`:S.gu||'서울';
-function getP(key,pk,band,raw){if(!pk)return null;if(key.includes('|'))return DG?.Pd[key]?.['전체']?.[pk]||null;const b=C.P[key]?.[band||S.band]?.[pk]||null;
-  if(raw||!priceOn()||!b||PRCK!==prcKey()||(band&&band!==S.band))return b;const q=PRC.PP[key]?.[pk];return q?{...b,...q}:b}
-function getM(key){if(key.includes('|'))return DG?.Md[key]?.['전체']||null;const b=C.M[key]?.[S.band]||null;if(!priceOn()||!b||PRCK!==prcKey())return b;const q=PRC.MP[key];return q?{...b,...q}:b}
+function getP(key,pk,band,raw){if(!pk)return null;if(key.includes('|'))return DG?.Pd[key]?.['전체']?.[pk]||null;const b=C.P[key]?.[band||PBK()]?.[pk]||null;
+  if(raw||!ixOn()||!b||PRCK!==prcKey()||(band&&band!==PBK()))return b;const q=PRC.PP[key]?.[pk];return q?{...b,...q}:b}
+function getM(key){if(key.includes('|'))return DG?.Md[key]?.['전체']||null;const b=C.M[key]?.[PBK()]||null;if(!ixOn()||!b||PRCK!==prcKey())return b;const q=PRC.MP[key];return q?{...b,...q}:b}
 const wshare=p=>p&&(p.jn+p.wn)>0?p.wn/(p.jn+p.wn):null;
 const cr=p=>p&&(p.sn+p.cn)>0?p.cn/(p.sn+p.cn):null;
 
@@ -487,22 +492,22 @@ function saveURL(){const q=new URLSearchParams();if(S.view!=='s')q.set('v',S.vie
   const u=location.pathname+(q.toString()?'?'+q:'')+location.hash;if(u!==location.pathname+location.search+location.hash)history.replaceState(null,'',u)}
 function loadURL(){const q=new URLSearchParams(location.search);if(!q.toString())return;const n=x=>{const y=parseFloat(x);return Number.isFinite(y)&&y>0?y:null};
   if(['s','j','w'].includes(q.get('v')))S.view=q.get('v');if(C.gus.includes(q.get('gu')))S.gu=q.get('gu');if(S.gu&&q.get('dong'))S.dong=q.get('dong');
-  {const b=q.get('band'),r=bandR(b);if(r&&bandOf(...r)===b&&r.every(v=>AST.includes(v)))S.band=b}if(S.view==='s'){S.p0=n(q.get('p0'));S.p1=n(q.get('p1'));if(S.p0!=null&&S.p1!=null&&S.p1<=S.p0)S.p1=null;PRR.set(S.p0,S.p1)}
+  {const b=q.get('band'),r=bandR(b);if(r&&bandOf(...r)===b)S.band=b}if(S.view==='s'){S.p0=n(q.get('p0'));S.p1=n(q.get('p1'));if(S.p0!=null&&S.p1!=null&&S.p1<=S.p0)S.p1=null;PRR.set(S.p0,S.p1)}
   if(PER.some(x=>x.id===q.get('per')))S.per=q.get('per');if(S.band!=='전체'||S.p0!=null||S.p1!=null)$('.filters').classList.add('mfo')}
 let DGP=null;   // 동 자료는 자치구를 고를 때만 불러옴(첫 화면 가볍게)
 function needDG(){if(DG||DGP)return;DGP=get('data/site_dong.json').then(j=>{DG=j;render()}).catch(()=>{DGP=null;toast('동 자료를 불러오지 못했습니다')})}
 function render(){if(S.gu&&!DG)needDG();
   if(!C)return;syncFilters();saveURL();mfSync();
   const p=per(),key=regKey(),cur=getP(key,p.k),cmp=getP(key,p.c),V=VIEW[S.view];
-  const bandL=(S.band==='전체'||S.dong?'':` 전용 ${S.band}`)+(priceOn()?` 거래금액 ${priceL()}`:'');
+  const hb=offB()&&S.view!=='s'?PBK():S.band,bandL=(hb==='전체'||S.dong?'':` 전용 ${hb}`)+(priceOn()?` 거래금액 ${priceL()}`:'');
   if(S.dong&&!DG){$('#headline').textContent='동 자료 불러오는 중';return}
-  if(!S.dong&&S.band!=='전체'&&!C.P['서울']?.[S.band]){$('#headline').textContent='면적 범위 자료 불러오는 중';loadB2();return}
-  if(priceOn()&&PRCK!==prcKey()){buildPRC();return}
+  if(!S.dong&&PBK()!=='전체'&&!C.P['서울']?.[PBK()]){$('#headline').textContent='면적 범위 자료 불러오는 중';loadB2();return}
+  if(ixOn()&&PRCK!==prcKey()){buildPRC();return}
   if(!cur){$('#headline').textContent=`${place()}: 해당 기간 거래가 없습니다`;$('#kpis').innerHTML='';return}
   const n=cur[V.cnt],nc=cmp?.[V.cnt],v=cur[V.val],vc=cmp?.[V.val];
   $('#headline').textContent=`${place()}${bandL} 아파트 ${V.n} ${p.l} ${nf(n)}건`+(p.c?`, ${p.cl} 대비 ${sg(chg(n,nc))} · ${V.valL} ${sg(chg(v,vc))}`:` · ${V.valL} ${V.fmt(v)}`);
-  $('#scope').textContent=['계약일 기준',S.view==='s'?'해제 거래 제외':'',p.c?`비교: ${p.cl}`:'',S.dong?'동 단위는 전체 면적·전체 금액 기준':'',priceOn()?'금액 범위는 매매 지표에만 적용(전세·월세는 전체 기준)':''].filter(Boolean).join(' · ');
-  const lowK=n=>n>0&&n<10?`표본 ${n}건 (10건 미만)`:'',noP=priceOn()?'금액 범위 미적용 · 전체 기준':'';
+  $('#scope').textContent=['계약일 기준',S.view==='s'?'해제 거래 제외':'',p.c?`비교: ${p.cl}`:'',S.dong?'동 단위는 전체 면적·전체 금액 기준':'',priceOn()?'금액 범위는 매매 지표에만 적용(전세·월세는 전체 기준)':'',offB()?(S.view==='s'?`구성·전월세는 ${pbL()} 기준`:`합계는 ${pbL()} 기준 · 단지 목록은 전용 ${S.band}`):''].filter(Boolean).join(' · ');
+  const lowK=n=>n>0&&n<10?`표본 ${n}건 (10건 미만)`:'',noP=priceOn()?'금액 범위 미적용 · 전체 기준':offB()?`${pbL()} 기준`:'';
   const K=[['매매 건수',nf(cur.sn)+'건',chg(cur.sn,cmp?.sn),'%'],
     ['매매 중위 평당가',pyf(cur.sq),chg(cur.sq,cmp?.sq),'%',lowK(cur.sn)],
     ['매매 중위 거래가',eok(cur.sp),chg(cur.sp,cmp?.sp),'%',lowK(cur.sn)],
@@ -574,7 +579,7 @@ function renderCompare(){
   $('#cmp-title').textContent=byDong?`${S.gu} 법정동별 비교`:'자치구별 비교';
   if(byDong&&!DG){$('#cmp').innerHTML='<tbody><tr><td class="loading">동 자료 불러오는 중</td></tr></tbody>';return}
   const keys=byDong?DG.dongs.filter(d=>d.startsWith(S.gu+'|')):C.gus;
-  const row=(k,lab)=>{const a=getP(k,p.k,byDong?'전체':S.band),b=getP(k,p.c,byDong?'전체':S.band);if(!a)return null;
+  const row=(k,lab)=>{const a=getP(k,p.k,byDong?'전체':PBK()),b=getP(k,p.c,byDong?'전체':PBK());if(!a)return null;
     const ix=IXON&&V!=='w'?rebChg(V==='s'?'sale':'jeonse',...perRange(p.k),k):null;
     if(V==='s')return{k,lab,cnt:a.sn,c1:chg(a.sn,b?.sn),v1:a.sp,v2:a.sq,c2:chg(a.sq,b?.sq),v3:cr(a),ix};
     if(V==='j')return{k,lab,cnt:a.jn,c1:chg(a.jn,b?.jn),v1:a.jp,v2:a.jq,c2:chg(a.jq,b?.jq),v3:a.jr,ix};
@@ -807,7 +812,7 @@ const BANDR=new Proxy({},{get:(_,b)=>bandR(b)});
 let B2=null,B2L=null;
 function loadB2(){if(B2L)return B2L;B2L=get('data/site_band2.json').then(j=>{B2=j;for(const[reg,o]of Object.entries(j.P))Object.assign(C.P[reg]||(C.P[reg]={}),o);
   for(const[reg,o]of Object.entries(j.M))Object.assign(C.M[reg]||(C.M[reg]={}),o);render()}).catch(()=>{B2L=null;toast('면적 범위 자료를 불러오지 못했습니다')});return B2L}
-function setArea(lo,hi){lo=snapLo(lo);hi=snapHi(hi);if(hi!=null&&lo!=null&&hi<=lo)hi=null;if(hi===0)hi=null;
+function setArea(lo,hi){lo=lo==null||!(lo>0)?null:Math.round(lo);hi=hi==null||!(hi>0)?null:Math.round(hi);if(hi!=null&&lo!=null&&hi<=lo)hi=null;
   S.band=bandOf(lo,hi);{const r=bandR(S.band)||[0,1e9];$('#f-a0').value=r[0]||'';$('#f-a1').value=r[1]>=1e9?'':r[1]}$('#f-ap').value='';S.shown=100;render()}
 async function loadTrd(kind,gi){if(TRD[kind][gi])return TRD[kind][gi];
   const J=await get(`data/tr_${kind}_g${String(gi).padStart(2,'0')}.json`),g=C.gus[gi],out=[];
