@@ -281,6 +281,7 @@ a{color:inherit}
   <h2>주요 단지</h2>
   <p class="sub" id="rk-sub">자료 불러오는 중</p>
   <div class="fsel"><div class="seg2" id="rk-u" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="rk-sort" class="note">정렬 기준</label><select id="rk-sort"></select><input id="rk-q" type="search" placeholder="단지명·동 검색" aria-label="주요 단지에서 단지명·동 검색" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1;min-width:180px"></div>
+  <div class="fsel" id="rk-f" style="margin-top:8px;align-items:center"><span class="note">준공</span><input id="rk-b0" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-b1" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note" style="margin-left:10px">세대수</span><input id="rk-h0" type="number" inputmode="numeric" placeholder="이상" aria-label="세대수 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-h1" type="number" inputmode="numeric" placeholder="이하" aria-label="세대수 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></div>
   <div id="rk-pins"></div>
   <div class="cards" id="rk-cards"><p class="loading">불러오는 중</p></div>
   <div class="toolrow"><button class="btn" id="rk-more" type="button">더 보기</button></div>
@@ -841,6 +842,10 @@ async function renderRank(){
   const br=S.band!=='전체'?BANDR[S.band]:null,pr=kind==='s'&&(S.p0!=null||S.p1!=null);
   const aOk=a=>!br||(a>br[0]&&a<=br[1]),pOk=p=>!pr||pIn(p);
   RKT=gis.flatMap(gi=>TRD[kind][gi]).filter(t=>!S.dong||t.d===S.dong);
+  // 단지 조건(준공연도·세대수, 이상~이하): 준공 = 실거래 신고 건축년도, 세대수 = 건축물대장. 세대수 조건을 걸면 대장 정보 없는 단지는 빠짐(건수 표시)
+  const nv=id=>{const x=$(id).value.trim();return x===''?null:+x},b0=nv('#rk-b0'),b1=nv('#rk-b1'),h0=nv('#rk-h0'),h1=nv('#rk-h1'),hOn=h0!=null||h1!=null;let hMiss=new Set();
+  const fOk=t=>{const y=+t.b;if(b0!=null&&!(y>=b0))return false;if(b1!=null&&!(y<=b1))return false;if(hOn){const h=bInfo(t.k)?.h;if(!h){hMiss.add(t.k);return false}if(h0!=null&&h<h0)return false;if(h1!=null&&h>h1)return false}return true};
+  const rgL=(a,b,u,lo,hi)=>a!=null&&b!=null?`${a}~${b}${u}`:a!=null?`${a}${u} ${lo}`:b!=null?`${b}${u} ${hi}`:'',fL=[rgL(b0,b1,'년','이후','이전'),rgL(h0,h1,'세대','이상','이하')].filter(Boolean).map((x,i)=>x).join(' · ').replace(/^(\d)/,'준공 $1');
   const qw=($('#rk-q').value||'').trim().split(/\s+/).filter(Boolean),qOk=t=>!qw.length||qw.every(w=>(t.n+' '+t.g+' '+t.d+' '+t.j).includes(w));
   // 카드
   if(!v.rank.some(([k])=>k===RK.sort))RK.sort=v.rank[0][0];
@@ -865,9 +870,9 @@ async function renderRank(){
   const cc=(c,st,full)=>{const pin=RKPINS.includes(c.k);return`<div class="card" role="button" tabindex="0" data-k="${esc(c.k)}"><b>${esc(c.n)}</b><span class="m">${esc(c.g)} ${esc(c.d)} ${esc(c.j)} · ${esc(c.b)}년${bInfo(c.k)?.h?' · '+nf(bInfo(c.k).h)+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · ${mid(st)}</span><span class="v">${RK.sort==='mna'?`최저 ${v.pf(st.mn)} · `:''}최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${st.top.t.t}㎡형)</span>`:''}</span>${ptL(st)}${tyRows(c,full)}<button type="button" class="pin" data-pin="${esc(c.k)}" aria-pressed="${pin}" aria-label="관심 단지 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const tc=(t,st)=>{const k=t.k+'#'+t.t,pin=RKPINS.includes(k);return`<div class="card" role="button" tabindex="0" data-k="${esc(t.k)}" data-t="${t.t}"><b>${esc(t.n)} <span style="font-weight:600">${t.t}㎡형</span></b><span class="m">${esc(t.g)} ${esc(t.d)} ${esc(t.j)} · ${esc(t.b)}년${bTy(t.k,t.t)?' · '+nf(bTy(t.k,t.t))+'세대':''}</span><span class="v">조회 ${v.nm} ${nf(st.n)}건 · 중위 ${lowU(st.n,v.pf(st.mp))}</span><span class="v">${RK.sort==='mna'?`최저 ${v.pf(st.mn)} · `:''}최고 ${v.pf(st.mx)}${st.top?` <span class="m">(${dstr(st.top.d)})</span>`:''}</span>${ptL(st)}<button type="button" class="pin" data-pin="${esc(k)}" aria-pressed="${pin}" aria-label="관심 타입 ${pin?'해제':'추가'}">${pin?'★':'☆'}</button></div>`};
   const ascK=x=>x==null?-1e15:-x,key={mq:x=>x.st.mq??-1,mp:x=>x.st.mp??-1,mx:x=>x.st.mx??-1,sum:x=>x.st.sum,n:x=>x.st.n,mqa:x=>ascK(x.st.mq),mpa:x=>ascK(x.st.mp),mna:x=>ascK(x.st.mn)}[RK.sort],ty=RK.unit==='ty';
-  const list=(ty?RKT.filter(qOk).map(t=>({t,st:tyS(t)})):Object.values(CXM).filter(c=>qOk({...c,n:c.n})).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
+  const list=(ty?RKT.filter(t=>qOk(t)&&fOk(t)).map(t=>({t,st:tyS(t)})):Object.values(CXM).filter(c=>qOk({...c,n:c.n})&&fOk(c)).map(c=>({c,st:cxS(c)}))).filter(x=>x.st.n>0).sort((a,b)=>key(b)-key(a)||b.st.n-a.st.n);
   const fl=(S.band!=='전체'?` · 전용 ${S.band}`:'')+(pr?` · 거래금액 ${priceL()}`:'');
-  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm}${fl} · ${$('#rk-sort').selectedOptions[0].text} 순 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색)':''} · 선정 판단 없음 · ※ 3건 미만`;
+  $('#rk-sub').textContent=`${place()} · ${ymTxt(m0,m1)} ${v.nm}${fl} · ${$('#rk-sort').selectedOptions[0].text} 순 ${nf(list.length)}${ty?'개 타입':'개 단지'}${qw.length?' (검색)':''}${fL?' · '+fL:''}${hMiss.size?` (세대수 정보 없는 단지 ${nf(hMiss.size)}곳 제외)`:''} · 선정 판단 없음 · ※ 3건 미만`;
   const pins=RKPINS.map(k=>{const[lk,py]=k.split('#');if(py){const t=RKT.find(t=>t.k===lk&&t.t===+py);return t?tc(t,tyS(t)):''}return CXM[lk]?cc(CXM[lk],cxS(CXM[lk]),1):''}).filter(Boolean);
   $('#rk-pins').innerHTML=pins.length?`<h3>내 관심 단지·타입${S.gu?' ('+esc(S.gu)+(S.dong?' '+esc(S.dong):'')+' 안)':''}</h3><div class="cards${pins.length&&RKPINS.some(k=>!k.includes('#'))?' cx':''}">${pins.join('')}</div><h3>자동 정렬</h3>`:'';
   $('#rk-cards').classList.toggle('cx',!ty);
@@ -945,6 +950,7 @@ $('#pk-per').onchange=e=>{S.per=e.target.value;RK.pkn=20;render()};
 ['#pk0','#pk1'].forEach(i=>$(i).onchange=()=>{const m=x=>x?+x.replace('-',''):0;let a=m($('#pk0').value),b=m($('#pk1').value);if(a&&b&&a>b){[a,b]=[b,a];$('#pk0').value=String(a).slice(0,4)+'-'+String(a).slice(4);$('#pk1').value=String(b).slice(0,4)+'-'+String(b).slice(4)}RK.pkP=[a,b];RK.pkn=20;renderRank()});
 $('#pk-clr').onclick=()=>{$('#pk0').value='';$('#pk1').value='';RK.pkP=[0,0];RK.pkn=20;renderRank()};
 let rkT;$('#rk-q').oninput=()=>{clearTimeout(rkT);rkT=setTimeout(()=>{RK.cshown=12;renderRank()},250)};
+['#rk-b0','#rk-b1','#rk-h0','#rk-h1'].forEach(id=>$(id).oninput=$('#rk-q').oninput);
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{RK.pk=b.dataset.m;RK.pkn=20;renderRank()});
 $('#pk-sort').onchange=e=>{RK.pks=e.target.value;renderRank()};
 $('#pk-dir').onchange=e=>{RK.pkDir=e.target.checked;renderRank()};
