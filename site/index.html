@@ -544,7 +544,9 @@ function mfSync(){const o=$('#filters').classList.contains('mfo');
 $('#mf-tg').onclick=()=>{$('#filters').classList.toggle('mfo');mfSync();window.dispatchEvent(new Event('resize'))};
 const bind=(id,k,ev='change',fn=v=>v)=>$(id).addEventListener(ev,e=>{S[k]=fn(e.target.type==='checkbox'?e.target.checked:e.target.value);if(k==='sido'){S.gu=S.sido==='서울'?'':S.sido;S.dong=''}if(k==='kind'){S.gu=S.sido==='서울'?'':S.sido;S.dong=S.use='';S.ptype=ALL.some(r=>r.kind===S.kind&&r.ptype==='일반')?'일반':''}if(k==='ptype')S.use='';if(k==='gu')S.dong='';SHOWN=100;render()});
 bind('#f-sido','sido');bind('#f-kind','kind');bind('#f-ptype','ptype');bind('#f-gu','gu');bind('#f-dong','dong');bind('#f-use','use');bind('#f-from','from');bind('#f-to','to');
-bind('#f-min','min','input');bind('#f-max','max','input');bind('#f-basis','basis');bind('#f-cancel','exC');bind('#f-share','exS');
+// 금액 칸: 글자마다 다시 그리면 휴대폰에서 입력이 끊겨, 입력이 멈춘 뒤(0.6초) 또는 칸을 벗어날 때 반영
+{let tm=null;['min','max'].forEach(k=>{const el=$('#f-'+k),go=()=>{clearTimeout(tm);if(S[k]===el.value)return;S[k]=el.value;SHOWN=100;render()};
+  el.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(go,600)});el.addEventListener('change',go);el.addEventListener('keydown',e=>{if(e.key==='Enter')go()})})}bind('#f-basis','basis');bind('#f-cancel','exC');bind('#f-share','exS');
 $('#q').addEventListener('input',e=>{S.q=e.target.value;SHOWN=100;renderList(filtered(),basisOf())});
 $('#more').onclick=()=>{SHOWN+=200;renderList(filtered(),basisOf())};
 $('#file').addEventListener('change',e=>{if(e.target.files.length)addFiles([...e.target.files]);e.target.value=''});
