@@ -16,7 +16,7 @@
 - main에 직접 push해도 된다(사용자 허락). push 전에 항상 `git pull --rebase origin main` — 다른 세션과 Actions 실행도 같은 저장소에 커밋한다.
 
 ## 구조
-- GitHub Pages(Actions 배포): `/`(상업용, 다른 세션 담당), `/apt/`(아파트), `/lux/`(고가 아파트). 소스는 `site/`.
+- GitHub Pages(Actions 배포): `/`(상업용), `/apt/`(아파트), `/lux/`(고가 아파트). 소스는 `site/`.
 - `site/apt/data`, `site/lux/data`는 git에 없음 — 배포 때 만들어진다. 화면 확인은 배포된 사이트나 실데이터를 받아서 한다.
 - 워크플로
   - `update.yml`: 매일 06:07 KST 실거래 갱신+배포. `site/`·`scripts/`·워크플로 push 때는 데이터를 새로 받지 않고 다시 빌드·배포만. update→deploy 두 job.
@@ -25,6 +25,7 @@
   - `geo.yml`: 04:47 KST 단지 위치 좌표(`scripts/vworld_geo.py` → `data/geo.json` {_meta, g:{지번키:[x,y,'p'|'s']}, miss}). 카카오 로컬 API(KAKAO_KEY, 카카오 앱에서 '카카오맵' 사용 설정 필요) — 브이월드는 해외(GitHub) IP를 막아 안 씀. 새 단지만 변환, 못 찾은 지번은 30일 뒤 재시도. 45분 단위·200건마다 저장·남으면 자동 재실행, 입력 `limit`.
   - `update.yml`·`bldg.yml`은 concurrency `rt-update` 공유(대기 실행은 1개만 남음).
 - 상업업무용 서울 밖 지역(2026-12-18 사용자 요청): 부천시만 추가(인천 제물포구는 보류). `scripts/update.py` EXTRA — 구 자리에 '부천시'로 저장, 부천은 시기별 지역코드(41190·41192·41194·41196·41195·41197·41199)를 매달 모두 조회하고 코드끼리 겹친 거래는 한 번만 셈. 처음 한 번 2006.01부터 받고 `site/data/regions.json`에 기록. 화면은 '지역' 선택(서울/부천시), 기본 서울이라 서울 25개 구 표현은 그대로. 지가변동률은 `land_update.py` EXTRA(경기>부천시, 시 단위).
+- 상업업무용 화면 정리(2026-12-19, 아파트 탭 방식): 탭 아래 바로가기 메뉴, 필터 6칸(유형·지역·자치구·법정동·시작월·종료월) + '상세 필터'(건물 유형·용도·금액·평당가 기준·해제/지분, 접힘·요약 표시), 섹션 순서 요약 → 지역별 비교·금액대·주체 → 거래 목록 → 데이터 안내 → 상담 메모. 지역별 비교 중위값 10건 미만 ※, 금액대 '초과~이하'. cmp-sub·band-sub 숨김.
 - 고가 아파트 탭 비교 기간 기능은 꺼 둠(2026-12-05 사용자 요청). `site/lux/index.html`의 `const CMP=false`를 true로 바꾸면 비교 기간 입력·증감·비교 열·프리셋 'vs' 문구가 모두 돌아옴.
 - 아파트 탭 기간 비교(전년 동기 등 증감)도 꺼 둠(2026-12-05). `site/apt/index.html`의 `const CMPON=false`를 true로 바꾸면 돌아옴.
 - 아파트 탭 최근 매매 거래 목록도 꺼 둠(2026-12-06). `site/apt/index.html`의 `const RECON=false`를 true로 바꾸면 돌아옴.

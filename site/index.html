@@ -55,6 +55,18 @@ h2{font-size:24px;line-height:1.2;margin-bottom:6px}
 .legend em{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#10201c;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;display:none;z-index:2}
 .note{font-size:13px;color:var(--muted)}
+.jump{position:sticky;top:0;z-index:30;background:#003a32;border-bottom:1px solid rgba(255,255,255,.12)}
+.jump .in{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.jump .in::-webkit-scrollbar{display:none}
+.jump a{flex:none;color:#e6f5c8;text-decoration:none;font-size:14px;padding:12px 10px;white-space:nowrap;border-bottom:2px solid transparent}
+.jump a:hover,.jump a:focus-visible{border-bottom-color:#e6f5c8;outline:none}
+[id]{scroll-margin-top:56px}
+.mfbar{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-2px 0 0}
+.mftg{font:inherit;font-size:14px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#e6f5c8;cursor:pointer}
+.mftg[aria-expanded=true]{background:rgba(230,245,200,.12)}
+.mfsum{font-size:13px;color:#e6f5c8}.mfsum b{color:#fff}
+.filters:not(.mfo) .mf{display:none}
+.lown{color:var(--muted)}
 .top .note{color:#b9d6cb;margin:8px 0 0}
 .grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -100,7 +112,7 @@ a{color:inherit}
 <div class="drop" id="drop">파일을 놓으면 바로 분석합니다<br><small>실거래가 공개시스템 CSV · 엑셀 (매매)</small></div>
 <div class="toast" id="toast"></div>
 
-<header class="band top" id="top">
+<header class="band top" style="padding-bottom:12px">
 <div class="wrap">
   <div class="bar1">
     <div class="brand"><nav class="nav"><a href="./" aria-current="page">상업업무용</a><a href="apt/">아파트</a><a href="lux/">고가 아파트</a></nav></div>
@@ -111,20 +123,25 @@ a{color:inherit}
       <button class="btn ghost" id="clear" type="button">올린 파일 지우기</button>
     </div>
   </div>
-
+</div>
+</header>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#cmp-title">지역별 비교</a><a href="#h-band">금액대·주체</a><a href="#list">거래 목록</a><a href="#sources">데이터 안내</a><a href="#memo-sec">상담 메모</a></div></nav>
+<section class="band top" id="top" style="padding-top:18px">
+<div class="wrap">
   <div class="filters" id="filters">
     <label>유형<select id="f-kind"></select></label>
     <label>지역<select id="f-sido"><option value="서울">서울</option></select></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
-    <label>건물 유형<select id="f-ptype"><option value="">전체</option><option value="일반">일반건물(통건물)</option><option value="집합">집합건물(구분소유)</option></select></label>
-    <label>건물 용도<select id="f-use"></select></label>
     <label>계약 시작월<input type="month" id="f-from"></label>
     <label>계약 종료월<input type="month" id="f-to"></label>
-    <label>최소 금액(억)<input type="number" id="f-min" inputmode="decimal" min="0" placeholder="0"></label>
-    <label>최대 금액(억)<input type="number" id="f-max" inputmode="decimal" min="0" placeholder="제한 없음"></label>
-    <label>평당가 기준<select id="f-basis"><option value="auto">자동</option><option value="land">대지(토지)면적</option><option value="bldg">건물(전용·연)면적</option></select></label>
-    <label class="checks"><span><input type="checkbox" id="f-cancel" checked>해제 거래 제외</span><span><input type="checkbox" id="f-share">지분 거래 제외</span></label>
+    <div class="mfbar"><button type="button" class="mftg" id="mf-tg" aria-expanded="false">상세 필터 · 건물·용도·금액 ▾</button><span class="mfsum" id="mf-sum"></span></div>
+    <label class="mf">건물 유형<select id="f-ptype"><option value="">전체</option><option value="일반">일반건물(통건물)</option><option value="집합">집합건물(구분소유)</option></select></label>
+    <label class="mf">건물 용도<select id="f-use"></select></label>
+    <label class="mf">최소 금액(억)<input type="number" id="f-min" inputmode="decimal" min="0" placeholder="0"></label>
+    <label class="mf">최대 금액(억)<input type="number" id="f-max" inputmode="decimal" min="0" placeholder="제한 없음"></label>
+    <label class="mf">평당가 기준<select id="f-basis"><option value="auto">자동</option><option value="land">대지(토지)면적</option><option value="bldg">건물(전용·연)면적</option></select></label>
+    <label class="checks mf"><span><input type="checkbox" id="f-cancel" checked>해제 거래 제외</span><span><input type="checkbox" id="f-share">지분 거래 제외</span></label>
   </div>
 
   <div class="headline">
@@ -141,39 +158,30 @@ a{color:inherit}
       <div class="fig2"><svg id="svg2" role="img" aria-label="한국부동산원 지가 누적 변동률"></svg></div>
     </div>
   </div>
-  <p class="note">계약일 기준. 신고기한(계약 후 30일) 때문에 흐리게 표시한 최근 2개월은 건수가 적게 잡히며, 제목의 증감 비교에서는 빼고 계산합니다.<span id="land-note"></span></p>
+  <p class="note">계약일 기준 · 흐린 최근 2개월은 신고 진행 중(증감 계산 제외)<span id="land-note"></span></p>
   <div class="files" id="files"></div>
 </div>
-</header>
+</section>
 
 <section class="band" id="compare">
 <div class="wrap grid2">
   <div>
     <h2 id="cmp-title">지역별 비교</h2>
-    <p class="sub">행을 누르면 그 지역으로 좁혀집니다.</p>
+    <p class="sub" id="cmp-sub" hidden>행을 누르면 그 지역으로 좁혀집니다.</p>
     <div class="scroll"><table id="cmp"></table></div>
   </div>
   <div>
-    <h2>금액대 분포</h2>
-    <p class="sub" id="band-sub">거래금액 구간별 건수</p>
+    <h2 id="h-band">금액대 분포</h2>
+    <p class="sub" id="band-sub" hidden>거래금액 구간별 건수</p>
     <div class="rows" id="bands"></div>
     <h2 style="margin-top:32px">매수·매도 주체</h2>
-    <p class="sub">개인·법인 구성 (주체가 공개된 거래 기준)</p>
+    <p class="sub">주체 기재 거래 기준</p>
     <div id="parties"></div>
   </div>
 </div>
 </section>
 
-<section class="band" id="memo-sec" style="background:var(--soft)">
-<div class="wrap">
-  <h2>상담 근거 메모</h2>
-  <p class="sub">지금 걸린 필터 그대로 요약합니다. 복사해서 보고서·카톡·메일에 붙여 쓰세요.</p>
-  <pre class="memo" id="memo" style="background:var(--bg)"></pre>
-  <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button><span class="note">공개 자료 기반 참고용 집계이며 공식 통계가 아닙니다.</span></div>
-</div>
-</section>
-
-<section class="band" id="list">
+<section class="band" id="list" style="background:var(--soft)">
 <div class="wrap">
   <h2>거래 목록</h2>
   <p class="sub" id="list-sub"></p>
@@ -188,51 +196,25 @@ a{color:inherit}
 
 <section class="band" id="sources" style="border-top:1px solid var(--line)">
 <div class="wrap">
-  <h2>쓸 수 있는 공공데이터</h2>
-  <p class="sub">상담 근거로 쓸 만한 무료 공개 자료와 받는 방법입니다. <span class="tag now">지금 사용</span> 표시는 이 페이지에 바로 올릴 수 있는 자료입니다.</p>
+  <h2>데이터 안내</h2>
   <div class="src">
-    <article>
-      <h3>국토부 실거래가 공개시스템</h3>
-      <p><span class="tag now">지금 사용</span><span class="tag">파일</span></p>
-      <p>아파트·연립다세대·단독다가구·오피스텔·상업업무용·토지·공장창고 매매/전월세. 계약일 기준.</p>
-      <ol class="steps"><li><a href="https://rt.molit.go.kr" target="_blank" rel="noopener">rt.molit.go.kr</a> 접속 → <b>조건별 자료제공</b></li><li>실거래 구분(예: 상업업무용), <b>매매</b>, 계약일자(최대 1년), 서울특별시 선택</li><li>CSV 또는 엑셀 다운로드 → 이 페이지에 끌어다 놓기</li></ol>
-      <p class="use">여러 해는 1년씩 나눠 받아 함께 올리면 합쳐집니다(중복 자동 제거). 사이트는 자동수집(크롤링)을 금지하므로 반복 수집은 아래 API로.</p>
-    </article>
-    <article>
-      <h3>공공데이터포털 실거래가 API</h3>
-      <p><span class="tag">API</span><span class="tag now">지금 사용</span></p>
-      <p>같은 국토부 자료를 프로그램으로 조회. 법정동코드 앞 5자리(구) + 계약년월로 호출.</p>
-      <ol class="steps"><li><a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a> 회원가입</li><li>‘국토교통부_상업업무용 부동산 매매 실거래가 자료’ 등 필요한 API <b>활용신청</b></li><li>발급된 인증키 보관</li></ol>
-      <p class="use">상업업무용은 수집기(rt_collect)로 연결됨: 실행하면 서울 25개 구를 한 번에 받아 ‘상업업무용(매매)_API_서울_…csv’를 만들고, 그 파일을 여기에 올리면 됩니다.</p>
-    </article>
-    <article>
-      <h3>서울 열린데이터광장 · 부동산 실거래가</h3>
-      <p><span class="tag now">지금 사용</span><span class="tag">파일</span></p>
-      <p>서울시 전체 실거래를 CSV 한 파일로. 매일 갱신.</p>
-      <p><a href="https://data.seoul.go.kr/dataList/OA-21275/S/1/datasetView.do" target="_blank" rel="noopener">데이터 페이지 열기</a></p>
-      <p class="use">주거용 위주로 빠르게 서울 전체를 볼 때.</p>
-    </article>
-    <article>
-      <h3>서울시 상권분석서비스</h3>
-      <p><span class="tag">파일·API</span><span class="tag">상권 설명</span></p>
-      <p>상권별 추정매출, 점포 수·개폐업, 길단위 유동인구, 직장·상주인구, 집객시설. 추정매출은 2021년 이후만 제공.</p>
-      <p><a href="https://data.seoul.go.kr" target="_blank" rel="noopener">열린데이터광장에서 ‘상권분석서비스’ 검색</a></p>
-      <p class="use">“이 골목 매출·유동인구가 늘고 있다” 같은 상권 근거.</p>
-    </article>
-    <article>
-      <h3>한국부동산원 R-ONE 부동산통계</h3>
-      <p><span class="tag">파일·API</span><span class="tag">시장 개황</span></p>
-      <p>상업용부동산 임대동향(공실률·임대료·투자수익률), 주택가격동향, 공동주택 실거래가격지수, 거래현황.</p>
-      <p><a href="https://www.reb.or.kr/r-one/portal/" target="_blank" rel="noopener">R-ONE 열기</a></p>
-      <p class="use">공식 통계라 외부 자료에 인용하기 좋음.</p>
-    </article>
-    <article>
-      <h3>개별 물건 확인용</h3>
-      <p><span class="tag">API</span><span class="tag">물건 단위</span></p>
-      <p>건축물대장(세움터·건축HUB), 개별공시지가·토지이용계획(브이월드), 금리(한국은행 ECOS).</p>
-      <p class="use">특정 빌딩 상담 시 연면적·준공·용도·공시지가 확인.</p>
-    </article>
+    <article><h3>원천</h3><p>국토교통부 상업업무용 부동산 매매 실거래가(공공데이터포털 API), 계약일 기준. 서울 25개 구, 경기 부천시. 2006.01~.</p><p>부천시는 행정구역 개편으로 시기마다 지역코드가 달라 코드를 모두 조회하고, 겹친 거래는 한 번만 셉니다.</p></article>
+    <article><h3>지표 정의</h3><p>평당가 = 거래금액 ÷ (면적 ÷ 3.3058). 평당가 기준 '자동'은 집합건물(구분소유)이면 건물(전용)면적, 그 밖(일반건물 등)은 대지면적.</p><p>모든 값은 보정 없는 실거래 원자료의 합계·중위값입니다. 중위값은 거래 구성 변화의 영향을 받습니다.</p></article>
+    <article><h3>지가변동률</h3><p>한국부동산원 R-ONE 지가변동률(월). 고른 지역 단위(동→구→서울, 부천시는 시 단위)로, 자료가 없으면 한 단계 위 지역 값을 씁니다. 그래프·요약은 기간 시작부터 누적.</p></article>
+    <article><h3>표본 수 표시</h3><p>지역별 비교의 중위값은 거래 10건 미만이면 회색과 ※로 표시합니다. 값은 그대로 둡니다.</p></article>
+    <article><h3>기간과 주의</h3><p>매일 오전 6시경 최근 3개월을 다시 받아 갱신합니다. 신고기한(계약 후 30일) 때문에 최근 1~2개월은 건수가 적게 잡히고, 해제가 나중에 반영될 수 있습니다. 해제 거래는 기본 제외.</p><p>공개 자료 기반 참고용 집계로, 한국부동산원 공식 통계(신고일 기준)와 다를 수 있습니다.</p></article>
+    <article><h3>파일 올리기</h3><p><a href="https://rt.molit.go.kr" target="_blank" rel="noopener">rt.molit.go.kr</a> 조건별 자료제공에서 받은 CSV·엑셀(매매)을 올리면 함께 집계합니다(중복 제거). 올린 파일은 이 브라우저에만 저장됩니다.</p></article>
+    <article><h3>다른 공개 자료</h3><p><a href="https://data.seoul.go.kr" target="_blank" rel="noopener">서울시 상권분석서비스</a>(추정매출·유동인구, 2021~) · <a href="https://www.reb.or.kr/r-one/portal/" target="_blank" rel="noopener">R-ONE 상업용부동산 임대동향</a>(공실률·임대료) · 건축물대장(건축HUB) · 공시지가·토지이용계획(브이월드) · 금리(한국은행 ECOS).</p></article>
   </div>
+</div>
+</section>
+
+<section class="band" id="memo-sec" style="background:var(--soft);border-top:1px solid var(--line)">
+<div class="wrap">
+  <h2>상담 근거 메모</h2>
+  <p class="sub">현재 필터 기준</p>
+  <pre class="memo" id="memo" style="background:var(--bg)"></pre>
+  <div class="toolrow"><button class="btn lime" id="copy-memo" type="button">메모 복사</button></div>
 </div>
 </section>
 
@@ -419,7 +401,7 @@ function monthsBetween(a,b){const o=[];if(!a||!b)return o;for(let m=a;m<=b&&o.le
 /* ---------- 그리기 ---------- */
 let MONTHLY=[];
 function render(){
-  syncSelects();
+  syncSelects();mfSync();
   const rows=filtered(),b=basisOf(),A=agg(rows,b);
   const place=S.dong?`${S.gu} ${S.dong}`:S.gu||'서울';const kindL=(S.kind||'전체 유형')+(S.ptype?`(${S.ptype}건물)`:'');
   const yms=rows.map(r=>r.ym).sort(),first=S.from||yms[0],lastM=S.to||yms[yms.length-1];
@@ -438,7 +420,7 @@ function render(){
   const LA=landArea();let LC=null,L12=null;
   if(LA){MONTHLY.forEach(d=>d.lr=landRate(LA.key,d.m));LC=landCum(LA.key,first,lastM);L12=landCum(LA.key,addM(LAND.lastM,-11),LAND.lastM);
     $('#lg-land').textContent=`지가 누적 변동률 · 한국부동산원 ${LA.label} (기간 시작=0%)`;
-    $('#land-note').textContent=` 아래 파란 선은 한국부동산원 지가변동률(${LA.label})을 기간 시작부터 누적한 값으로, 거래된 건물 구성과 무관한 땅값 변화입니다.${LA.fb?' '+LA.fb+'.':''} ${ymLabel(LAND.lastM)}까지 공표.`}
+    $('#land-note').textContent=` · 파란 선: 부동산원 지가 누적 변동률(${LA.label}, ${ymLabel(LAND.lastM)}까지)${LA.fb?' · '+LA.fb:''}`}
   else $('#land-note').textContent='';
   $('#land-box').classList.toggle('hide',!LA);
 
@@ -502,13 +484,13 @@ function renderCompare(b){
   $('#cmp-title').textContent=byDong?`${S.gu} 법정동별 비교`:'자치구별 비교';
   $('#cmp').className='stack';
   $('#cmp').innerHTML=`<thead><tr><th>${byDong?'법정동':'자치구'}</th><th class="n">건수</th><th class="n">거래총액</th><th class="n">중위 금액</th><th class="n">중위 평당가</th><th class="n">법인 매수</th></tr></thead><tbody>`+
-    (arr.length?arr.map(([k,a])=>`<tr class="click${(byDong?S.dong:S.gu)===k?' sel':''}" data-k="${esc(k)}"><td><b>${esc(k)}</b><div class="cellbar" style="width:${a.n/mx*100}%"></div></td><td class="n">${nf(a.n)}</td><td class="n">${eok(a.sum)}</td><td class="n">${eok(a.medAmt)}</td><td class="n">${pyf(a.medPy)}</td><td class="n">${a.corp==null?'—':nf(a.corp*100,0)+'%'}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">거래가 없습니다</td></tr>`)+'</tbody>';
+    (arr.length?arr.map(([k,a])=>`<tr class="click${(byDong?S.dong:S.gu)===k?' sel':''}" data-k="${esc(k)}"><td><b>${esc(k)}</b><div class="cellbar" style="width:${a.n/mx*100}%"></div></td><td class="n">${nf(a.n)}</td><td class="n">${eok(a.sum)}</td><td class="n${a.n<10?' lown':''}">${a.n<10?'※':''}${eok(a.medAmt)}</td><td class="n${a.n<10?' lown':''}">${a.n<10?'※':''}${pyf(a.medPy)}</td><td class="n">${a.corp==null?'—':nf(a.corp*100,0)+'%'}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">거래가 없습니다</td></tr>`)+'</tbody>';
   $('#cmp').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const k=tr.dataset.k;if(byDong)S.dong=S.dong===k?'':k;else{S.gu=k;S.dong=''}render();$('#top').scrollIntoView({behavior:'smooth'})});
 }
 function renderBands(rows,b){
   const big=b==='land';const cuts=big?[0,30,50,100,300,Infinity]:[0,10,20,30,50,Infinity];
-  const lab=(a,c)=>c===Infinity?`${a}억 이상`:a===0?`${c}억 미만`:`${a}~${c}억`;
-  const cnt=cuts.slice(0,-1).map((a,i)=>rows.filter(r=>r.amt>=a*1e4&&r.amt<cuts[i+1]*1e4).length),mx=Math.max(1,...cnt);
+  const lab=(a,c)=>c===Infinity?`${a}억 초과`:a===0?`${c}억 이하`:`${a}~${c}억`;
+  const cnt=cuts.slice(0,-1).map((a,i)=>rows.filter(r=>(a===0||r.amt>a*1e4)&&r.amt<=cuts[i+1]*1e4).length),mx=Math.max(1,...cnt);
   $('#bands').innerHTML=cnt.map((n,i)=>`<div class="rowbar"><span>${lab(cuts[i],cuts[i+1])}</span><div class="t"><div style="width:${n/mx*100}%"></div></div><span class="v">${nf(n)}건</span></div>`).join('');
 }
 function renderParties(rows){
@@ -547,7 +529,7 @@ function renderList(rows,b){
   const key={date:r=>r.date,amt:r=>r.amt,py:r=>pyOf(r,b)??-1,land:r=>r.land??-1,bldg:r=>r.bldg??-1}[S.sort];
   LIST=[...rs].sort((x,y)=>(key(x)>key(y)?1:key(x)<key(y)?-1:0)*S.dir);
   const ar=k=>S.sort===k?(S.dir<0?' ↓':' ↑'):'';
-  $('#list-sub').textContent=`${nf(LIST.length)}건 중 ${nf(Math.min(SHOWN,LIST.length))}건 표시. 머리글을 누르면 정렬됩니다.`;
+  $('#list-sub').textContent=`${nf(LIST.length)}건 중 ${nf(Math.min(SHOWN,LIST.length))}건 표시`;
   $('#tx').innerHTML=`<thead><tr><th class="sort" data-s="date">계약일${ar('date')}</th><th>유형</th><th>소재지</th><th>용도·단지</th><th class="n sort" data-s="land">대지㎡${ar('land')}</th><th class="n sort" data-s="bldg">건물㎡${ar('bldg')}</th><th class="n sort" data-s="amt">거래금액${ar('amt')}</th><th class="n sort" data-s="py">평당가${ar('py')}</th><th>준공</th><th>매수←매도</th><th>비고</th></tr></thead><tbody>`+
     LIST.slice(0,SHOWN).map(r=>`<tr><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.kind)}${r.ptype==='일반'||r.ptype==='집합'?'<br><span class="note">'+esc(r.ptype)+'</span>':''}</td><td>${esc(r.gu)} ${esc(r.dong)} ${esc(r.jibun)}</td><td>${esc([r.use,r.name,r.zone].filter(Boolean).join(' · '))}</td><td class="n">${nf(r.land,1)}</td><td class="n">${nf(r.bldg,1)}</td><td class="n"><b>${eok(r.amt)}</b></td><td class="n">${pyf(pyOf(r,b))}</td><td>${esc(r.built)}</td><td style="white-space:nowrap">${esc(r.buyer||'—')}←${esc(r.seller||'—')}</td><td>${r.cancel?'<span class="flag c">해제</span>':''}${r.share?'<span class="flag">지분</span>':''}${/직거래/.test(r.deal)?'<span class="flag">직거래</span>':''}</td></tr>`).join('')+'</tbody>';
   $('#tx').querySelectorAll('th.sort').forEach(th=>th.onclick=()=>{const s=th.dataset.s;if(S.sort===s)S.dir*=-1;else{S.sort=s;S.dir=-1}renderList(filtered(),basisOf())});
@@ -555,6 +537,11 @@ function renderList(rows,b){
 }
 
 /* ---------- 이벤트 ---------- */
+// 상세 필터 접기: 기본 접힘, 걸린 조건은 한 줄 요약
+function mfSync(){const o=$('#filters').classList.contains('mfo');
+  const sm=[S.ptype==='일반'?'일반건물':S.ptype==='집합'?'집합건물':'',S.use?'용도 '+S.use:'',S.min||S.max?`${S.min||0}~${S.max||'∞'}억`:'',S.basis==='land'?'평당가 대지':S.basis==='bldg'?'평당가 건물':'',S.exC?'':'해제 포함',S.exS?'지분 제외':''].filter(Boolean);
+  $('#mf-tg').setAttribute('aria-expanded',o);$('#mf-tg').textContent=o?'상세 필터 접기 ▴':'상세 필터 · 건물·용도·금액 ▾';$('#mf-sum').innerHTML=sm.length?'적용 중: '+sm.map(x=>'<b>'+esc(x)+'</b>').join(' · '):''}
+$('#mf-tg').onclick=()=>{$('#filters').classList.toggle('mfo');mfSync();window.dispatchEvent(new Event('resize'))};
 const bind=(id,k,ev='change',fn=v=>v)=>$(id).addEventListener(ev,e=>{S[k]=fn(e.target.type==='checkbox'?e.target.checked:e.target.value);if(k==='sido'){S.gu=S.sido==='서울'?'':S.sido;S.dong=''}if(k==='kind'){S.gu=S.sido==='서울'?'':S.sido;S.dong=S.use='';S.ptype=ALL.some(r=>r.kind===S.kind&&r.ptype==='일반')?'일반':''}if(k==='ptype')S.use='';if(k==='gu')S.dong='';SHOWN=100;render()});
 bind('#f-sido','sido');bind('#f-kind','kind');bind('#f-ptype','ptype');bind('#f-gu','gu');bind('#f-dong','dong');bind('#f-use','use');bind('#f-from','from');bind('#f-to','to');
 bind('#f-min','min','input');bind('#f-max','max','input');bind('#f-basis','basis');bind('#f-cancel','exC');bind('#f-share','exS');
