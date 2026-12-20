@@ -29,13 +29,15 @@ def fail(msg):
 def fetch(lawd, ym, page):
     q = urllib.parse.urlencode({'serviceKey': KEY, 'LAWD_CD': lawd, 'DEAL_YMD': ym, 'numOfRows': 1000, 'pageNo': page})
     last = None
-    for t in range(4):
+    # 공공데이터포털이 해외 접속에 가끔 수 분간 응답하지 않아(2026-12-18·20 시간 초과로 실패) 간격을 늘려 6번까지 다시 시도(최대 약 5분 대기)
+    for t in range(6):
         try:
             with urllib.request.urlopen(f'{URL}?{q}', timeout=40) as r:
                 return r.read().decode('utf-8')
         except Exception as e:
             last = e
-            time.sleep(3 * (t + 1))
+            if t < 5:
+                time.sleep(10 * (t + 1))
     raise last
 
 
