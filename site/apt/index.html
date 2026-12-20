@@ -209,7 +209,8 @@ a{color:inherit}
 #sheet .lfig{height:230px;margin:0}#sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #sheet .ft{margin:10px 0 0;border-top:1px solid #ccc;padding-top:5px;color:#666;font-size:9px}
 @media print{body>*:not(#sheet){display:none!important}#sheet{position:static;background:none;padding:0;overflow:visible}#sheet .sbar,#sheet .scr{display:none}#sheet .pg{box-shadow:none;margin:0;width:auto;min-height:0;padding:0}#sheet .ltip{display:none!important}@page{size:A4;margin:9mm}}
-</style></head>
+</style>
+<link rel="stylesheet" href="/report.css"></head>
 <body>
 <div class="toast" id="toast"></div>
 
@@ -242,7 +243,7 @@ a{color:inherit}
   <div class="kpis" id="kpis"></div>
 
   <div class="chartbox">
-    <div class="legend"><span><em style="background:rgba(230,245,200,.35)"></em>조회 기간</span><span id="lg-b"><em style="background:rgba(255,255,255,.12)"></em>비교 기간</span><span class="cpk" id="cpk"><span>함께 보기</span><button type="button" data-c="n" aria-pressed="true">거래 건수</button><button type="button" data-c="k" aria-pressed="false">부동산원 지수</button><button type="button" data-c="r" aria-pressed="false">금리</button></span></div>
+    <div class="legend"><span><em style="background:var(--c-shk);outline:1px solid var(--line)"></em>조회 기간</span><span id="lg-b"><em style="background:var(--c-shc);outline:1px solid var(--line)"></em>비교 기간</span><span class="cpk" id="cpk"><span>함께 보기</span><button type="button" data-c="n" aria-pressed="true">거래 건수</button><button type="button" data-c="k" aria-pressed="false">부동산원 지수</button><button type="button" data-c="r" aria-pressed="false">금리</button></span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="월별 중위가격과 거래건수"></svg><div class="tip" id="tip"></div></div>
   </div>
   <p class="note" id="chartnote" hidden></p>
@@ -588,29 +589,29 @@ function draw(){
   const yV=v=>y1+h1-(v-lo)/(hi-lo||1)*h1,yN=v=>y2+h2-v/topN*h2,yR=v=>y3+h3-v/6*h3,mort=ms.map(m=>MORT[m]??null),rs=ms.map(m=>rebS('sale')[m]??null),rj=ms.map(m=>rebS('jeonse')[m]??null),kv=[...rs,...rj].filter(fin),kLo=kv.length?Math.floor(Math.min(...kv)/10)*10:60,kHi=kv.length?Math.max(kLo+20,Math.ceil(Math.max(...kv)/10)*10):120,yK=v=>y4+h4-(v-kLo)/(kHi-kLo)*h4;
   let s='';const p=per();
   const shade=(pk,fill)=>{if(!pk)return;const[a,b]=perRange(pk),i0=ms.findIndex(m=>m>=a),i1=ms.findLastIndex(m=>m<=b);if(i0<0||i1<i0)return;
-    s+=`<rect x="${pl+i0*bw}" y="${pt-6}" width="${(i1-i0+1)*bw}" height="${H-pt-pb+6}" fill="${fill}"/>`};
-  shade(p.c,'rgba(255,255,255,.08)');shade(p.k,'rgba(230,245,200,.2)');
-  const grid=(y,t)=>`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.14)"/><text x="${pl-6}" y="${y+4}" fill="#b9d6cb" font-size="11" text-anchor="end">${t}</text>`;
+    s+=`<rect x="${pl+i0*bw}" y="${pt-6}" width="${(i1-i0+1)*bw}" height="${H-pt-pb+6}" style="fill:${fill}"/>`};
+  shade(p.c,'var(--c-shc)');shade(p.k,'var(--c-shk)');
+  const grid=(y,t)=>`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" style="stroke:var(--c-grid)"/><text x="${pl-6}" y="${y+4}" style="fill:var(--c-ax)" font-size="11" text-anchor="end">${t}</text>`;
   for(let v=lo;v<=hi+1e-9;v+=sv)s+=grid(yV(v),nf(v));
   if(CP.n)for(let v=0;v<=topN;v+=st)s+=grid(yN(v),narrow&&v>=1000?nf(v/1000,0)+'k':nf(v));
   if(CP.r)for(const v of[0,3,6])s+=grid(yR(v),v+'%');
   if(CP.k)for(const v of[kLo,(kLo+kHi)/2,kHi])s+=grid(yK(v),v);
   // 칸 제목 = 그 칸의 범례(색 표시 + 이름 + 단위)
-  const T=(y,h)=>`<text x="${pl}" y="${y}" fill="#cfe5dc" font-size="12">${h}</text>`,G=(c,g)=>`<tspan fill="${c}" font-weight="700">${g}</tspan> `;
-  s+=T(y1-6,`${G('#ff9f8f','━')}${esc(V.valL)} (${S.view==='w'?'만원':'만원/3.3㎡'})`)+(CP.n?T(y2-8,`${G('#e6f5c8','■')}${esc(V.n)} 건수`):'')
-    +(CP.r?T(y3-8,`${G('#9dc8f7','━')}기준금리  ${G('#f2c14e','━')}주담대 금리 (%)`):'')
+  const T=(y,h)=>`<text x="${pl}" y="${y}" style="fill:var(--c-tx)" font-size="12">${h}</text>`,G=(c,g)=>`<tspan style="fill:${c}" font-weight="700">${g}</tspan> `;
+  s+=T(y1-6,`${G('var(--c-line)','━')}${esc(V.valL)} (${S.view==='w'?'만원':'만원/3.3㎡'})`)+(CP.n?T(y2-8,`${G('var(--c-bar)','■')}${esc(V.n)} 건수`):'')
+    +(CP.r?T(y3-8,`${G('var(--c-rate)','━')}기준금리  ${G('var(--c-mort)','━')}주담대 금리 (%)`):'')
     +(!CP.k?'':T(y4-8,REB?(narrow?`${G('#7fe3c9','━')}매매 ${G('#7fe3c9','┅')}전세 · 부동산원 ${esc(rebArea())} (${REB.base})`:`${G('#7fe3c9','━')}매매  ${G('#7fe3c9','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base})`):'가격지수 (준비 중)'));
   if(REB&&CP.k){const ln=(arr,dash)=>{let d='',pn=false;arr.forEach((v,i)=>{if(!fin(v)){pn=false;return}d+=(pn?'L':'M')+x(i).toFixed(1)+','+yK(v).toFixed(1);pn=true});return `<path d="${d}" fill="none" stroke="#7fe3c9" stroke-width="2"${dash?' stroke-dasharray="5 3"':''}/>`};s+=ln(rj,1)+ln(rs,0);const li=rs.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yK(rs[li])+14}" fill="#7fe3c9" font-size="11">${nf(rs[li],1)}</text>`}
 
-  if(CP.n)cnt.forEach((c,i)=>{s+=`<rect x="${x(i)-bw*.36}" y="${yN(c)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,y2+h2-yN(c))}" rx="1.5" fill="#e6f5c8" opacity="${i===N-1?.45:.9}"/>`});
+  if(CP.n)cnt.forEach((c,i)=>{s+=`<rect x="${x(i)-bw*.36}" y="${yN(c)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,y2+h2-yN(c))}" rx="1.5" style="fill:var(--c-bar)" opacity="${i===N-1?.45:.9}"/>`});
   let d='',pen=false;val.forEach((v,i)=>{if(!fin(v)){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+','+yV(v).toFixed(1);pen=true});
-  s+=`<path d="${d}" fill="none" stroke="#ff9f8f" stroke-width="2" stroke-linejoin="round"/>`;
+  s+=`<path d="${d}" fill="none" style="stroke:var(--c-line)" stroke-width="2" stroke-linejoin="round"/>`;
   if(CP.r){let rd='';rate.forEach((r,i)=>{const xa=pl+i*bw,xb=xa+bw,yy=yR(r).toFixed(1);rd+=(i?'L':'M')+xa.toFixed(1)+','+yy+'L'+xb.toFixed(1)+','+yy});
-  s+=`<path d="${rd}" fill="none" stroke="#9dc8f7" stroke-width="2"/>`;
-  {let md='',pn=false;mort.forEach((v,i)=>{if(!fin(v)){pn=false;return}md+=(pn?'L':'M')+x(i).toFixed(1)+','+yR(v).toFixed(1);pn=true});s+=`<path d="${md}" fill="none" stroke="#f2c14e" stroke-width="2"/>`;
-   const li=mort.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yR(mort[li])+4}" fill="#f2c14e" font-size="11">${rf(mort[li])}</text>`}
-  if(!narrow)s+=`<text x="${W-pr+4}" y="${yR(rate[N-1])+4}" fill="#9dc8f7" font-size="11">${rf(rate[N-1])}</text>`}
-  ms.forEach((m,i)=>{if(m%100===1&&(!narrow||(Math.floor(m/100)%2===1)))s+=`<text x="${pl+i*bw}" y="${H-8}" fill="#b9d6cb" font-size="11">${narrow?"'"+String(m).slice(2,4):String(m).slice(0,4)}</text>`});
+  s+=`<path d="${rd}" fill="none" style="stroke:var(--c-rate)" stroke-width="2"/>`;
+  {let md='',pn=false;mort.forEach((v,i)=>{if(!fin(v)){pn=false;return}md+=(pn?'L':'M')+x(i).toFixed(1)+','+yR(v).toFixed(1);pn=true});s+=`<path d="${md}" fill="none" style="stroke:var(--c-mort)" stroke-width="2"/>`;
+   const li=mort.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yR(mort[li])+4}" style="fill:var(--c-mort)" font-size="11">${rf(mort[li])}</text>`}
+  if(!narrow)s+=`<text x="${W-pr+4}" y="${yR(rate[N-1])+4}" style="fill:var(--c-rate)" font-size="11">${rf(rate[N-1])}</text>`}
+  ms.forEach((m,i)=>{if(m%100===1&&(!narrow||(Math.floor(m/100)%2===1)))s+=`<text x="${pl+i*bw}" y="${H-8}" style="fill:var(--c-ax)" font-size="11">${narrow?"'"+String(m).slice(2,4):String(m).slice(0,4)}</text>`});
   s+=`<line id="cx" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="#fff" stroke-opacity=".5" class="hide"/><rect x="${pl}" y="${pt}" width="${iw}" height="${H-pt-pb}" fill="transparent" id="hit"/>`;
   svg.innerHTML=s;
   const cx=svg.querySelector('#cx');

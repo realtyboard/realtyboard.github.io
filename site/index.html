@@ -28,7 +28,7 @@ h2{font-size:24px;line-height:1.2;margin-bottom:6px}
 .top .muted{color:#b9d6cb}
 .bar1{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .brand{font-weight:700;font-size:15px}
-.nav{display:flex;flex-wrap:wrap;gap:4px}.nav a{color:#e6f5c8;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;min-height:36px;display:inline-flex;align-items:center}.nav a:hover{background:rgba(255,255,255,.1)}.nav a[aria-current]{background:#e6f5c8;color:#0c2a23}
+.nav{display:flex;flex-wrap:wrap;gap:4px}.nav a{color:#e6f5c8;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;min-height:36px;display:inline-flex;align-items:center}.nav a:hover{background:rgba(255,255,255,.1)}.nav a[aria-current]{background:var(--c-bar);color:#0c2a23}
 .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;font-size:13px}
 .chip.sample{background:var(--coral);color:#2a0d07;font-weight:700}
 .btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -107,7 +107,8 @@ a{color:inherit}
 .hide{display:none!important}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.rowbar{grid-template-columns:6em minmax(0,1fr) 4em}}
 @media(prefers-reduced-motion:no-preference){.fig svg rect.b{transition:opacity .2s}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+</style>
+<link rel="stylesheet" href="/report.css"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <div class="drop" id="drop">파일을 놓으면 바로 분석합니다<br><small>실거래가 공개시스템 CSV · 엑셀 (매매)</small></div>
 <div class="toast" id="toast"></div>
@@ -151,10 +152,10 @@ a{color:inherit}
   <div class="kpis" id="kpis"></div>
 
   <div class="chartbox" id="trend">
-    <div class="legend"><span><em style="background:#e6f5c8"></em>월별 거래건수</span><span><em style="background:#ff9f8f;height:3px;width:16px;vertical-align:3px"></em><span id="lg-line">중위 평당가</span></span></div>
+    <div class="legend"><span><em style="background:var(--c-bar)"></em>월별 거래건수</span><span><em style="background:var(--c-line);height:3px;width:16px;vertical-align:3px"></em><span id="lg-line">중위 평당가</span></span></div>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="월별 거래건수와 중위 평당가"></svg><div class="tip" id="tip"></div></div>
     <div id="land-box" class="hide">
-      <div class="legend" style="margin-top:10px"><span><em style="background:#9dc8f7;height:3px;width:16px;vertical-align:3px"></em><span id="lg-land">지가 누적 변동률</span></span></div>
+      <div class="legend" style="margin-top:10px"><span><em style="background:var(--c-rate);height:3px;width:16px;vertical-align:3px"></em><span id="lg-land">지가 누적 변동률</span></span></div>
       <div class="fig2"><svg id="svg2" role="img" aria-label="한국부동산원 지가 누적 변동률"></svg></div>
     </div>
   </div>
@@ -443,17 +444,17 @@ const svg=$('#svg'),fig=$('#fig'),tip=$('#tip');
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   const narrow=W<520,pl=narrow?30:44,pr=narrow?10:66,pt=14,pb=28,iw=W-pl-pr,ih=H-pt-pb;
-  const D=MONTHLY;if(!D.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#cfe5dc" text-anchor="middle" font-size="15">표시할 거래가 없습니다</text>`;return}
+  const D=MONTHLY;if(!D.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" style="fill:var(--c-tx)" text-anchor="middle" font-size="15">표시할 거래가 없습니다</text>`;return}
   const mxN=Math.max(1,...D.map(d=>d.n)),pys=D.map(d=>d.py).filter(v=>v!=null),mxP=pys.length?Math.max(...pys)*1.1:1,mnP=pys.length?Math.min(...pys)*0.85:0;
   const nice=v=>{const p=10**Math.floor(Math.log10(v)),f=v/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p};const stepN=nice(mxN/4),topN=Math.ceil(mxN/stepN)*stepN;
   const bw=iw/D.length,x=i=>pl+i*bw+bw/2,yN=v=>pt+ih-v/topN*ih,yP=v=>pt+ih-(v-mnP)/(mxP-mnP||1)*ih;
   let s='';
-  for(let v=0;v<=topN;v+=stepN){s+=`<line x1="${pl}" x2="${W-pr}" y1="${yN(v)}" y2="${yN(v)}" stroke="rgba(255,255,255,.14)"/><text x="${pl-6}" y="${yN(v)+4}" fill="#b9d6cb" font-size="11" text-anchor="end">${v}</text>`}
-  if(pys.length&&!narrow)for(let i=0;i<=3;i++){const v=mnP+(mxP-mnP)*i/3;s+=`<text x="${W-pr+6}" y="${yP(v)+4}" fill="#ffb4a6" font-size="11">${esc(pyf(v).replace('/평',''))}</text>`}
-  D.forEach((d,i)=>{const h=ih-(yN(d.n)-pt);s+=`<rect class="b" x="${x(i)-bw*.36}" y="${yN(d.n)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,h)}" rx="2" fill="#e6f5c8" opacity="${i>=D.length-2?.55:.9}"/>`;
-    const every=Math.ceil(D.length/(narrow?4:8));if(i%every===0||i===D.length-1)s+=`<text x="${x(i)}" y="${H-8}" fill="#b9d6cb" font-size="11" text-anchor="middle">${narrow?d.m.slice(2).replace('-','.'):ymLabel(d.m)}</text>`});
+  for(let v=0;v<=topN;v+=stepN){s+=`<line x1="${pl}" x2="${W-pr}" y1="${yN(v)}" y2="${yN(v)}" style="stroke:var(--c-grid)"/><text x="${pl-6}" y="${yN(v)+4}" style="fill:var(--c-ax)" font-size="11" text-anchor="end">${v}</text>`}
+  if(pys.length&&!narrow)for(let i=0;i<=3;i++){const v=mnP+(mxP-mnP)*i/3;s+=`<text x="${W-pr+6}" y="${yP(v)+4}" style="fill:var(--c-line)" font-size="11">${esc(pyf(v).replace('/평',''))}</text>`}
+  D.forEach((d,i)=>{const h=ih-(yN(d.n)-pt);s+=`<rect class="b" x="${x(i)-bw*.36}" y="${yN(d.n)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,h)}" rx="2" style="fill:var(--c-bar)" opacity="${i>=D.length-2?.55:.9}"/>`;
+    const every=Math.ceil(D.length/(narrow?4:8));if(i%every===0||i===D.length-1)s+=`<text x="${x(i)}" y="${H-8}" style="fill:var(--c-ax)" font-size="11" text-anchor="middle">${narrow?d.m.slice(2).replace('-','.'):ymLabel(d.m)}</text>`});
   const pts=D.map((d,i)=>d.py==null?null:[x(i),yP(d.py)]);let path='',pen=false;pts.forEach(p=>{if(!p){pen=false;return}path+=(pen?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1);pen=true});
-  s+=`<path d="${path}" fill="none" stroke="#ff9f8f" stroke-width="2.5" stroke-linejoin="round"/>`+pts.map(p=>p?`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#ff9f8f"/>`:'').join('');
+  s+=`<path d="${path}" fill="none" style="stroke:var(--c-line)" stroke-width="2.5" stroke-linejoin="round"/>`+pts.map(p=>p?`<circle cx="${p[0]}" cy="${p[1]}" r="3" style="fill:var(--c-line)"/>`:'').join('');
   s+=`<rect id="hit" x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent"/>`;
   svg.innerHTML=s;
   const cum=drawLand(D,W,pl,pr,bw,x,narrow);
@@ -467,13 +468,13 @@ function drawLand(D,W,pl,pr,bw,x,narrow){
   if(!LAND||$('#land-box').classList.contains('hide')){svg2.innerHTML='';return null}
   const H=svg2.clientHeight;if(!H)return null;const pt=10,pb=8,ih=H-pt-pb;
   let f=1,any=false;const cum=D.map(d=>{if(d.lr==null)return any&&d.m<=LAND.lastM?(f-1)*100:null;f*=1+d.lr/100;any=true;return(f-1)*100});
-  const vs=cum.filter(v=>v!=null);if(!vs.length){svg2.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#cfe5dc" text-anchor="middle" font-size="13">이 기간 지가변동률 자료가 없습니다</text>`;return cum}
+  const vs=cum.filter(v=>v!=null);if(!vs.length){svg2.innerHTML=`<text x="${W/2}" y="${H/2}" style="fill:var(--c-tx)" text-anchor="middle" font-size="13">이 기간 지가변동률 자료가 없습니다</text>`;return cum}
   let lo=Math.min(0,...vs),hi=Math.max(0,...vs);if(hi-lo<1){const c=(hi+lo)/2;lo=c-.5;hi=c+.5}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
   const y=v=>pt+ih-(v-lo)/(hi-lo)*ih;let s='';
-  [lo+pad,0,hi-pad].filter((v,i,a)=>a.findIndex(w=>Math.abs(w-v)<(hi-lo)*.15)===i).forEach(v=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${Math.abs(v)<1e-9?.3:.12})"/><text x="${pl-6}" y="${y(v)+4}" fill="#9dc8f7" font-size="11" text-anchor="end">${narrow?nf(v,0):pp(v).replace('+','')}</text>`});
+  [lo+pad,0,hi-pad].filter((v,i,a)=>a.findIndex(w=>Math.abs(w-v)<(hi-lo)*.15)===i).forEach(v=>{s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--c-grid)"/><text x="${pl-6}" y="${y(v)+4}" style="fill:var(--c-rate)" font-size="11" text-anchor="end">${narrow?nf(v,0):pp(v).replace('+','')}</text>`});
   let path='',pen=false;cum.forEach((v,i)=>{if(v==null){pen=false;return}path+=(pen?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1);pen=true});
-  s+=`<path d="${path}" fill="none" stroke="#9dc8f7" stroke-width="2.5" stroke-linejoin="round"/>`;
-  const li=cum.reduce((m,v,i)=>v!=null?i:m,-1);if(li>=0&&!narrow)s+=`<circle cx="${x(li)}" cy="${y(cum[li])}" r="3.5" fill="#9dc8f7"/><text x="${Math.min(W-4,x(li)+6)}" y="${y(cum[li])-6}" fill="#9dc8f7" font-size="12" text-anchor="${x(li)>W-pr-30?'end':'start'}">${pp(cum[li])}</text>`;
+  s+=`<path d="${path}" fill="none" style="stroke:var(--c-rate)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const li=cum.reduce((m,v,i)=>v!=null?i:m,-1);if(li>=0&&!narrow)s+=`<circle cx="${x(li)}" cy="${y(cum[li])}" r="3.5" style="fill:var(--c-rate)"/><text x="${Math.min(W-4,x(li)+6)}" y="${y(cum[li])-6}" style="fill:var(--c-rate)" font-size="12" text-anchor="${x(li)>W-pr-30?'end':'start'}">${pp(cum[li])}</text>`;
   svg2.innerHTML=s;return cum}
 const ro=new ResizeObserver(draw);ro.observe(fig);
 
@@ -495,7 +496,7 @@ function renderBands(rows,b){
 }
 function renderParties(rows){
   const part=(f)=>{const c={};rows.forEach(r=>{const v=r[f];if(v&&v!=='-'){const k=v.includes('법인')?'법인':v.includes('개인')?'개인':'기타';c[k]=(c[k]||0)+1}});return c};
-  const col={'개인':'#9cc9bb','법인':'#00463c','기타':'#ff9f8f'};
+  const col={'개인':'var(--c-bar)','법인':'var(--bar)','기타':'var(--c-line)'};
   const one=(t,c)=>{const tot=Object.values(c).reduce((a,b)=>a+b,0);if(!tot)return`<p class="note">${t}: 공개된 주체 정보 없음</p>`;
     return`<div style="margin-bottom:14px"><b style="font-size:14px">${t}</b><div class="stackbar">${['개인','법인','기타'].map(k=>c[k]?`<div style="width:${c[k]/tot*100}%;background:${col[k]}" title="${k} ${c[k]}건"></div>`:'').join('')}</div><span class="note">${['개인','법인','기타'].filter(k=>c[k]).map(k=>`${k} ${nf(c[k]/tot*100,0)}% (${nf(c[k])}건)`).join(' · ')}</span></div>`};
   $('#parties').innerHTML=one('매수자',part('buyer'))+one('매도자',part('seller'));

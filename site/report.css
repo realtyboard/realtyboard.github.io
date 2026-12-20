@@ -1,0 +1,105 @@
+/* 세 탭 공통 화면 스타일(2026-12-20): 보고서·신문 데이터면 방식
+   흰 종이 바탕 · 검은 글자 · 가는 선으로 구분 · 강조색은 하나(시세선) · 둥근 모서리·알약 버튼·색 판 없음 · 제목은 명조
+   각 페이지 <style> 뒤에 불러와 덮어씀. 차트 색은 아래 --c-* 변수로(스크립트에서 var(--c-*) 사용) */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap');
+:root{
+  --bg:light-dark(#fcfbf8,#121513);--ink:light-dark(#151716,#e9eae6);--muted:light-dark(#62655f,#a3a7a0);
+  --line:light-dark(#dedbd3,#2d312e);--soft:light-dark(#f3f1eb,#1a1e1b);
+  --rule:light-dark(#151716,#e9eae6);--acc:light-dark(#b83a12,#ff9a7a);
+  --bar:light-dark(#3d4a44,#9fb1a8);--green2:var(--ink);--lime:var(--ink);
+  --c-tx:var(--muted);--c-ax:var(--muted);--c-grid:var(--line);
+  --c-bar:light-dark(#b9b5aa,#4b504c);--c-line:var(--acc);--c-rate:light-dark(#2563a8,#8fbbe8);--c-mort:light-dark(#a8741a,#e3b65a);
+  --c-shk:light-dark(rgba(21,23,22,.07),rgba(233,234,230,.10));--c-shc:light-dark(rgba(21,23,22,.035),rgba(233,234,230,.05));
+  --serif:'Noto Serif KR','Nanum Myeongjo',serif;
+}
+body{background:var(--bg);color:var(--ink);border-top:4px solid var(--rule)}
+
+/* 머리·탭 */
+.top,.top.hd,.top.tp2{background:var(--bg)!important;color:var(--ink)}
+.top .muted,.muted,.top .note{color:var(--muted)}
+.hd{padding-top:14px;padding-bottom:0}
+.brand{font-weight:700}
+.nav{gap:0}
+.nav a{color:var(--muted);border-radius:0;padding:8px 14px 8px 0;margin-right:14px;font-size:15px;border-bottom:2px solid transparent;min-height:40px}
+.nav a:hover{background:none;color:var(--ink)}
+.nav a[aria-current]{background:none!important;color:var(--ink)!important;font-weight:700;border-bottom-color:var(--rule)}
+.chip{background:none;border:0;border-radius:0;padding:0;color:var(--muted);font-size:12px}
+.files .chip{background:none}
+.jump{background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--rule)}
+.jump a{color:var(--muted);font-size:13.5px;padding:11px 10px 10px}
+.jump .in a:first-child{padding-left:0}
+.jump a:hover,.jump a:focus-visible{color:var(--ink);border-bottom-color:var(--rule)}
+
+/* 필터 */
+.filters label,.per label,.rg,.pd,.vrow,.vrow .note{color:var(--muted)}
+.filters select,.filters input,.top select,.top input{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:2px;color-scheme:light dark}
+.filters select:hover,.top select:hover{border-color:var(--muted)}
+.filters select option,.top select option{background:var(--bg);color:var(--ink)}
+.rng i{color:var(--muted)}
+.seg{border:1px solid var(--rule);border-radius:2px}
+.seg button{background:transparent;color:var(--ink)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mftg{border-radius:2px;border:1px solid var(--line);color:var(--ink);font-size:13.5px}
+.mftg[aria-expanded=true]{background:var(--soft)}
+.mfsum{color:var(--muted)}.mfsum b{color:var(--ink)}
+.rg{background:none;border:1px solid var(--line);border-radius:2px}
+.rgh i,.pdh i{color:var(--muted)}
+.dr-track{background:var(--line);height:2px;top:19px}
+.dr-fill{background:var(--ink)}
+.dr>input[type=range]::-webkit-slider-thumb{background:var(--bg);border:2px solid var(--ink);box-shadow:none;width:22px;height:22px;margin-top:4px}
+.dr>input[type=range]::-moz-range-thumb{background:var(--bg);border:2px solid var(--ink);box-shadow:none}
+.drs{color:var(--muted)}
+.checks input,.per .chk input{accent-color:var(--ink)}
+.filters .checks{color:var(--ink)}
+.per fieldset{border:1px solid var(--line);border-radius:2px}
+.per legend{color:var(--ink)}
+.pbtn{border-radius:2px;border:1px solid var(--line);color:var(--ink)}
+.pbtn:hover{background:var(--soft)}
+.xbase{background:none;border-left:3px solid var(--rule);border-radius:0;color:var(--ink);padding:2px 0 2px 10px}.xbase b{color:var(--ink)}
+
+/* 제목·핵심 수치 */
+h1,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.22}
+h2{font-size:23px}
+.band:not(.top){border-top:1px solid var(--line)}
+.band:not(.top) h2{padding-top:12px;border-top:3px solid var(--rule);display:inline-block}
+section.band{background:transparent!important}
+.kpis{border-top:2px solid var(--rule)}
+.kpi{border-bottom:1px solid var(--line)}
+
+.kpi b{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi span,.kpi small{color:var(--muted)}
+.kpi i{color:var(--muted)}
+.kpi i.dn{color:var(--dn,#2563a8)}
+.chartbox{background:none;border-radius:0;padding:12px 0 4px;border-top:1px solid var(--line)}
+.legend,.lg-note,.cpk>span{color:var(--muted)}
+.cpk button{border-radius:2px;border:1px solid var(--line);color:var(--ink)}
+.cpk button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* 버튼·카드·표 */
+.btn{border-radius:2px}
+.btn.lime{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.ghost{border-color:var(--line)}
+.seg2{border-radius:2px!important}
+.seg2 button[aria-pressed=true],.typebar button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.typebar button,.tychips button{border-radius:2px}
+.tychips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{border-radius:2px;background:var(--bg);border-color:var(--line)}
+.card:hover{border-color:var(--muted)}
+.card[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.lotbtn[aria-pressed=true]{border-color:var(--ink)}
+.mini div,.facts div,.sumline{background:none;border:1px solid var(--line);border-radius:2px}
+.memo{border-radius:2px;background:var(--bg)}
+.tag,.flag{border-radius:2px}
+.tag.now{background:var(--ink);color:var(--bg)}
+th{color:var(--muted);border-bottom:1px solid var(--rule)}
+tr.tot td{background:none;border-bottom:1px solid var(--rule)}
+tr.sel td,tr.click:hover td{background:var(--soft)}
+.cellbar{border-radius:0;opacity:.6}
+.rowbar .t,.stackbar{border-radius:0}
+.lmap,.rkmap{border-radius:2px}
+.tip{border-radius:2px;box-shadow:0 2px 10px rgba(0,0,0,.18);border:1px solid var(--line)}
+.toast{border-radius:2px}
+input[type=search]{border-radius:2px!important}
+td.a,th.a{background:none!important}
