@@ -160,6 +160,10 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 .loading,.empty{color:var(--muted);font-size:14px;padding:16px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}
 .card{position:relative;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 44px 12px 14px;cursor:pointer;min-height:44px;display:grid;gap:2px}
+.rkmap{height:540px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px;position:relative;z-index:0}
+@media(max-width:600px){.rkmap{height:420px}}
+.rkn{background:#e4572e;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;line-height:20px;text-align:center;font:700 12px/20px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#f-mapw[hidden]{display:none}
 .card:hover{border-color:var(--bar)}.card[aria-pressed=true]{border-color:var(--bar);box-shadow:inset 0 0 0 1px var(--bar)}
 .card b{font-size:16px}.card .m{font-size:13px;color:var(--muted)}.card .v{font-size:14px;font-variant-numeric:tabular-nums}
 .pin{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:8px;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
@@ -274,7 +278,8 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 <div class="wrap">
   <h2>주요 단지</h2>
   <p class="sub" id="feat-sub"></p>
-  <div class="fsel"><div class="seg2" id="f-cu" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="f-rank" class="note">정렬 기준</label><select id="f-rank"></select><input id="f-cq" type="search" placeholder="단지명·동 검색" aria-label="주요 단지에서 단지명·동 검색" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1;min-width:180px"></div>
+  <div class="fsel"><div class="seg2" id="f-cu" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="f-rank" class="note">정렬 기준</label><select id="f-rank"></select><input id="f-cq" type="search" placeholder="단지명·동 검색" aria-label="주요 단지에서 단지명·동 검색" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1;min-width:180px"><button type="button" class="btn" id="f-mapb" aria-pressed="false">지도로 보기</button></div>
+  <div id="f-mapw" hidden><div class="rkmap" id="f-map"></div><p class="note" id="f-mapn"></p></div>
   <div id="pins"></div>
   <div class="cards" id="cards"><p class="loading">불러오는 중</p></div>
   <div class="toolrow"><button class="btn" id="cmore" type="button">더 보기</button></div>
@@ -647,9 +652,31 @@ function renderFeat(){
   $('#cards').classList.toggle('cx',!ty);
   $('#cards').innerHTML=rk.length?rk.slice(0,S.cshown).map(x=>ty?tcard(x.t,x.st):card(x.c,x.st)).join(''):`<p class="empty">조회 기간에 ${v.nm} 거래된 ${ty?'타입':'단지'}이 없습니다</p>`;
   $('#cmore').classList.toggle('hide',rk.length<=S.cshown);
-  document.querySelectorAll('#feat .card').forEach(el=>{const go=e=>{const r=e&&e.target.closest('.tyl li[data-t],.tyl li[data-ty]'),ty=r?r.dataset.ty:el.dataset.ty;if(ty){S.sel=+ty;S.full=false;renderFeat();renderTypes();pop('dwrap');renderDetail()}else{if(S.cx!==el.dataset.k)S.cxT=null;S.cx=el.dataset.k;S.cxFull=false;renderFeat();pop('cxwrap');renderCx()}};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
+  document.querySelectorAll('#feat .card').forEach(el=>{const go=e=>{const r=e&&e.target.closest('.tyl li[data-t],.tyl li[data-ty]'),ty=r?r.dataset.ty:el.dataset.ty;featOpen(ty?+ty:null,el.dataset.k)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
+  if(FM.on)featMap(rk,ty,v);
   document.querySelectorAll('#feat .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;PINS=PINS.includes(k)?PINS.filter(x=>x!==k):[...PINS,k];savePins();renderFeat();if(S.cx===k)renderCx()});
 }
+
+function featOpen(ty,k){if(ty!=null){S.sel=ty;S.full=false;renderFeat();renderTypes();pop('dwrap');renderDetail()}else{if(S.cx!==k)S.cxT=null;S.cx=k;S.cxFull=false;renderFeat();pop('cxwrap');renderCx()}}
+// 주요 단지 지도(아파트 탭과 같은 방식): 지금 정렬 결과 상위 100곳, 1~20위는 번호, 나머지는 작은 점. 좌표는 아파트 탭 geo.json
+const FM={on:false,map:null,ly:null,fit:null},FMN=100;
+async function featMap(list,ty,v){const box=$('#f-map');await loadGeo();let L;try{L=await loadLeaflet()}catch(e){box.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다.</p>';return}
+  if(!FM.on)return;
+  if(!ty)document.querySelectorAll('#cards .card > b').forEach((b,i)=>{if(i<20&&GEO?.[list[i]?.c?.k]&&!b.querySelector('.rkn'))b.insertAdjacentHTML('afterbegin',`<span class="rkn" style="display:inline-block;width:20px;height:20px;font-size:11px;line-height:16px;margin-right:6px;vertical-align:2px">${i+1}</span>`)});
+  if(!FM.map){FM.map=L.map(box,{scrollWheelZoom:true,preferCanvas:true}).setView([37.52,127.02],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(FM.map);new ResizeObserver(()=>FM.map.invalidateSize()).observe(box)}
+  if(FM.ly)FM.ly.remove();FM.ly=L.layerGroup().addTo(FM.map);
+  const seen=new Map();list.forEach((x,i)=>{const o=ty?x.t:x.c;if(!seen.has(o.k))seen.set(o.k,{i,x,o})});
+  let miss=0;const pts=[];
+  for(const[k,{i,x,o}]of seen){if(i>=FMN)continue;const g=GEO&&GEO[k];if(!g){miss++;continue}const st=x.st,ll=[g[1],g[0]];
+    const ps=st.rows.map(r=>r.p),mn=Math.min(...ps),mx=Math.max(...ps);
+    const tip=`<b>${esc(o.n)}</b>${ty?' '+tl(o,1):''}<br>${esc(o.g)} ${esc(o.d)} · ${esc(o.b)}년${bInfo(k)?.h?' · '+nf(bInfo(k).h)+'세대':''}<br>${v.nm} ${nf(st.n)}건 · 중위 ${v.pf(st.mp)}${st.n>1?' · '+(mn===mx?'단일가':v.pf(mn)+'~'+v.pf(mx)):''}`;
+    const go=()=>featOpen(ty?o.id:null,k);pts.push(ll);
+    if(i<20)L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="rkn">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:1000-i}).bindTooltip(tip,{direction:'top',offset:[0,-10]}).on('click',go).addTo(FM.ly);
+    else L.circleMarker(ll,{radius:4,color:'#00463c',weight:1,fillColor:'#7fcfb4',fillOpacity:.85}).bindTooltip(tip).on('click',go).addTo(FM.ly)}
+  $('#f-mapn').textContent=`정렬 상위 ${nf(Math.min(FMN,seen.size))}곳${miss?` (좌표 없음 ${nf(miss)}곳)`:''} · 번호 = 순위 1~20 · 휠로 확대·축소 · 누르면 상세`;
+  const key=[S.gu,S.dong,S.v].join('|');   // 지역이 바뀔 때만 화면 범위를 다시 맞춤
+  if(key!==FM.fit&&pts.length){FM.fit=key;FM.map.fitBounds(L.latLngBounds(pts),{padding:[20,20],maxZoom:15})}}
+function featMapUI(){$('#f-mapw').hidden=!FM.on;$('#f-mapb').setAttribute('aria-pressed',FM.on);$('#f-mapb').textContent=FM.on?'지도 닫기':'지도로 보기'}
 
 /* ---------- 직전 최고가 대비 ---------- */
 let PK=[];
@@ -943,6 +970,8 @@ $('#copy-nh').onclick=()=>copy([`신고가 갱신 거래 · ${$('#nh-sub').textC
 $('#copy-pk').onclick=()=>copy([`${$('#pk-title').textContent} · 조회 기간 ${perL(...S.a)} · ${xL()}${S.v==='s'?'':' 매매 최고가 타입'}${S.gu?' · '+gdL():''}${S.pkP[0]||S.pkP[1]?' · 직전 최고 기간 '+ymL(S.pkP[0]||(Y0*100+1))+'~'+(S.pkP[1]?ymL(S.pkP[1]):''):''}`,['구','법정동','단지명','전용(㎡형)',S.v==='s'?'직전 최고가(만원)':'직전 최고 보증금(만원)','최고 일자','최고 층',S.v==='s'?(S.pkB==='max'?'기간 중 최고 ':'최근 ')+'거래가(만원)':(S.pkB==='max'?'기간 중 최고 ':'최근 ')+'보증금(만원)',S.pkB==='max'?'계약일':'최근 계약일','최근 층','직거래','변동(만원)','변동률','조회 기간 '+V().nm].join('\t'),...PK.map(r=>[r.t.g,r.t.d,r.t.n,r.t.t,r.top.p,dstr(r.top.d),r.top.f,r.rec.p,dstr(r.rec.d),r.rec.f,r.rec.z?'Y':'',r.diff,(r.pct*100).toFixed(1)+'%',r.an].join('\t'))].join('\n'),`${nf(PK.length)}개 타입을 복사했습니다`);
 $('#f-rank').onchange=e=>{S.rank=e.target.value;S.cshown=12;renderFeat()};
 $('#cmore').onclick=()=>{S.cshown+=24;renderFeat()};
+try{FM.on=localStorage.getItem('lux-rkmap')==='1'}catch(e){}featMapUI();
+$('#f-mapb').onclick=()=>{FM.on=!FM.on;try{localStorage.setItem('lux-rkmap',FM.on?'1':'0')}catch(e){}featMapUI();if(FM.on)renderFeat()};
 $('#q').addEventListener('input',e=>{S.q=e.target.value;S.shown=60;renderTypes()});
 $('#q-all').onchange=e=>{S.all=e.target.checked;renderTypes()};
 $('#more').onclick=()=>{S.shown+=100;renderTypes()};

@@ -931,7 +931,7 @@ async function renderRank(){
   document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li[data-t],.tyl li[data-ty]');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#rank .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;RKPINS=RKPINS.includes(k)?RKPINS.filter(x=>x!==k):[...RKPINS,k];saveRk();renderRank()});
   $('#rk-fs').innerHTML=fL?'적용 중: <b>'+esc(fL)+'</b>':'';
-  if(RK.map){rkMap(list,ty,v);if(!ty)document.querySelectorAll('#rk-cards .card > b').forEach((b,i)=>{if(i<20&&GEO?.[list[i]?.c?.k])b.insertAdjacentHTML('afterbegin',`<span class="rkn" style="display:inline-block;width:20px;height:20px;font-size:11px;line-height:16px;margin-right:6px;vertical-align:1px">${i+1}</span>`)})}
+  if(RK.map)rkMap(list,ty,v);
   renderPeakA(kind,v,inP,aOk,pOk,ymTxt(m0,m1),fl);
   renderNewHigh(kind,v,aOk,pOk,fl);
 }
@@ -995,6 +995,7 @@ $('#copy-nh').onclick=()=>{const kind=S.view;copy([`${$('#nh-title').textContent
 let RKMAP=null,RKLY=null,RKFIT='';const RKN=100;   // 지도에는 정렬 상위 100곳(번호 1~20)만
 async function rkMap(list,ty,v){const box=$('#rk-map');await loadGeo();let L;try{L=await loadLeaflet()}catch(e){box.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다.</p>';return}
   if(!RK.map)return;
+  if(!ty)document.querySelectorAll('#rk-cards .card > b').forEach((b,i)=>{if(i<20&&GEO?.[list[i]?.c?.k]&&!b.querySelector('.rkn'))b.insertAdjacentHTML('afterbegin',`<span class="rkn" style="display:inline-block;width:20px;height:20px;font-size:11px;line-height:16px;margin-right:6px;vertical-align:1px">${i+1}</span>`)});
   if(!RKMAP){RKMAP=L.map(box,{scrollWheelZoom:true,preferCanvas:true}).setView([37.55,126.99],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RKMAP);new ResizeObserver(()=>RKMAP.invalidateSize()).observe(box)}
   if(RKLY)RKLY.remove();RKLY=L.layerGroup().addTo(RKMAP);
   const seen=new Map();list.forEach((x,i)=>{const o=ty?x.t:x.c;if(!seen.has(o.k))seen.set(o.k,{i,x,o})});
