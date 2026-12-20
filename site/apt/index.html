@@ -52,6 +52,7 @@ h3{font-size:16px;margin:0 0 8px}
 .dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #lotpop{padding:16px 18px 28px}
 @media(max-width:600px){#lotdlg{width:100vw}}
+#rk-fx[hidden]{display:none}
 .rkmap{height:540px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px;position:relative;z-index:0}
 @media(max-width:600px){.rkmap{height:420px}}
 .rkn{background:#e4572e;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;line-height:20px;text-align:center;font:700 12px/20px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -284,7 +285,8 @@ a{color:inherit}
   <h2>주요 단지</h2>
   <p class="sub" id="rk-sub">자료 불러오는 중</p>
   <div class="fsel"><div class="seg2" id="rk-u" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="rk-sort" class="note">정렬 기준</label><select id="rk-sort"></select><input id="rk-q" type="search" placeholder="단지명·동 검색" aria-label="주요 단지에서 단지명·동 검색" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1;min-width:180px"></div>
-  <div class="fsel" id="rk-f" style="margin-top:8px;align-items:center"><span class="note">준공</span><input id="rk-b0" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-b1" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note" style="margin-left:10px">세대수</span><input id="rk-h0" type="number" inputmode="numeric" placeholder="이상" aria-label="세대수 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-h1" type="number" inputmode="numeric" placeholder="이하" aria-label="세대수 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><button type="button" class="btn" id="rk-mapb" aria-pressed="false" style="margin-left:auto">지도로 보기</button></div>
+  <div class="fsel" id="rk-f" style="margin-top:8px;align-items:center"><button type="button" class="btn" id="rk-fb" aria-expanded="false">단지 조건 ▾</button><span class="note" id="rk-fs"></span><button type="button" class="btn" id="rk-mapb" aria-pressed="false" style="margin-left:auto">지도로 보기</button></div>
+  <div class="fsel" id="rk-fx" hidden style="margin-top:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)"><span class="note">준공</span><input id="rk-b0" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-b1" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note" style="margin-left:10px">세대수</span><input id="rk-h0" type="number" inputmode="numeric" placeholder="이상" aria-label="세대수 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-h1" type="number" inputmode="numeric" placeholder="이하" aria-label="세대수 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><button type="button" class="btn" id="rk-fc" style="margin-left:auto">조건 지우기</button></div>
   <div id="rk-mapw" hidden><div class="rkmap" id="rk-map"></div><p class="note" id="rk-mapn"></p></div>
   <div id="rk-pins"></div>
   <div class="cards" id="rk-cards"><p class="loading">불러오는 중</p></div>
@@ -884,6 +886,7 @@ async function renderRank(){
   $('#rk-more').classList.toggle('hide',list.length<=RK.cshown);
   document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li[data-t],.tyl li[data-ty]');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#rank .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;RKPINS=RKPINS.includes(k)?RKPINS.filter(x=>x!==k):[...RKPINS,k];saveRk();renderRank()});
+  $('#rk-fs').innerHTML=fL?'적용 중: <b>'+esc(fL)+'</b>':'';
   if(RK.map){rkMap(list,ty,v);if(!ty)document.querySelectorAll('#rk-cards .card > b').forEach((b,i)=>{if(i<20&&GEO?.[list[i]?.c?.k])b.insertAdjacentHTML('afterbegin',`<span class="rkn" style="display:inline-block;width:20px;height:20px;font-size:11px;line-height:16px;margin-right:6px;vertical-align:1px">${i+1}</span>`)})}
   renderPeakA(kind,v,inP,aOk,pOk,ymTxt(m0,m1),fl);
   renderNewHigh(kind,v,aOk,pOk,fl);
@@ -974,6 +977,9 @@ try{RK.map=localStorage.getItem('apt-rkmap')==='1'}catch(e){}
 $('#rk-mapb').onclick=()=>{RK.map=!RK.map;try{localStorage.setItem('apt-rkmap',RK.map?'1':'0')}catch(e){}rkMapUI();if(RK.map)renderRank()};
 function rkMapUI(){$('#rk-mapw').hidden=!RK.map;$('#rk-mapb').setAttribute('aria-pressed',RK.map);$('#rk-mapb').textContent=RK.map?'지도 닫기':'지도로 보기'}
 rkMapUI();
+// 주요 단지 조건(준공·세대수 등)은 접히는 칸 하나에 모음: 접혀 있어도 걸린 조건은 한 줄 요약
+$('#rk-fb').onclick=()=>{const o=$('#rk-fx').hidden;$('#rk-fx').hidden=!o;$('#rk-fb').setAttribute('aria-expanded',o);$('#rk-fb').textContent=o?'단지 조건 접기 ▴':'단지 조건 ▾'};
+$('#rk-fc').onclick=()=>{['#rk-b0','#rk-b1','#rk-h0','#rk-h1'].forEach(id=>$(id).value='');RK.cshown=12;renderRank()};
 let rkT;$('#rk-q').oninput=()=>{clearTimeout(rkT);rkT=setTimeout(()=>{RK.cshown=12;renderRank()},250)};
 ['#rk-b0','#rk-b1','#rk-h0','#rk-h1'].forEach(id=>$(id).oninput=$('#rk-q').oninput);
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{RK.pk=b.dataset.m;RK.pkn=20;renderRank()});
