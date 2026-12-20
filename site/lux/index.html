@@ -214,7 +214,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
   <div class="bar1"><div class="brand"><nav class="nav"><a href="../">상업업무용</a><a href="../apt/">아파트</a><a href="./" aria-current="page">고가 아파트</a></nav></div><span class="chip" id="chip">자료 불러오는 중</span></div>
 </div>
 </header>
-<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#gu-sec">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#feat">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#types">단지 조회</a><a href="#dwrap">타입 상세</a><a href="#sources">데이터 안내</a><a href="#memo-sec">상담 메모</a></div></nav>
+<nav class="jump" aria-label="섹션 바로가기"><div class="in"><a href="#top">요약·그래프</a><a href="#gu-sec">자치구별 비교</a><a href="#h-dist">매매 구성</a><a href="#feat">주요 단지</a><a href="#pk-title">직전 최고가</a><a href="#nh-title">신고가 갱신</a><a href="#types">단지 조회</a><a href="#dwrap">타입 상세</a><a href="#h-yr">연도별 추이</a><a href="#h-rn">전월세 갱신</a><a href="#sources">데이터 안내</a><a href="#memo-sec">상담 메모</a></div></nav>
 <section class="band top tp2">
 <div class="wrap">
   <div class="filters">
@@ -259,21 +259,6 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 </div>
 </section>
 
-<section class="band" id="trend" style="background:var(--soft)">
-<div class="wrap" style="display:grid;gap:clamp(24px,3vw,40px)">
-  <div>
-    <h2 id="h-yr">연도별 추이</h2>
-    <p class="sub" id="yr-sub" hidden></p>
-    <div class="scroll"><table id="yr" class="wrh" style="background:var(--bg)"></table></div>
-  </div>
-  <div>
-    <h2 id="h-rn">전월세 갱신계약</h2>
-    <p class="sub" id="rn-sub"></p>
-    <div class="scroll"><table id="rn" style="background:var(--bg)"></table></div>
-    <p class="note">2021.06 이후 신고분부터 기재</p>
-  </div>
-</div>
-</section>
 
 <section class="band" id="feat">
 <div class="wrap">
@@ -340,6 +325,22 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
 
 <section class="band" id="detail" style="background:var(--soft)">
 <div class="wrap" id="dwrap"><h2>타입 상세</h2><p class="sub">위 목록에서 타입 선택</p></div>
+</section>
+
+<section class="band" id="trend" style="background:var(--soft)">
+<div class="wrap" style="display:grid;gap:clamp(24px,3vw,40px)">
+  <div>
+    <h2 id="h-yr">연도별 추이</h2>
+    <p class="sub" id="yr-sub" hidden></p>
+    <div class="scroll"><table id="yr" class="wrh" style="background:var(--bg)"></table></div>
+  </div>
+  <div>
+    <h2 id="h-rn">전월세 갱신계약</h2>
+    <p class="sub" id="rn-sub"></p>
+    <div class="scroll"><table id="rn" style="background:var(--bg)"></table></div>
+    <p class="note">2021.06 이후 신고분부터 기재</p>
+  </div>
+</div>
 </section>
 
 <section class="band" id="sources" style="border-top:1px solid var(--line)">
