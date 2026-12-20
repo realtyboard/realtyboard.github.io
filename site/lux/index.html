@@ -216,7 +216,7 @@ td.a,th.a{background:light-dark(#f2f9e8,#17251f)}
     <label>보기<div class="seg" id="f-v" role="group" aria-label="보기"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
-    <div class="pd"><span class="pdh">조회 기간<select class="qs" id="f-pre" aria-label="조회 기간 빠른 선택"><option value="">빠른 선택</option></select></span><span class="rng"><select id="a0" aria-label="조회 시작월"></select><i>~</i><select id="a1" aria-label="조회 종료월"></select></span><div class="presets" id="presets" hidden><button type="button" class="pbtn" data-p="l12" id="pb-l12">최근 12개월 vs 직전 12개월</button><button type="button" class="pbtn" data-p="ytd" id="pb-ytd">올해 동기</button><button type="button" class="pbtn" data-p="l3" id="pb-l3">최근 3개월 vs 전년 같은 3개월</button><button type="button" class="pbtn" data-p="y25" id="pb-y">직전 연도</button><button type="button" class="pbtn" data-p="shift" id="pb-shift">비교 기간 = 조회 기간 1년 전</button>
+    <div class="pd"><span class="pdh">조회 기간</span><span class="rng"><select id="a0" aria-label="조회 시작월"></select><i>~</i><select id="a1" aria-label="조회 종료월"></select></span><div class="presets" id="presets" hidden><button type="button" class="pbtn" data-p="l12" id="pb-l12">최근 12개월 vs 직전 12개월</button><button type="button" class="pbtn" data-p="ytd" id="pb-ytd">올해 동기</button><button type="button" class="pbtn" data-p="l3" id="pb-l3">최근 3개월 vs 전년 같은 3개월</button><button type="button" class="pbtn" data-p="y25" id="pb-y">직전 연도</button><button type="button" class="pbtn" data-p="shift" id="pb-shift">비교 기간 = 조회 기간 1년 전</button>
   </div></div>
     <div class="mfbar"><button type="button" class="mftg" id="mf-tg" aria-expanded="false">상세 필터 · 면적·금액 범위 ▾</button><span class="mfsum" id="mf-sum"></span></div>
     <div class="rg mf" id="f-ar-l"><div class="rgh"><span>전용면적<i>㎡ · 초과~이하</i></span><select class="qs" id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 면적</option><option value="-85">85㎡ 이하</option><option value="85-135">85~135㎡</option><option value="135-200">135~200㎡</option><option value="200-">200㎡ 초과</option></select></div><span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span><span id="a-dr"></span></div>
@@ -709,7 +709,7 @@ async function lotMap(el,k,name){if(!el)return;await loadGeo();const g=GEO&&GEO[
   if(!g){el.innerHTML='<p class="note" style="padding:10px">이 단지는 위치 좌표가 아직 없습니다(지번으로 좌표를 찾지 못했거나 수집 전).</p>';el.style.height='auto';return}
   const[x,y]=g,link=`https://map.kakao.com/link/map/${encodeURIComponent(name)},${y},${x}`;
   el.insertAdjacentHTML('afterend',`<p class="note" style="margin:4px 0 10px">위치: 지번 주소 기준 좌표(카카오 로컬 API) · <a href="${link}" target="_blank" rel="noopener">카카오맵에서 크게 보기·로드뷰 ↗</a></p>`);
-  try{const L=await loadLeaflet();if(!el.isConnected)return;const m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView([y,x],16);
+  try{const L=await loadLeaflet();if(!el.isConnected)return;const m=L.map(el,{scrollWheelZoom:true,attributionControl:true}).setView([y,x],16);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
     // 주변 단지(같은 화면 안)도 작은 점으로: 눌러도 이동하지 않고 이름만 표시
     const nb=Object.entries(GEO).filter(([kk,v])=>kk!==k&&Math.abs(v[1]-y)<.006&&Math.abs(v[0]-x)<.008).slice(0,150);
@@ -924,7 +924,7 @@ function setA(a,b){a=Number.isFinite(a)&&a>0?a:null;b=Number.isFinite(b)&&b>0?b:
 $('#f-a0').onchange=$('#f-a1').onchange=()=>setA(numIn($('#f-a0').value),numIn($('#f-a1').value));
 $('#f-ap').onchange=e=>{const v=e.target.value;if(!v)return;const[a,b]=v.split('-');setA(a?+a:null,b?+b:null)};
 ['#a0','#a1','#b0','#b1','#b-on'].forEach(i=>$(i).addEventListener('change',()=>{if(readInputs())render()}));
-$('#f-pre').onchange=e=>{const b=$('#presets').querySelector(`.pbtn[data-p="${e.target.value}"]`);e.target.value='';if(b)b.click()};
+
 $('#presets').querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==='shift'){S.b=[addM(S.a[0],-12),addM(S.a[1],-12)];S.bOn=CMP}else{[S.a,S.b]=PRE[p].map(x=>[...x]);S.bOn=CMP}setInputs();render()});
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{S.pk=b.dataset.m;S.pkn=20;renderPeak()});
 $('#pk-sort').onchange=e=>{S.pks=e.target.value;renderPeak()};
@@ -990,7 +990,7 @@ let cqT;$('#f-cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(()=>{S.cshown=1
    $('#pb-ytd').textContent=CMP?`${CY}년 1~${cmM}월 vs 전년 동기`:`${CY}년 1~${cmM}월`;$('#pb-y').textContent=CMP?`${fy}년 vs ${fy-1}년`:`${fy}년`;
    if(CMP)$('#q-all-t').textContent='두 기간 모두 거래 없는 타입도 보기';
    if(!CMP){$('#pb-l12').textContent='최근 12개월';$('#pb-l3').textContent='최근 3개월';['#pb-shift','#b-fs','#lg-b'].forEach(i=>$(i).hidden=true);$('.per').hidden=true;$('#b-on').checked=false;S.bOn=false}
-   $('#f-pre').innerHTML='<option value="">빠른 선택</option>'+[...$('#presets').querySelectorAll('.pbtn')].filter(b=>!b.hidden).map(b=>`<option value="${b.dataset.p}">${esc(b.textContent)}</option>`).join('');
+
    S.a=[...P.L12];S.b=[...P.P12];{const ms=[];for(let y=Y0;y<=Math.floor(m.last_ym/100);y++)for(let k=1;k<=12;k++){const v=y*100+k;if(v<=m.last_ym)ms.push(v)}   // 연·월 선택(브라우저 언어와 상관없이 '2025년 11월')
    const opt=ms.slice().reverse().map(v=>`<option value="${i2m(v)}">${Math.floor(v/100)}년 ${v%100}월</option>`).join('');
    ['#a0','#a1','#b0','#b1','#pa0','#pa1','#pk0','#pk1'].forEach(i=>{const el=$(i);if(!el)return;if(el.tagName==='SELECT')el.innerHTML=(i==='#pk0'?`<option value="">처음(${Y0}년 1월)</option>`:i==='#pk1'?'<option value="">최근 거래 직전까지</option>':'')+opt;else{el.min=`${Y0}-01`;el.max=i2m(m.last_ym)}})}

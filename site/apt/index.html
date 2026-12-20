@@ -229,7 +229,7 @@ a{color:inherit}
     <label>보기<div class="seg" id="f-view" role="group" aria-label="보기"><button type="button" data-v="s" aria-pressed="true">매매</button><button type="button" data-v="j" aria-pressed="false">전세</button><button type="button" data-v="w" aria-pressed="false">월세</button></div></label>
     <label>자치구<select id="f-gu"></select></label>
     <label>법정동<select id="f-dong"></select></label>
-    <div class="pd"><span class="pdh">조회 기간<select class="qs" id="f-pre" aria-label="조회 기간 빠른 선택"><option value="">빠른 선택</option></select></span><span class="rng"><select id="pa0" aria-label="조회 시작월"></select><i>~</i><select id="pa1" aria-label="조회 종료월"></select></span></div>
+    <div class="pd"><span class="pdh">조회 기간</span><span class="rng"><select id="pa0" aria-label="조회 시작월"></select><i>~</i><select id="pa1" aria-label="조회 종료월"></select></span></div>
     <div class="mfbar"><button type="button" class="mftg" id="mf-tg" aria-expanded="false">상세 필터 · 면적·금액 범위 ▾</button><span class="mfsum" id="mf-sum"></span></div>
     <div class="rg mf" id="f-ar-l"><div class="rgh"><span>전용면적<i>㎡ · 초과~이하 · 60·85·102·135 경계</i></span><select class="qs" id="f-ap" aria-label="면적 범위 빠른 선택"><option value="">빠른 선택</option><option value="전체">전체 면적</option><option>60㎡ 이하</option><option>60~85㎡</option><option>85~102㎡</option><option>102~135㎡</option><option>135㎡ 초과</option><option>85㎡ 이하</option><option>85㎡ 초과</option></select></div><span class="rng"><input type="number" id="f-a0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 전용면적(㎡, 초과)"><i>~</i><input type="number" id="f-a1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 전용면적(㎡, 이하)"></span><span id="a-dr"></span></div>
     <div class="rg mf" id="f-pr-l"><div class="rgh"><span>매매 거래금액<i>억 · 초과~이하</i></span><select class="qs" id="f-pp" aria-label="금액 범위 빠른 선택"><option value="">빠른 선택</option><option value="-">전체 금액</option><option value="-6">6억 이하</option><option value="6-9">6~9억</option><option value="9-15">9~15억</option><option value="15-25">15~25억</option><option value="25-50">25~50억</option><option value="50-">50억 초과</option><option value="15-">15억 초과</option><option value="25-">25억 초과</option></select></div><span class="rng"><input type="number" id="f-p0" min="0" step="1" inputmode="decimal" placeholder="하한 없음" aria-label="최소 금액(억, 초과)"><i>~</i><input type="number" id="f-p1" min="0" step="1" inputmode="decimal" placeholder="상한 없음" aria-label="최대 금액(억, 이하)"></span><span id="p-dr"></span></div>
@@ -303,7 +303,7 @@ a{color:inherit}
   <p class="sub" id="pk-sub"></p>
   <div id="pk-body">
   <div class="pkper">
-    <span class="pkl">최근 거래 기간</span><span class="pkin"><select id="pk-per" class="btn" aria-label="최근 거래 기간"></select><span class="note">= 위 기간(바꾸면 함께 바뀜)</span></span>
+    <span class="pkl">최근 거래 기간</span><span class="pkin"><select id="pkr0" class="btn" aria-label="최근 거래 기간 시작월"></select>~<select id="pkr1" class="btn" aria-label="최근 거래 기간 종료월"></select><span class="note">= 위 조회 기간(바꾸면 함께 바뀜)</span></span>
     <span class="pkl" id="pk-p-l">직전 최고가 기간</span><span class="pkin"><select id="pk0" class="btn" aria-label="직전 최고가 기간 시작월"></select>~<select id="pk1" class="btn" aria-label="직전 최고가 기간 종료월"></select><button type="button" class="btn" id="pk-clr">전체 기간</button><span class="note">비우면 <span class="hy">2019</span>년~최근 거래 직전</span></span>
   </div>
   <div class="toolrow">
@@ -531,8 +531,7 @@ function syncFilters(){
    if(document.activeElement!==$('#f-a0'))$('#f-a0').value=a||'';if(document.activeElement!==$('#f-a1'))$('#f-a1').value=b>=1e9?'':b;ARR&&ARR.set(a||null,b>=1e9?null:b)}
   const pd=!!S.dong||S.view!=='s';['#f-p0','#f-p1','#f-pp'].forEach(id=>$(id).disabled=pd);PRR&&PRR.disable(pd);
   if(document.activeElement!==$('#f-p0'))$('#f-p0').value=S.p0??'';if(document.activeElement!==$('#f-p1'))$('#f-p1').value=S.p1??'';
-  {const[a,b]=perRange(per().k);fillSel($('#pa0'),MOPT,String(a));fillSel($('#pa1'),MOPT,String(b));
-   $('#f-pre').innerHTML='<option value="">빠른 선택</option>'+PER.map(p=>`<option value="${esc(p.id)}">${esc(p.c?`${p.l} vs ${p.cl}`:p.l)}</option>`).join('');$('#f-pre').value=''}
+  {const[a,b]=perRange(per().k);fillSel($('#pa0'),MOPT,String(a));fillSel($('#pa1'),MOPT,String(b));}
   document.querySelectorAll('#f-view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
 }
 
@@ -809,7 +808,7 @@ async function lotMap(el,k,name){if(!el)return;await loadGeo();const g=GEO&&GEO[
   if(!g){el.innerHTML='<p class="note" style="padding:10px">이 단지는 위치 좌표가 아직 없습니다(지번으로 좌표를 찾지 못했거나 수집 전).</p>';el.style.height='auto';return}
   const[x,y]=g,link=`https://map.kakao.com/link/map/${encodeURIComponent(name)},${y},${x}`;
   el.insertAdjacentHTML('afterend',`<p class="note" style="margin:4px 0 10px">위치: 지번 주소 기준 좌표(카카오 로컬 API) · <a href="${link}" target="_blank" rel="noopener">카카오맵에서 크게 보기·로드뷰 ↗</a></p>`);
-  try{const L=await loadLeaflet();if(!el.isConnected)return;const m=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView([y,x],16);
+  try{const L=await loadLeaflet();if(!el.isConnected)return;const m=L.map(el,{scrollWheelZoom:true,attributionControl:true}).setView([y,x],16);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
     // 주변 단지(같은 화면 안)도 작은 점으로: 눌러도 이동하지 않고 이름만 표시
     const nb=Object.entries(GEO).filter(([kk,v])=>kk!==k&&Math.abs(v[1]-y)<.006&&Math.abs(v[0]-x)<.008).slice(0,150);
@@ -950,7 +949,7 @@ function renderPeakA(kind,v,inP,aOk,pOk,perTxt,fl){
     rows.push({t,rec,top,diff:rec.p-top.p,pct:rec.p/top.p-1,an:t.tr.filter(inP).length})});
   const dn=rows.filter(r=>r.diff<0),up=rows.filter(r=>r.diff>=0);
   const pkOn=RK.pkP[0]||RK.pkP[1],ymL=ym=>String(ym).slice(0,4)+'.'+String(ym).slice(4),pkL=pkOn?`${ymL(RK.pkP[0]||HYk(kind)*100+1)}~${RK.pkP[1]?ymL(RK.pkP[1]):''}`:'';
-  $('#pk-p-l').textContent=`직전 ${hi} 기간`;$('#pk-clr').disabled=!pkOn;$('#pk-per').innerHTML=(isC()?`<option value="C">${esc(per().l)}</option>`:'')+PER.map(p=>`<option value="${esc(p.id)}">${esc(p.l)}</option>`).join('');$('#pk-per').value=S.per;
+  $('#pk-p-l').textContent=`직전 ${hi} 기간`;$('#pk-clr').disabled=!pkOn;{const[a,b]=perRange(per().k);fillSel($('#pkr0'),MOPT,String(a));fillSel($('#pkr1'),MOPT,String(b))}
   $('#pk-sub').textContent=`${place()} · 타입별 ${RK.pkB==='max'?'기간 중 최고':'최근'} ${kind==='j'?'전세':v.nm}와 그 이전 ${hi} 비교${fl}`;
   $('#pk-sum').innerHTML=rows.length?`비교 가능한 타입 <b>${nf(rows.length)}개</b> 중 직전 ${hi}보다 낮게 계약 <b>${nf(dn.length)}개(${nf(dn.length/rows.length*100,1)}%)</b>, 같거나 높게 계약 <b>${nf(up.length)}개(${nf(up.length/rows.length*100,1)}%)</b> · ${RK.pkB==='max'?'기간 최고':'최근'}/직전 ${hi} 중위 <b class="${cls(rmed(rows.map(r=>r.pct)))}">${sg(rmed(rows.map(r=>r.pct)))}</b>`:'조건에 맞는 타입이 없습니다';
   let L=RK.pk==='dn'?dn:RK.pk==='up'?up:rows;
@@ -993,19 +992,19 @@ $('#copy-nh').onclick=()=>{const kind=S.view;copy([`${$('#nh-title').textContent
 
 // 주요 단지·직전 최고가에서 누르면 그 자리에서 단지 상세를 띄움(스크롤 이동·재검색 없이). 닫으면 보던 위치 그대로
 // 주요 단지 지도로 보기: 지금 조건·정렬 결과를 지도에 표시. 번호 = 정렬 순위(상위 20), 나머지는 작은 점. 누르면 단지 상세 창
-let RKMAP=null,RKLY=null,RKFIT='';
+let RKMAP=null,RKLY=null,RKFIT='';const RKN=100;   // 지도에는 정렬 상위 100곳(번호 1~20)만
 async function rkMap(list,ty,v){const box=$('#rk-map');await loadGeo();let L;try{L=await loadLeaflet()}catch(e){box.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다.</p>';return}
   if(!RK.map)return;
-  if(!RKMAP){RKMAP=L.map(box,{scrollWheelZoom:false,preferCanvas:true}).setView([37.55,126.99],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RKMAP);new ResizeObserver(()=>RKMAP.invalidateSize()).observe(box)}
+  if(!RKMAP){RKMAP=L.map(box,{scrollWheelZoom:true,preferCanvas:true}).setView([37.55,126.99],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RKMAP);new ResizeObserver(()=>RKMAP.invalidateSize()).observe(box)}
   if(RKLY)RKLY.remove();RKLY=L.layerGroup().addTo(RKMAP);
   const seen=new Map();list.forEach((x,i)=>{const o=ty?x.t:x.c;if(!seen.has(o.k))seen.set(o.k,{i,x,o})});
   let miss=0;const pts=[],top=[];
-  for(const[k,{i,x,o}]of seen){const g=GEO&&GEO[k];if(!g){miss++;continue}const st=x.st,ll=[g[1],g[0]];
+  for(const[k,{i,x,o}]of seen){if(i>=RKN)continue;const g=GEO&&GEO[k];if(!g){miss++;continue}const st=x.st,ll=[g[1],g[0]];
     const tip=`<b>${esc(o.n)}</b>${ty?' '+o.t+'㎡형':''}<br>${esc(o.g)} ${esc(o.d)} · ${esc(o.b)}년${bInfo(k)?.h?' · '+nf(bInfo(k).h)+'세대':''}<br>${v.nm} ${nf(st.n)}건 · 중위 ${v.pf(st.mp)}${st.n>1?' · '+(st.mn===st.mx?'단일가':v.pf(st.mn)+'~'+v.pf(st.mx)):''}`;
     const go=()=>openLot(k,ty?o.t:null);pts.push(ll);
     if(i<20){top.push(ll);L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="rkn">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:1000-i}).bindTooltip(tip,{direction:'top',offset:[0,-10]}).on('click',go).addTo(RKLY)}
     else L.circleMarker(ll,{radius:4,color:'#00463c',weight:1,fillColor:'#7fcfb4',fillOpacity:.85}).bindTooltip(tip).on('click',go).addTo(RKLY)}
-  $('#rk-mapn').textContent=`지도 ${nf(pts.length)}곳${miss?` · 좌표 없음 ${nf(miss)}곳`:''} · 번호 = 정렬 순위(상위 20) · 점을 누르면 상세`;
+  $('#rk-mapn').textContent=`정렬 상위 ${nf(Math.min(RKN,seen.size))}곳${miss?` (좌표 없음 ${nf(miss)}곳)`:''} · 번호 = 순위 1~20 · 휠로 확대·축소 · 누르면 상세`;
   const key=[S.gu,S.dong,S.view].join('|');   // 지역이 바뀔 때만 화면 범위를 다시 맞춤(정렬·조건만 바꾸면 보던 범위 유지)
   if(key!==RKFIT&&pts.length){RKFIT=key;RKMAP.fitBounds(L.latLngBounds(pts),{padding:[20,20],maxZoom:15})}}
 function openLot(k,t){S.lot=k;S.ltype=t;renderLots();const d=$('#lotdlg');renderLotDetail('#lotpop');if(!d.open)d.showModal();$('#lotpop').scrollTop=0}
@@ -1015,7 +1014,7 @@ document.querySelectorAll('#rk-u button').forEach(b=>b.onclick=()=>{RK.unit=b.da
 $('#rk-sort').onchange=e=>{RK.sort=e.target.value;RK.cshown=12;renderRank()};
 $('#rk-more').onclick=()=>{RK.cshown+=24;renderRank()};
 document.querySelectorAll('#pk-base button').forEach(b=>b.onclick=()=>{RK.pkB=b.dataset.b;RK.pkn=20;renderRank()});
-$('#pk-per').onchange=e=>{S.per=e.target.value;RK.pkn=20;render()};
+$('#pkr0').onchange=$('#pkr1').onchange=()=>{let a=+$('#pkr0').value,b=+$('#pkr1').value;if(a>b)[a,b]=[b,a];setPer(a,b);RK.pkn=20;render()};
 ['#pk0','#pk1'].forEach(i=>$(i).onchange=()=>{const m=x=>x?+x.replace('-',''):0;let a=m($('#pk0').value),b=m($('#pk1').value);if(a&&b&&a>b){[a,b]=[b,a];$('#pk0').value=String(a).slice(0,4)+'-'+String(a).slice(4);$('#pk1').value=String(b).slice(0,4)+'-'+String(b).slice(4)}RK.pkP=[a,b];RK.pkn=20;renderRank()});
 $('#pk-clr').onclick=()=>{$('#pk0').value='';$('#pk1').value='';RK.pkP=[0,0];RK.pkn=20;renderRank()};
 try{RK.map=localStorage.getItem('apt-rkmap')==='1'}catch(e){}
@@ -1080,7 +1079,6 @@ $('#f-dong').onchange=e=>{S.dong=e.target.value;S.shown=100;render()};
 const ARR=dualRange($('#a-dr'),AST.map(v=>v>=1e9?Infinity:v),(lo,hi)=>{$('#f-a0').value=lo||'';$('#f-a1').value=hi??''},(lo,hi)=>setArea(lo||null,hi),'㎡');
 $('#f-a0').onchange=$('#f-a1').onchange=()=>setArea(numIn($('#f-a0').value),numIn($('#f-a1').value));
 $('#f-ap').onchange=e=>{const v=e.target.value;if(!v)return;S.band=v;$('#f-ap').value='';S.shown=100;render()};
-$('#f-pre').onchange=e=>{const v=e.target.value;if(!v)return;S.per=v;render()};
 $('#pa0').onchange=$('#pa1').onchange=()=>{let a=+$('#pa0').value,b=+$('#pa1').value;if(a>b)[a,b]=[b,a];setPer(a,b);render()};
 $('#lq').addEventListener('input',e=>{S.lq=e.target.value;renderLots()});$('#lq-gu').onchange=()=>renderLots();
 $('#q').addEventListener('input',e=>{S.q=e.target.value;S.shown=100;renderList()});
