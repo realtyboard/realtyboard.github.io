@@ -316,6 +316,33 @@ def num(v):
     return int(v) if v.is_integer() else round(v, 1)
 
 
+def build_agg(s, r):
+    """자유 조회 기간(시작월~종료월) 집계용 거래 열 자료, 연도별 파일. 미리 계산한 기간 집계(period_stats)와 같은 정의로 화면에서 직접 셈.
+    agg_s_YYYY: g 구 번호, d 법정동 번호(agg_meta.dongs), m 월, p 거래금액(만원), a 전용면적×100, y 연식(계약연도−건축년도, 없으면 -999),
+                b 매수자(0 미기재·1 개인·2 법인·3 공공기관·4 기타), k 거래유형(0 미기재·1 중개 등·2 직거래), l 지번 번호(전세가율 단지 매칭), c 해제(1)
+    agg_r_YYYY: g, d, m, t(0 전세·1 월세), p 보증금, w 월세, a, k 계약구분(0 미기재·1 신규·2 갱신·3 갱신+요구권), q 종전 보증금(없으면 -1), x 종전 월세 있음(1), l"""
+    GI = {g: i for i, g in enumerate(GU)}
+    dongs = sorted(set(s['gd']) | set(r['gd'])); DI = {d: i for i, d in enumerate(dongs)}
+    LI = {l: i for i, l in enumerate(sorted(set(s['lot']) | set(r['lot'])))}
+    PC = {'개인': 1, '법인': 2, '공공기관': 3, '기타': 4}
+    ys, yr = [], []
+    for y, g in s.groupby('년'):
+        dump({'g': g['구'].map(GI).astype(int).tolist(), 'd': g['gd'].map(DI).astype(int).tolist(), 'm': g['월'].astype(int).tolist(),
+              'p': g['가격'].round().astype('int64').tolist(), 'a': (g['전용면적'] * 100).round().astype(int).tolist(),
+              'y': g['연식'].fillna(-999).round().astype(int).tolist(), 'b': g['매수자구분'].map(PC).fillna(0).astype(int).tolist(),
+              'k': np.where(g['거래유형'].fillna('') == '', 0, np.where(g['거래유형'] == '직거래', 2, 1)).tolist(),
+              'l': g['lot'].map(LI).astype(int).tolist(), 'c': g['해제'].astype(int).tolist()}, os.path.join(OUT_APT, f'agg_s_{int(y)}.json'))
+        ys.append(int(y))
+    for y, g in r.groupby('년'):
+        ck = [1 if c == '신규' else (3 if q == '사용' else 2) if c == '갱신' else 0 for c, q in zip(g['계약구분'], g['갱신요구권사용'])]
+        dump({'g': g['구'].map(GI).astype(int).tolist(), 'd': g['gd'].map(DI).astype(int).tolist(), 'm': g['월'].astype(int).tolist(),
+              't': (g['유형'] == '월세').astype(int).tolist(), 'p': g['보증금'].round().astype('int64').tolist(), 'w': [num(v) for v in g['월세']],
+              'a': (g['전용면적'] * 100).round().astype(int).tolist(), 'k': ck, 'q': g['종전계약보증금'].fillna(-1).round().astype('int64').tolist(),
+              'x': (g['종전계약월세'].fillna(0) != 0).astype(int).tolist(), 'l': g['lot'].map(LI).astype(int).tolist()}, os.path.join(OUT_APT, f'agg_r_{int(y)}.json'))
+        yr.append(int(y))
+    dump({'dongs': dongs, 'ys': ys, 'yr': yr, 'bins': {'price': PRICE_BINS[1:-1], 'area': AREA_BINS[1:-1], 'age': AGE_BINS[1:-1]}}, os.path.join(OUT_APT, 'agg_meta.json'))
+
+
 def build_trades(S, r):
     """아파트 탭 단지 카드·직전 최고가 표용 개별 거래(구별). 일자 = 2019-01-01부터 경과일.
     tr_s: [일, 거래금액, 층, 직거래, 전용 소수부(0.01㎡), 매수자, 매도자, 등기일 기재(1/0)] (거래 주체: 0 미기재·1 개인·2 법인·3 공공기관·4 기타)  tr_j: [일, 보증금, 층, 계약구분(0 미기재/1 신규/2 갱신/3 갱신+요구권), 종전 보증금(없으면 0)]  tr_w: [일, 월세, 보증금, 층]"""
@@ -436,6 +463,7 @@ def main():
     dump({'old': sorted([l, b] for l, b in OLD), 'amb': AMB}, os.path.join(OUT_APT, 'lot_split.json'))
     P, cm, last_ym, years = periods(S, r)
     meta = build_apt(s, S, r, P, cm, last_ym, years)
+    build_agg(s, r)
     X = S[S['old']]   # 옛 단지 매매(합계 화면의 금액 범위 집계용): [구 번호, 계약년월, 거래금액(만원), 전용면적×100]
     GI = {g: i for i, g in enumerate(GU)}
     dump({'rows': [[GI[g], int(m), int(p), int(round(a * 100))] for g, m, p, a in zip(X['구'], X['ym'], X['가격'], X['전용면적']) if g in GI]},
