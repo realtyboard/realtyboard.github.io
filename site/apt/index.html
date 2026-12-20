@@ -52,6 +52,9 @@ h3{font-size:16px;margin:0 0 8px}
 .dlg-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 #lotpop{padding:16px 18px 28px}
 @media(max-width:600px){#lotdlg{width:100vw}}
+.rkmap{height:540px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px;position:relative;z-index:0}
+@media(max-width:600px){.rkmap{height:420px}}
+.rkn{background:#e4572e;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;line-height:20px;text-align:center;font:700 12px/20px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .lmap{height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:0 0 2px;z-index:0;position:relative}
 @media(max-width:600px){#cmp .k-v1,#cmp .k-v3,#cmp .k-c1,#cmp .k-c2{display:none}}
 [hidden]{display:none!important}
@@ -281,7 +284,8 @@ a{color:inherit}
   <h2>주요 단지</h2>
   <p class="sub" id="rk-sub">자료 불러오는 중</p>
   <div class="fsel"><div class="seg2" id="rk-u" role="group" aria-label="카드 단위"><button type="button" data-u="cx" aria-pressed="true">단지 단위</button><button type="button" data-u="ty" aria-pressed="false">타입 단위</button></div><label for="rk-sort" class="note">정렬 기준</label><select id="rk-sort"></select><input id="rk-q" type="search" placeholder="단지명·동 검색" aria-label="주요 단지에서 단지명·동 검색" style="font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1;min-width:180px"></div>
-  <div class="fsel" id="rk-f" style="margin-top:8px;align-items:center"><span class="note">준공</span><input id="rk-b0" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-b1" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note" style="margin-left:10px">세대수</span><input id="rk-h0" type="number" inputmode="numeric" placeholder="이상" aria-label="세대수 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-h1" type="number" inputmode="numeric" placeholder="이하" aria-label="세대수 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></div>
+  <div class="fsel" id="rk-f" style="margin-top:8px;align-items:center"><span class="note">준공</span><input id="rk-b0" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-b1" type="number" inputmode="numeric" placeholder="연도" aria-label="준공연도 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note" style="margin-left:10px">세대수</span><input id="rk-h0" type="number" inputmode="numeric" placeholder="이상" aria-label="세대수 이상" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><span class="note">~</span><input id="rk-h1" type="number" inputmode="numeric" placeholder="이하" aria-label="세대수 이하" style="font:inherit;font-size:16px;min-height:40px;width:6.5em;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"><button type="button" class="btn" id="rk-mapb" aria-pressed="false" style="margin-left:auto">지도로 보기</button></div>
+  <div id="rk-mapw" hidden><div class="rkmap" id="rk-map"></div><p class="note" id="rk-mapn"></p></div>
   <div id="rk-pins"></div>
   <div class="cards" id="rk-cards"><p class="loading">불러오는 중</p></div>
   <div class="toolrow"><button class="btn" id="rk-more" type="button">더 보기</button></div>
@@ -880,6 +884,7 @@ async function renderRank(){
   $('#rk-more').classList.toggle('hide',list.length<=RK.cshown);
   document.querySelectorAll('#rank .card').forEach(el=>{const go=e=>{const r=e.target.closest('.tyl li[data-t],.tyl li[data-ty]');openLot(el.dataset.k,r?+r.dataset.t:el.dataset.t?+el.dataset.t:null)};el.onclick=e=>{if(e.target.closest('.pin'))return;go(e)};el.onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('.pin'))go(e)}});
   document.querySelectorAll('#rank .pin').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pin;RKPINS=RKPINS.includes(k)?RKPINS.filter(x=>x!==k):[...RKPINS,k];saveRk();renderRank()});
+  if(RK.map){rkMap(list,ty,v);if(!ty)document.querySelectorAll('#rk-cards .card > b').forEach((b,i)=>{if(i<20&&GEO?.[list[i]?.c?.k])b.insertAdjacentHTML('afterbegin',`<span class="rkn" style="display:inline-block;width:20px;height:20px;font-size:11px;line-height:16px;margin-right:6px;vertical-align:1px">${i+1}</span>`)})}
   renderPeakA(kind,v,inP,aOk,pOk,ymTxt(m0,m1),fl);
   renderNewHigh(kind,v,aOk,pOk,fl);
 }
@@ -939,6 +944,22 @@ $('#copy-nh').onclick=()=>{const kind=S.view;copy([`${$('#nh-title').textContent
   ...NHL.map(x=>[dstr(x.r.d),x.t.g,x.t.d,x.t.n,x.t.t,x.r.p,x.r.f,kind==='s'&&x.r.z?'직거래':'',x.top.p,dstr(x.top.d),x.diff,(x.pct*100).toFixed(1)].join('\t'))].join('\n'),'신고가 갱신 표를 복사했습니다')};
 
 // 주요 단지·직전 최고가에서 누르면 그 자리에서 단지 상세를 띄움(스크롤 이동·재검색 없이). 닫으면 보던 위치 그대로
+// 주요 단지 지도로 보기: 지금 조건·정렬 결과를 지도에 표시. 번호 = 정렬 순위(상위 20), 나머지는 작은 점. 누르면 단지 상세 창
+let RKMAP=null,RKLY=null,RKFIT='';
+async function rkMap(list,ty,v){const box=$('#rk-map');await loadGeo();let L;try{L=await loadLeaflet()}catch(e){box.innerHTML='<p class="note" style="padding:10px">지도를 불러오지 못했습니다.</p>';return}
+  if(!RK.map)return;
+  if(!RKMAP){RKMAP=L.map(box,{scrollWheelZoom:false,preferCanvas:true}).setView([37.55,126.99],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(RKMAP);new ResizeObserver(()=>RKMAP.invalidateSize()).observe(box)}
+  if(RKLY)RKLY.remove();RKLY=L.layerGroup().addTo(RKMAP);
+  const seen=new Map();list.forEach((x,i)=>{const o=ty?x.t:x.c;if(!seen.has(o.k))seen.set(o.k,{i,x,o})});
+  let miss=0;const pts=[],top=[];
+  for(const[k,{i,x,o}]of seen){const g=GEO&&GEO[k];if(!g){miss++;continue}const st=x.st,ll=[g[1],g[0]];
+    const tip=`<b>${esc(o.n)}</b>${ty?' '+o.t+'㎡형':''}<br>${esc(o.g)} ${esc(o.d)} · ${esc(o.b)}년${bInfo(k)?.h?' · '+nf(bInfo(k).h)+'세대':''}<br>${v.nm} ${nf(st.n)}건 · 중위 ${v.pf(st.mp)}${st.n>1?' · '+(st.mn===st.mx?'단일가':v.pf(st.mn)+'~'+v.pf(st.mx)):''}`;
+    const go=()=>openLot(k,ty?o.t:null);pts.push(ll);
+    if(i<20){top.push(ll);L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="rkn">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:1000-i}).bindTooltip(tip,{direction:'top',offset:[0,-10]}).on('click',go).addTo(RKLY)}
+    else L.circleMarker(ll,{radius:4,color:'#00463c',weight:1,fillColor:'#7fcfb4',fillOpacity:.85}).bindTooltip(tip).on('click',go).addTo(RKLY)}
+  $('#rk-mapn').textContent=`지도 ${nf(pts.length)}곳${miss?` · 좌표 없음 ${nf(miss)}곳`:''} · 번호 = 정렬 순위(상위 20) · 점을 누르면 상세`;
+  const key=[S.gu,S.dong,S.view].join('|');   // 지역이 바뀔 때만 화면 범위를 다시 맞춤(정렬·조건만 바꾸면 보던 범위 유지)
+  if(key!==RKFIT&&pts.length){RKFIT=key;RKMAP.fitBounds(L.latLngBounds(pts),{padding:[20,20],maxZoom:15})}}
 function openLot(k,t){S.lot=k;S.ltype=t;renderLots();const d=$('#lotdlg');renderLotDetail('#lotpop');if(!d.open)d.showModal();$('#lotpop').scrollTop=0}
 $('#lotdlg-x').onclick=()=>$('#lotdlg').close();
 $('#lotdlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
@@ -949,6 +970,10 @@ document.querySelectorAll('#pk-base button').forEach(b=>b.onclick=()=>{RK.pkB=b.
 $('#pk-per').onchange=e=>{S.per=e.target.value;RK.pkn=20;render()};
 ['#pk0','#pk1'].forEach(i=>$(i).onchange=()=>{const m=x=>x?+x.replace('-',''):0;let a=m($('#pk0').value),b=m($('#pk1').value);if(a&&b&&a>b){[a,b]=[b,a];$('#pk0').value=String(a).slice(0,4)+'-'+String(a).slice(4);$('#pk1').value=String(b).slice(0,4)+'-'+String(b).slice(4)}RK.pkP=[a,b];RK.pkn=20;renderRank()});
 $('#pk-clr').onclick=()=>{$('#pk0').value='';$('#pk1').value='';RK.pkP=[0,0];RK.pkn=20;renderRank()};
+try{RK.map=localStorage.getItem('apt-rkmap')==='1'}catch(e){}
+$('#rk-mapb').onclick=()=>{RK.map=!RK.map;try{localStorage.setItem('apt-rkmap',RK.map?'1':'0')}catch(e){}rkMapUI();if(RK.map)renderRank()};
+function rkMapUI(){$('#rk-mapw').hidden=!RK.map;$('#rk-mapb').setAttribute('aria-pressed',RK.map);$('#rk-mapb').textContent=RK.map?'지도 닫기':'지도로 보기'}
+rkMapUI();
 let rkT;$('#rk-q').oninput=()=>{clearTimeout(rkT);rkT=setTimeout(()=>{RK.cshown=12;renderRank()},250)};
 ['#rk-b0','#rk-b1','#rk-h0','#rk-h1'].forEach(id=>$(id).oninput=$('#rk-q').oninput);
 document.querySelectorAll('#pk-mode button').forEach(b=>b.onclick=()=>{RK.pk=b.dataset.m;RK.pkn=20;renderRank()});
