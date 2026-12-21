@@ -411,9 +411,9 @@ function render(){
   MONTHLY=months.map(m=>{const rs=byM.get(m)||[];return{m,n:rs.length,py:avg(rs.map(r=>pyOf(r,b))),sum:rs.reduce((s,r)=>s+r.amt,0)}});
   const td=new Date(),cut=addM(td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0'),-2);
   const done=MONTHLY.filter(x=>x.m<=cut),L3=done.slice(-3),P3=done.slice(-6,-3);
-  const avg=a=>a.length?a.reduce((s,x)=>s+x.n,0)/a.length:null;
+  const avgN=a=>a.length?a.reduce((s,x)=>s+x.n,0)/a.length:null;
   const sumN=a=>a.reduce((s,x)=>s+x.n,0),okN=P3.length===3&&sumN(P3)>=6&&sumN(L3)>=3;
-  const r3=avg(L3),p3=avg(P3),chg=okN&&p3?r3/p3-1:null;
+  const r3=avgN(L3),p3=avgN(P3),chg=okN&&p3?r3/p3-1:null;
   const pyIn=W=>avg(W.flatMap(x=>(byM.get(x.m)||[]).map(r=>pyOf(r,b))));const pyL=pyIn(L3),pyP=pyIn(P3);
   const pyChg=pyL&&pyP&&sumN(L3)>=5&&sumN(P3)>=5?pyL/pyP-1:null;
   const bl=b==='land'?'대지':'건물';
