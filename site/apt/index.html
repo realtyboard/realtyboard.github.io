@@ -601,8 +601,8 @@ function draw(){
   const T=(y,h)=>`<text x="${pl}" y="${y}" style="fill:var(--c-tx)" font-size="12">${h}</text>`,G=(c,g)=>`<tspan style="fill:${c}" font-weight="700">${g}</tspan> `;
   s+=T(y1-6,`${G('var(--c-line)','━')}${esc(V.valL)} (${S.view==='w'?'만원':'만원/3.3㎡'})`)+(CP.n?T(y2-8,`${G('var(--c-bar)','■')}${esc(V.n)} 건수`):'')
     +(CP.r?T(y3-8,`${G('var(--c-rate)','━')}기준금리  ${G('var(--c-mort)','━')}주담대 금리 (%)`):'')
-    +(!CP.k?'':T(y4-8,REB?(narrow?`${G('#7fe3c9','━')}매매 ${G('#7fe3c9','┅')}전세 · 부동산원 ${esc(rebArea())} (${REB.base})`:`${G('#7fe3c9','━')}매매  ${G('#7fe3c9','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base})`):'가격지수 (준비 중)'));
-  if(REB&&CP.k){const ln=(arr,dash)=>{let d='',pn=false;arr.forEach((v,i)=>{if(!fin(v)){pn=false;return}d+=(pn?'L':'M')+x(i).toFixed(1)+','+yK(v).toFixed(1);pn=true});return `<path d="${d}" fill="none" stroke="#7fe3c9" stroke-width="2"${dash?' stroke-dasharray="5 3"':''}/>`};s+=ln(rj,1)+ln(rs,0);const li=rs.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yK(rs[li])+14}" fill="#7fe3c9" font-size="11">${nf(rs[li],1)}</text>`}
+    +(!CP.k?'':T(y4-8,REB?(narrow?`${G('var(--c-idx)','━')}매매 ${G('var(--c-idx)','┅')}전세 · 부동산원 ${esc(rebArea())} (${REB.base})`:`${G('var(--c-idx)','━')}매매  ${G('var(--c-idx)','┅')}전세 · 한국부동산원 아파트 가격지수 ${esc(rebArea())} (${REB.base})`):'가격지수 (준비 중)'));
+  if(REB&&CP.k){const ln=(arr,dash)=>{let d='',pn=false;arr.forEach((v,i)=>{if(!fin(v)){pn=false;return}d+=(pn?'L':'M')+x(i).toFixed(1)+','+yK(v).toFixed(1);pn=true});return `<path d="${d}" fill="none" style="stroke:var(--c-idx)" stroke-width="2"${dash?' stroke-dasharray="5 3"':''}/>`};s+=ln(rj,1)+ln(rs,0);const li=rs.findLastIndex(fin);if(!narrow&&li>=0)s+=`<text x="${W-pr+4}" y="${yK(rs[li])+14}" style="fill:var(--c-idx)" font-size="11">${nf(rs[li],1)}</text>`}
 
   if(CP.n)cnt.forEach((c,i)=>{s+=`<rect x="${x(i)-bw*.36}" y="${yN(c)}" width="${Math.max(1,bw*.72)}" height="${Math.max(0,y2+h2-yN(c))}" rx="1.5" style="fill:var(--c-bar)" opacity="${i===N-1?.45:.9}"/>`});
   let d='',pen=false;val.forEach((v,i)=>{if(!fin(v)){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+','+yV(v).toFixed(1);pen=true});

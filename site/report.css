@@ -8,7 +8,7 @@
   --rule:light-dark(#151716,#e9eae6);--acc:light-dark(#b83a12,#ff9a7a);
   --bar:light-dark(#3d4a44,#9fb1a8);--green2:var(--ink);--lime:var(--ink);
   --c-tx:var(--muted);--c-ax:var(--muted);--c-grid:var(--line);
-  --c-bar:light-dark(#b9b5aa,#4b504c);--c-line:var(--acc);--c-rate:light-dark(#2563a8,#8fbbe8);--c-mort:light-dark(#a8741a,#e3b65a);
+  --c-bar:light-dark(#b9b5aa,#4b504c);--c-line:var(--acc);--c-rate:light-dark(#2563a8,#8fbbe8);--c-idx:light-dark(#1d7a5f,#7fe3c9);--c-mort:light-dark(#a8741a,#e3b65a);
   --c-shk:light-dark(rgba(21,23,22,.07),rgba(233,234,230,.10));--c-shc:light-dark(rgba(21,23,22,.035),rgba(233,234,230,.05));
   --serif:'Noto Serif KR','Nanum Myeongjo',serif;
 }
