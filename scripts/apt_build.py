@@ -168,10 +168,10 @@ def monthly(S, s, r, months, level_col, regions, bands=True, lite=False, blist=N
     for b in (blist or (BANDS if bands else ['전체'])):
         Sb = bsel(S, b); rb = bsel(r, b); sb = bsel(s, b)
         g = Sb.groupby([level_col, 'ym']); jj = rb[rb['유형'] == '전세'].groupby([level_col, 'ym']); ww = rb[rb['유형'] == '월세'].groupby([level_col, 'ym'])
-        A = {'sn': g.size(), 'sp': g['가격'].median(), 'sq': g['평당가'].median(), 'jn': jj.size(), 'jp': jj['보증금'].median(), 'jq': jj['평당보증금'].median(),
-             'wn': ww.size(), 'wr': ww['월세'].median()}
+        A = {'sn': g.size(), 'sp': g['가격'].mean(), 'sq': g['평당가'].mean(), 'jn': jj.size(), 'jp': jj['보증금'].mean(), 'jq': jj['평당보증금'].mean(),
+             'wn': ww.size(), 'wr': ww['월세'].mean()}
         if not lite:
-            A.update({'ss': g['가격'].sum() / 1e4, 'wd': ww['보증금'].median(), 'cn': sb[sb['해제']].groupby([level_col, 'ym']).size()})
+            A.update({'ss': g['가격'].sum() / 1e4, 'wd': ww['보증금'].mean(), 'cn': sb[sb['해제']].groupby([level_col, 'ym']).size()})
         for k, ser in A.items():
             sub = ser.reset_index()
             sub.columns = ['reg', 'ym', 'v']
@@ -196,18 +196,18 @@ def period_stats(S, s, r, P, level_col, regions, bands):
         for b in bands:
             Sb = bsel(Sp, b); rb = bsel(rp, b); sb = bsel(sp_, b)
             g = Sb.groupby(level_col); jb = rb[rb['유형'] == '전세']; wb_ = rb[rb['유형'] == '월세']; jj = jb.groupby(level_col); ww = wb_.groupby(level_col)
-            cols = {'sn': g.size(), 'ss': g['가격'].sum() / 1e4, 'sp': g['가격'].median(), 'sq': g['평당가'].median(), 'smax': g['가격'].max(),
-                    'cn': sb[sb['해제']].groupby(level_col).size(), 'jn': jj.size(), 'jp': jj['보증금'].median(), 'jq': jj['평당보증금'].median(),
-                    'wn': ww.size(), 'wr': ww['월세'].median(), 'wd': ww['보증금'].median(),
+            cols = {'sn': g.size(), 'ss': g['가격'].sum() / 1e4, 'sp': g['가격'].mean(), 'sq': g['평당가'].mean(), 'smax': g['가격'].max(),
+                    'cn': sb[sb['해제']].groupby(level_col).size(), 'jn': jj.size(), 'jp': jj['보증금'].mean(), 'jq': jj['평당보증금'].mean(),
+                    'wn': ww.size(), 'wr': ww['월세'].mean(), 'wd': ww['보증금'].mean(),
                     'corp': Sb[Sb['매수자구분'] != ''].groupby(level_col)['매수자구분'].apply(lambda v: (v == '법인').mean()),
                     'dir': Sb[Sb['거래유형'] != ''].groupby(level_col)['거래유형'].apply(lambda v: (v == '직거래').mean())}
             if b == '전체':
                 pbc = Sb.groupby([level_col, '가격대'], observed=True).size().unstack(fill_value=0).reindex(columns=PRICE_LB, fill_value=0)
                 agc = Sb.groupby([level_col, '면적대'], observed=True).size().unstack(fill_value=0).reindex(columns=AREA_LB, fill_value=0)
                 ac = Sb.groupby([level_col, '연식대'], observed=True).size().unstack(fill_value=0).reindex(columns=AGE_LB, fill_value=0)
-                a1 = Sb.groupby([level_col, 'lot'])['평당가'].agg(['median', 'size']); c1 = jb.groupby([level_col, 'lot'])['평당보증금'].agg(['median', 'size'])
+                a1 = Sb.groupby([level_col, 'lot'])['평당가'].agg(['mean', 'size']); c1 = jb.groupby([level_col, 'lot'])['평당보증금'].agg(['mean', 'size'])
                 m_ = a1.add_suffix('_s').join(c1.add_suffix('_j'), how='inner'); m_ = m_[(m_['size_s'] >= 3) & (m_['size_j'] >= 3)]
-                jr = (m_['median_j'] / m_['median_s']).groupby(level=0).median(); jrn = m_.groupby(level=0).size()
+                jr = (m_['mean_j'] / m_['mean_s']).groupby(level=0).mean(); jrn = m_.groupby(level=0).size()
                 R = rb[rb['계약구분'].isin(['신규', '갱신'])]
                 rg = R.groupby(level_col)['계약구분'].apply(lambda v: (v == '갱신').mean())
                 G = R[(R['계약구분'] == '갱신') & (R['월세'] == 0) & (R['종전계약월세'].fillna(0) == 0) & (R['종전계약보증금'] > 0)]
@@ -278,9 +278,9 @@ def build_apt(s, S, r, P, cm, last_ym, years):
     name = pd.concat([SS[['lot', '아파트명']], RR[['lot', '아파트명']]]).groupby('lot')['아파트명'].agg(lambda v: v.value_counts().index[0])
     built = pd.concat([SS[['lot', '건축년도']], RR[['lot', '건축년도']]]).groupby('lot')['건축년도'].agg(lambda v: v.value_counts().index[0])
     k = ['lot', '평형', '년']
-    a = SS.groupby(k).agg(sn=('가격', 'size'), sp=('가격', 'median'), smax=('가격', 'max'))
-    JJ = RR[RR['유형'] == '전세'].groupby(k).agg(jn=('보증금', 'size'), jp=('보증금', 'median'))
-    WW = RR[RR['유형'] == '월세'].groupby(k).agg(wn=('월세', 'size'), wr=('월세', 'median'), wd=('보증금', 'median'))
+    a = SS.groupby(k).agg(sn=('가격', 'size'), sp=('가격', 'mean'), smax=('가격', 'max'))
+    JJ = RR[RR['유형'] == '전세'].groupby(k).agg(jn=('보증금', 'size'), jp=('보증금', 'mean'))
+    WW = RR[RR['유형'] == '월세'].groupby(k).agg(wn=('월세', 'size'), wr=('월세', 'mean'), wd=('보증금', 'mean'))
     T = a.join(JJ, how='outer').join(WW, how='outer')
     area = pd.concat([SS[['lot', '평형', '전용면적']], RR[['lot', '평형', '전용면적']]]).groupby(['lot', '평형'])['전용면적'].agg(['min', 'max'])
     SSs = SS.sort_values('계약일자')
