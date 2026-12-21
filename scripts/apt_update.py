@@ -314,6 +314,65 @@ def update_reb(m):
     return changed
 
 
+# ---------- 한국부동산원 공동주택 실거래가격지수(아파트, 월) — 같은 집의 반복 거래로 만든 지수. 서울·5개 권역 ----------
+REBTX_TABLES = {'sale': 'A_2024_00178', 'jeonse': 'A_2024_00182'}   # (월) 지역별 매매지수_아파트, (월) 지역별 전세지수_아파트
+REBTX_REG = ['서울', '도심권', '동북권', '서북권', '서남권', '동남권']
+
+
+def rebtx_table(table, start, end):
+    out, page, got = {}, 1, 0
+    while True:
+        rows, total = reb_call({'STATBL_ID': table, 'DTACYCLE_CD': 'MM', 'START_WRTTIME': start, 'END_WRTTIME': end,
+                                'pIndex': page, 'pSize': 1000})
+        got += len(rows)
+        for r in rows:
+            full = str(r.get('CLS_FULLNM', ''))
+            name = '서울' if full == '서울' else full[3:] if full.startswith('서울>') else None
+            if name not in REBTX_REG or r.get('DTA_VAL') in (None, ''):
+                continue
+            out.setdefault(name, {})[str(r['WRTTIME_IDTFR_ID'])] = round(float(r['DTA_VAL']), 3)
+        if not rows or got >= total:
+            break
+        page += 1
+        time.sleep(0.3)
+    return out
+
+
+def update_rebtx(m):
+    """처음엔 제공 첫 시점부터, 이후엔 최근 6개월만 다시 받아 덮어씀(수정 공표 반영). 실패하면 기존 값 유지"""
+    if not REB_KEY:
+        return False
+    old = m.get('rebtx') or {}
+    end = f'{now_kst():%Y%m}'
+    cur = {k: {g: dict(v) for g, v in (old.get(k) or {}).items()} for k in REBTX_TABLES}
+    changed = False
+    for kind, table in REBTX_TABLES.items():
+        have = cur[kind]
+        full = not have.get('서울') or len(have) < len(REBTX_REG)
+        start = '200001' if full else str(add_month(int(max(have['서울'])), -6))
+        try:
+            got = rebtx_table(table, start, end)
+            if set(got) != set(REBTX_REG):
+                raise RuntimeError(f'지역 {sorted(got)}만 받음')
+        except Exception as e:
+            warn(f'한국부동산원 실거래가격지수 {kind} 갱신 실패(기존 값 유지): {e}')
+            continue
+        for g, ser in got.items():
+            for ym, v in ser.items():
+                if have.setdefault(g, {}).get(ym) != v:
+                    have[g][ym] = v
+                    changed = True
+        say(f'한국부동산원 실거래가격지수 {kind}: {start}~ (첫 시점 {min(have["서울"])}, 마지막 {max(have["서울"])})')
+    if not cur['sale'].get('서울'):
+        return False
+    base = old.get('base', '')
+    for ym in sorted(cur['sale']['서울']):
+        if all(abs(ser.get(ym, 0) - 100) < 1e-9 for ser in cur['sale'].values()):
+            base = f'{ym[:4]}.{ym[4:]}=100'
+    m['rebtx'] = {'base': base, 'last': max(cur['sale']['서울']), 'sale': cur['sale'], 'jeonse': cur['jeonse']}
+    return changed or base != old.get('base')
+
+
 HIST_FROM = 200601   # 아파트 실거래 시작 월 — 금리도 이때부터 그래프에 그림
 
 
@@ -388,6 +447,7 @@ def update_macro():
     except Exception as e:
         warn(f'ECOS 기준금리 확인 실패(기존 값 유지): {e}')
     changed = update_reb(m) or changed
+    changed = update_rebtx(m) or changed
     if changed:
         m['updated'] = now_kst().strftime('%Y-%m-%d')
         save_macro(m)
