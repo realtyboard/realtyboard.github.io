@@ -1,6 +1,6 @@
 """임시: R-ONE 통계표 번호를 차례로 조회해 표 성격(항목·단위·지역 예)을 출력. 키는 출력하지 않음"""
 import json, os, urllib.parse, urllib.request, time
-KEY = os.environ['REB_KEY']
+KEY = ''.join(ch for ch in os.environ.get('REB_KEY', '') if ch.isascii() and ch.isalnum())
 def call(path, params, tries=5):
     q = urllib.parse.urlencode({'KEY': KEY, 'Type': 'json', **params})
     req = urllib.request.Request(f'https://www.reb.or.kr/r-one/openapi/{path}?{q}', headers={'User-Agent': 'Mozilla/5.0'})
@@ -10,6 +10,7 @@ def call(path, params, tries=5):
         except Exception:
             time.sleep(1 + i)
     return {}
+print('목록', json.dumps(call('SttsApiTbl.do', {'pIndex': 1, 'pSize': 5}), ensure_ascii=False)[:300], flush=True)
 for n in [45] + list(range(170, 200)):
     tid = f'A_2024_{n:05d}'
     j = call('SttsApiTblData.do', {'STATBL_ID': tid, 'DTACYCLE_CD': 'MM', 'START_WRTTIME': '202501', 'END_WRTTIME': '202501', 'pIndex': 1, 'pSize': 300})
