@@ -13,7 +13,8 @@ def call(path, params):
 tabs = []
 for page in range(1, 20):
     j = call('SttsApiTbl.do', {'pIndex': page, 'pSize': 1000})
-    blk = j.get('SttsApiTbl') or []
+    if page == 1: print('응답', json.dumps(j, ensure_ascii=False)[:800])
+    blk = j.get('SttsApiTbl') or next((v for k, v in j.items() if isinstance(v, list)), [])
     rows = [x for b in blk for x in b.get('row', [])]
     if not rows: break
     tabs += rows
