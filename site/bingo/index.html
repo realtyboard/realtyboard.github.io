@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>빙고 번호 추첨</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="빙고 번호 추첨">
+<meta property="og:description" content="지금까지 나온 번호를 실시간으로 확인하세요">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0a0d);--ink:light-dark(#2a0a10,#fdeeee);--red:light-dark(#b5122b,#8a0d20);--cell:light-dark(#f6e9ea,#36161b);--dim:light-dark(#7a5a5f,#c9a3a8);--gold:#ffd34d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,.num{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:700 17px/1.2 "Noto Sans KR",system-ui,sans-serif;min-height:48px;padding:10px 20px;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff;padding:24px 16px 28px;text-align:center}
+h1{font-size:32px}
+#status{margin:6px 0 18px;min-height:1.55em}
+#ball{width:min(56vw,230px);aspect-ratio:1;margin:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#fff3b8,var(--gold) 45%,#e59a12);box-shadow:0 14px 0 -4px #0003}
+#ball div{width:64%;aspect-ratio:1;border-radius:50%;background:#fff;color:#2a0a10;display:grid;place-items:center;font-size:clamp(68px,20vw,92px)}
+#ball.pop{animation:pop .45s ease-out}
+#ball.spin{animation:shake .28s linear infinite}#ball.spin .num{color:#b9979c}#ball.hold .num{color:#b5122b}
+@keyframes shake{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) scale(1.03)}}
+@keyframes pop{0%{transform:scale(.6) rotate(-25deg)}70%{transform:scale(1.07)}100%{transform:none}}
+#host{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#draw{background:var(--gold);color:#2a0a10;font-size:20px;min-height:58px;flex:1 1 100%;max-width:340px}
+.sub{background:#fff2;color:#fff;box-shadow:inset 0 0 0 1.5px #fff9}
+#share{flex:1 1 100%;max-width:340px}
+.row{flex-basis:100%;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#ask{margin:16px auto 0;max-width:400px;background:#fff;color:#2a0a10;border-radius:14px;padding:16px}
+#ask p{margin:0 0 12px}
+#yes{background:#b5122b;color:#fff}#no{background:#f0dfe1;color:#2a0a10}
+</style>
+<header>
+<h1>빙고 번호 추첨</h1>
+<p id="status" role="status">불러오는 중입니다</p>
+<div id="ball"><div class="num" id="now">–</div></div>
+<div id="host" hidden>
+<button id="share" class="sub">참가자 링크 복사</button>
+<button id="draw">번호 뽑기</button>
+<div class="row"><button id="undo" class="sub">마지막 번호 취소</button><button id="reset" class="sub">초기화</button></div>
+</div>
+<div id="ask" role="alertdialog" aria-labelledby="q" hidden><p id="q"></p><div class="row"><button id="yes">확인</button><button id="no">취소</button></div></div>
+</header>
+<style>
+main{max-width:900px;margin:auto;padding:26px 16px 48px}
+h2{font-size:24px;margin-bottom:12px}
+#board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-bottom:32px}
+@media(min-width:640px){#board{grid-template-columns:repeat(15,minmax(0,1fr))}}
+#board div{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--cell);color:var(--dim);font-size:15px}
+#board .on{background:#c4162f;color:#fff;font-weight:700}
+#board .last{background:var(--gold);color:#2a0a10}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}.top h2{margin:0}
+#copy{background:var(--cell);color:var(--ink);font-size:15px;min-height:44px}
+#list{font-size:20px;font-weight:700;margin:0;overflow-wrap:anywhere}
+#manual{width:100%;margin-top:10px;font:16px/1.5 inherit;padding:10px}
+</style>
+<main>
+<h2>번호판</h2><div id="board"></div>
+<div class="top"><h2>나온 순서</h2><button id="copy" disabled>번호 복사</button></div>
+<p id="list">아직 나온 번호가 없습니다</p>
+<textarea id="manual" rows="4" readonly hidden aria-label="복사할 번호"></textarea>
+</main>
+<script src="mqtt.min.js"></script>
+<script>
+{
+// 진행자 기기에만 서명 키가 있어, 링크만 가진 사람은 번호를 바꿀 수 없습니다.
+const $=i=>document.getElementById(i),MAX=75,KEY='bingo-host-v1';
+const RELAYS=window.BINGO_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const EC={name:'ECDSA',namedCurve:'P-256'},SG={name:'ECDSA',hash:'SHA-256'};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const un64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let view=null,spin=false,nums=[],round=1,seq=0,owner=false,room='',priv,pub,topic,clients=[],packet='',busy=false,act=null,seen=false,saved=null,stuck='';
+$('board').innerHTML=Array.from({length:MAX},(_,i)=>`<div id="n${i+1}">${i+1}</div>`).join('');
+const valid=a=>Array.isArray(a)&&a.length<=MAX&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=1&&n<=MAX);
+const online=()=>clients.some(c=>c.connected);
+const wait=ms=>new Promise(k=>setTimeout(k,ms));
+// 새 번호가 하나 늘었을 때만 두구두구 연출, 나머지는 바로 반영
+function render(){
+  const add=view&&nums.length===view.nums.length+1&&round===view.round&&view.nums.every((n,i)=>n===nums[i]);
+  if(!spin){if(add)roll();else view={nums,round}}
+  paint();
+}
+async function roll(){
+  spin=true;const b=$('ball');b.classList.remove('pop');b.classList.add('spin');
+  let prev=0;
+  for(let d=55;d<330;d*=1.13){let n;do n=1+Math.floor(Math.random()*MAX);while(n===prev);prev=n;$('now').textContent=n;await wait(d)}
+  b.classList.remove('spin');b.classList.add('hold');$('now').textContent='?';await wait(900);
+  b.classList.remove('hold');spin=false;view={nums,round};paint();
+  if(nums.length){void b.offsetWidth;b.classList.add('pop')}
+}
+function paint(){
+  const {nums:v,round:g}=view,last=v[v.length-1],on=new Set(v);
+  for(let i=1;i<=MAX;i++)$('n'+i).className=!spin&&i===last?'on last':on.has(i)?'on':'';
+  if(!spin)$('now').textContent=last||'–';
+  $('list').textContent=v.length?v.join(', '):'아직 나온 번호가 없습니다';
+  const game=spin?'두구두구, 추첨 중입니다':v.length===MAX?`${g}번째 게임, 모든 번호가 나왔습니다`:v.length?`${g}번째 게임, ${v.length}개 나옴, ${MAX-v.length}개 남음`:`${g}번째 게임, 추첨 시작 전입니다`;
+  const t=stuck||(!online()?(seen||owner?game+' (연결 중)':'연결 중입니다'):seen||owner?game:'진행자를 기다리는 중입니다');
+  if($('status').textContent!==t)$('status').textContent=t;
+  const off=busy||spin;
+  $('host').hidden=!owner;
+  $('draw').disabled=off||v.length===MAX;
+  $('undo').disabled=$('reset').disabled=off||!v.length;
+  $('copy').disabled=off||!v.length;
+}
+const send=c=>{if(owner&&packet&&c.connected)c.publish(topic,packet,{retain:true,qos:1})};
+async function commit(next,r){
+  if(busy||spin)return;busy=true;
+  nums=next;round=r;seq=Math.max(seq+1,Date.now());render();
+  try{
+    const body=JSON.stringify({nums,round,seq});
+    const sig=await crypto.subtle.sign(SG,priv,new TextEncoder().encode(topic+body));
+    packet=JSON.stringify({body,sig:b64(sig)});
+    saved={...saved,nums,round,seq};
+    try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+    clients.forEach(send);
+  }finally{busy=false;render()}
+}
+async function receive(raw){
+  if(owner)return;
+  try{
+    const m=JSON.parse(raw);
+    if(!await crypto.subtle.verify(SG,pub,un64(m.sig),new TextEncoder().encode(topic+m.body)))return;
+    const d=JSON.parse(m.body);
+    if(!(d.seq>seq)||!valid(d.nums)||!Number.isInteger(d.round))return;
+    if(!seen)view=null;seq=d.seq;nums=d.nums;round=d.round;seen=true;render();
+  }catch(e){}
+}
+function pick(){
+  const s=new Set(nums),left=[];for(let i=1;i<=MAX;i++)if(!s.has(i))left.push(i);
+  if(!left.length)return;
+  const a=new Uint32Array(1),lim=Math.floor(4294967296/left.length)*left.length;
+  do crypto.getRandomValues(a);while(a[0]>=lim);
+  commit([...nums,left[a[0]%left.length]],round);
+}
+async function copy(t,b,label){
+  try{await navigator.clipboard.writeText(t);$('manual').hidden=true;b.textContent='복사했습니다';setTimeout(()=>b.textContent=label,1500)}
+  catch(e){const m=$('manual');m.value=t;m.hidden=false;m.focus();m.select()}
+}
+function ask(t,f){$('q').textContent=t;act=f;$('ask').hidden=false;$('no').focus()}
+const close=()=>{$('ask').hidden=true;act=null};
+$('draw').onclick=()=>{close();pick()};
+$('undo').onclick=()=>ask(`마지막 번호 ${nums[nums.length-1]}번을 취소할까요?`,()=>commit(nums.slice(0,-1),round));
+$('reset').onclick=()=>ask('나온 번호를 모두 지우고 새 게임을 시작할까요?',()=>commit([],round+1));
+$('yes').onclick=()=>{const f=act;close();f&&f()};
+$('no').onclick=close;
+$('share').onclick=()=>copy(location.href.split('#')[0]+'#'+room,$('share'),'참가자 링크 복사');
+$('copy').onclick=()=>copy(`[빙고] 이번 번호: ${nums[nums.length-1]}\n지금까지 ${nums.length}개: ${nums.join(', ')}`,$('copy'),'번호 복사');
+addEventListener('hashchange',()=>location.reload());
+(async()=>{
+  try{
+    try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+    room=location.hash.slice(1);
+    if(!room||(saved&&saved.room===room)){
+      owner=true;
+      if(!saved){
+        const k=await crypto.subtle.generateKey(EC,true,['sign','verify']);
+        saved={room:b64(await crypto.subtle.exportKey('raw',k.publicKey)),jwk:await crypto.subtle.exportKey('jwk',k.privateKey),nums:[],round:1,seq:0};
+        localStorage.setItem(KEY,JSON.stringify(saved));
+      }
+      room=saved.room;
+      priv=await crypto.subtle.importKey('jwk',saved.jwk,EC,false,['sign']);
+      if(valid(saved.nums))nums=saved.nums;round=saved.round||1;seq=saved.seq||0;
+    }else pub=await crypto.subtle.importKey('raw',un64(room),EC,false,['verify']);
+    topic='kr-bingo75/'+b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(room)));
+  }catch(e){
+    stuck=owner?'이 브라우저에서는 진행할 수 없습니다. 크롬이나 사파리로 열어주세요':'링크가 올바르지 않습니다. 다시 받아주세요';
+    owner=false;render();return;
+  }
+  view=null;render();
+  for(const u of RELAYS){
+    const c=mqtt.connect(u,{reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
+    clients.push(c);
+    c.on('connect',()=>{owner?send(c):c.subscribe(topic,{qos:1});render()});
+    c.on('close',render);c.on('error',()=>{});
+    c.on('message',(t,m)=>receive(m.toString()));
+  }
+  if(owner){await commit(nums,round);setInterval(()=>clients.forEach(send),15000)}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)clients.forEach(c=>{if(!c.connected)c.reconnect()})});
+})();
+}
+</script></body></html>
