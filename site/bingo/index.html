@@ -36,11 +36,29 @@ h1{font-size:32px}
 #ask{margin:16px auto 0;max-width:400px;background:#fff;color:#2a0a10;border-radius:14px;padding:16px}
 #ask p{margin:0 0 12px}
 #yes{background:#b5122b;color:#fff}#no{background:#f0dfe1;color:#2a0a10}
+#calls{margin:24px auto 0;max-width:400px;background:#fff;color:#2a0a10;border-radius:14px;padding:14px 16px;text-align:left}
+#calls h2{font-size:22px}#calls ol{list-style:none;margin:0;padding:0}
+#calls li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ecd9dc}
+#calls li span{flex:1;overflow-wrap:anywhere}#calls small{display:block;font-size:14px;color:#7a5a5f}
+#calls .void b{text-decoration:line-through;color:#7a5a5f}
+#calls button{min-height:44px;padding:8px 14px;font-size:15px;background:#f0dfe1;color:#2a0a10}
+#me{margin-top:26px}#bingo{background:var(--gold);color:#2a0a10;font-size:24px;min-height:62px;width:100%;max-width:340px}
+#mine{margin:12px 0 0;font-weight:700}#mine:empty{display:none}
+#form{max-width:400px;margin:auto;background:#fff;color:#2a0a10;border-radius:14px;padding:16px}
+#form label{display:block;font-weight:700;text-align:left}
+#name{display:block;width:100%;min-height:48px;margin:8px 0 12px;padding:8px 12px;font:16px/1.4 inherit;font-family:inherit;color:#2a0a10;background:#fff;border:1.5px solid #b98f95;border-radius:10px}
+#go{background:#b5122b;color:#fff}#back{background:#f0dfe1;color:#2a0a10}
 </style>
 <header>
 <h1>빙고 번호 추첨</h1>
 <p id="status" role="status">불러오는 중입니다</p>
 <div id="ball"><div class="num" id="now">–</div></div>
+<div id="me" hidden>
+<button id="bingo">빙고!</button>
+<form id="form" hidden><label for="name">이름</label><input id="name" maxlength="12" autocomplete="name" enterkeyhint="send" required><div class="row"><button id="go">진행자에게 알리기</button><button id="back" type="button">취소</button></div></form>
+<p id="mine" role="status"></p>
+</div>
+<div id="calls" role="status" hidden><h2 id="callh"></h2><ol id="calll"></ol></div>
 <div id="host" hidden>
 <button id="share" class="sub">참가자 링크 복사</button>
 <button id="draw">번호 뽑기</button>
@@ -76,7 +94,7 @@ const RELAYS=window.BINGO_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broke
 const EC={name:'ECDSA',namedCurve:'P-256'},SG={name:'ECDSA',hash:'SHA-256'};
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 const un64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-let view=null,spin=false,nums=[],round=1,seq=0,owner=false,room='',priv,pub,topic,clients=[],packet='',busy=false,act=null,seen=false,saved=null,stuck='';
+let calls=[],okd=[],voided=[],aes,claim=null,view=null,spin=false,nums=[],round=1,seq=0,owner=false,room='',priv,pub,topic,clients=[],packet='',busy=false,act=null,seen=false,saved=null,stuck='';
 $('board').innerHTML=Array.from({length:MAX},(_,i)=>`<div id="n${i+1}">${i+1}</div>`).join('');
 const valid=a=>Array.isArray(a)&&a.length<=MAX&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=1&&n<=MAX);
 const online=()=>clients.some(c=>c.connected);
@@ -108,19 +126,65 @@ function paint(){
   $('draw').disabled=off||v.length===MAX;
   $('undo').disabled=$('reset').disabled=off||!v.length;
   $('copy').disabled=off||!v.length;
+  $('me').hidden=owner||!seen||!!stuck;
+  $('bingo').disabled=off||!v.length||!!claim;
+  if(!owner){
+    const i=claim?okd.indexOf(claim.cid):-1;
+    $('mine').textContent=i>=0?`진행자에게 전달됐습니다. ${i+1}번째 빙고입니다`:claim?'진행자에게 보내는 중입니다':note;
+  }
+  paintCalls();
+}
+let note='',drawn='';
+function paintCalls(){
+  const sig=JSON.stringify(calls);
+  $('calls').hidden=!owner||!calls.length;
+  if(!owner||sig===drawn)return;
+  drawn=sig;
+  $('callh').textContent=`빙고 ${calls.filter(c=>!c.void).length}명`;
+  let k=0;
+  $('calll').replaceChildren(...calls.map(c=>{
+    const li=document.createElement('li'),sp=document.createElement('span'),b=document.createElement('b'),sm=document.createElement('small'),bt=document.createElement('button');
+    b.textContent=(c.void?'':`${++k}. `)+c.name;sm.textContent=`${c.n}개 나왔을 때, ${c.at}`+(c.void?', 무효':'');
+    bt.textContent=c.void?'되돌리기':'무효';bt.setAttribute('aria-label',`${c.name} ${bt.textContent}`);
+    bt.onclick=()=>{c.void=!c.void;sync();render()};
+    li.className=c.void?'void':'';sp.append(b,sm);li.append(sp,bt);return li;
+  }));
+}
+// 빙고 신호: 이름은 링크를 가진 사람만 풀 수 있게 암호화해서 보냄
+const keep=()=>{try{localStorage.setItem('bingo-me-v1',JSON.stringify({room,claim,name:$('name').value.trim()}))}catch(e){}};
+async function shout(){
+  if(owner||!claim||okd.includes(claim.cid))return;
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify(claim)));
+  const m=JSON.stringify({iv:b64(iv),d:b64(d)});
+  clients.forEach(c=>{if(c.connected)c.publish(topic+'/b',m,{qos:1})});
+}
+async function heard(raw){
+  try{
+    const m=JSON.parse(raw),c=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(m.iv)},aes,un64(m.d))));
+    if(typeof c.cid!=='string'||c.cid.length>40||typeof c.name!=='string'||!c.name.trim()||c.round!==round||!Number.isInteger(c.n)||c.n<1||c.n>nums.length)return;
+    if(calls.length>=100||calls.some(x=>x.cid===c.cid))return;
+    calls.push({cid:c.cid,name:c.name.trim().slice(0,12),n:c.n,at:new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit',second:'2-digit'}),void:false});
+    try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+    sync();render();
+  }catch(e){}
 }
 const send=c=>{if(owner&&packet&&c.connected)c.publish(topic,packet,{retain:true,qos:1})};
+let line=Promise.resolve();
+const sync=()=>line=line.then(async()=>{
+  seq=Math.max(seq+1,Date.now());
+  const body=JSON.stringify({nums,round,seq,b:calls.filter(c=>!c.void).map(c=>c.cid),x:calls.filter(c=>c.void).map(c=>c.cid)});
+  const sig=await crypto.subtle.sign(SG,priv,new TextEncoder().encode(topic+body));
+  packet=JSON.stringify({body,sig:b64(sig)});
+  saved={...saved,nums,round,seq,calls};
+  try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+  clients.forEach(send);
+}).catch(()=>{});
 async function commit(next,r){
   if(busy||spin)return;busy=true;
-  nums=next;round=r;seq=Math.max(seq+1,Date.now());render();
-  try{
-    const body=JSON.stringify({nums,round,seq});
-    const sig=await crypto.subtle.sign(SG,priv,new TextEncoder().encode(topic+body));
-    packet=JSON.stringify({body,sig:b64(sig)});
-    saved={...saved,nums,round,seq};
-    try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
-    clients.forEach(send);
-  }finally{busy=false;render()}
+  if(r!==round)calls=[];
+  nums=next;round=r;render();
+  await sync();busy=false;render();
 }
 async function receive(raw){
   if(owner)return;
@@ -129,7 +193,13 @@ async function receive(raw){
     if(!await crypto.subtle.verify(SG,pub,un64(m.sig),new TextEncoder().encode(topic+m.body)))return;
     const d=JSON.parse(m.body);
     if(!(d.seq>seq)||!valid(d.nums)||!Number.isInteger(d.round))return;
-    if(!seen)view=null;seq=d.seq;nums=d.nums;round=d.round;seen=true;render();
+    if(!seen)view=null;seq=d.seq;nums=d.nums;round=d.round;seen=true;
+    const ids=a=>Array.isArray(a)?a.filter(i=>typeof i==='string'):[];
+    okd=ids(d.b);voided=ids(d.x);
+    if(claim&&claim.round!==round){claim=null;note='';keep()}
+    else if(claim&&voided.includes(claim.cid)){claim=null;note='진행자가 무효로 처리했습니다. 다시 누를 수 있습니다';keep()}
+    if(claim||!nums.length)$('form').hidden=true,$('bingo').hidden=false;
+    render();
   }catch(e){}
 }
 function pick(){
@@ -148,6 +218,13 @@ const close=()=>{$('ask').hidden=true;act=null};
 $('draw').onclick=()=>{close();pick()};
 $('undo').onclick=()=>ask(`마지막 번호 ${nums[nums.length-1]}번을 취소할까요?`,()=>commit(nums.slice(0,-1),round));
 $('reset').onclick=()=>ask('나온 번호를 모두 지우고 새 게임을 시작할까요?',()=>commit([],round+1));
+$('bingo').onclick=()=>{$('bingo').hidden=true;$('form').hidden=false;$('name').focus()};
+$('back').onclick=()=>{$('form').hidden=true;$('bingo').hidden=false};
+$('form').onsubmit=e=>{
+  e.preventDefault();const name=$('name').value.trim();if(!name||claim||!view.nums.length)return;
+  claim={cid:b64(crypto.getRandomValues(new Uint8Array(12))),name,round:view.round,n:view.nums.length};note='';
+  keep();$('name').blur();$('back').onclick();render();shout();
+};
 $('yes').onclick=()=>{const f=act;close();f&&f()};
 $('no').onclick=close;
 $('share').onclick=()=>copy(location.href.split('#')[0]+'#'+room,$('share'),'참가자 링크 복사');
@@ -166,8 +243,10 @@ addEventListener('hashchange',()=>location.reload());
       }
       room=saved.room;
       priv=await crypto.subtle.importKey('jwk',saved.jwk,EC,false,['sign']);
-      if(valid(saved.nums))nums=saved.nums;round=saved.round||1;seq=saved.seq||0;
+      if(valid(saved.nums))nums=saved.nums;round=saved.round||1;seq=saved.seq||0;if(Array.isArray(saved.calls))calls=saved.calls;
     }else pub=await crypto.subtle.importKey('raw',un64(room),EC,false,['verify']);
+    aes=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bingo-name'+room)),'AES-GCM',false,['encrypt','decrypt']);
+    if(!owner)try{const m=JSON.parse(localStorage.getItem('bingo-me-v1'));if(m){$('name').value=m.name||'';if(m.room===room)claim=m.claim}}catch(e){}
     topic='kr-bingo75/'+b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(room)));
   }catch(e){
     stuck=owner?'이 브라우저에서는 진행할 수 없습니다. 크롬이나 사파리로 열어주세요':'링크가 올바르지 않습니다. 다시 받아주세요';
@@ -177,11 +256,11 @@ addEventListener('hashchange',()=>location.reload());
   for(const u of RELAYS){
     const c=mqtt.connect(u,{reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
     clients.push(c);
-    c.on('connect',()=>{owner?send(c):c.subscribe(topic,{qos:1});render()});
+    c.on('connect',()=>{if(owner){send(c);c.subscribe(topic+'/b',{qos:1})}else{c.subscribe(topic,{qos:1});shout()}render()});
     c.on('close',render);c.on('error',()=>{});
-    c.on('message',(t,m)=>receive(m.toString()));
+    c.on('message',(t,m)=>owner?heard(m.toString()):receive(m.toString()));
   }
-  if(owner){await commit(nums,round);setInterval(()=>clients.forEach(send),15000)}
+  if(owner){await commit(nums,round);setInterval(()=>clients.forEach(send),15000)}else setInterval(shout,3000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)clients.forEach(c=>{if(!c.connected)c.reconnect()})});
 })();
 }
