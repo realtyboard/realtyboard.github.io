@@ -35,7 +35,7 @@ h1{font-size:32px}
 .row{flex-basis:100%;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #ask{margin:16px auto 0;max-width:400px;background:#fff;color:#2a0a10;border-radius:14px;padding:16px}
 #ask p{margin:0 0 12px}
-#yes{background:#b5122b;color:#fff}#no{background:#f0dfe1;color:#2a0a10}
+#yes,#first{background:#b5122b;color:#fff}#no{background:#f0dfe1;color:#2a0a10}
 #calls{margin:24px auto 0;max-width:400px;background:#fff;color:#2a0a10;border-radius:14px;padding:14px 16px;text-align:left}
 #calls h2{font-size:22px}#calls ol{list-style:none;margin:0;padding:0}
 #calls li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ecd9dc}
@@ -64,7 +64,7 @@ h1{font-size:32px}
 <button id="draw">번호 뽑기</button>
 <div class="row"><button id="undo" class="sub">마지막 번호 취소</button><button id="reset" class="sub">초기화</button></div>
 </div>
-<div id="ask" role="alertdialog" aria-labelledby="q" hidden><p id="q"></p><div class="row"><button id="yes">확인</button><button id="no">취소</button></div></div>
+<div id="ask" role="alertdialog" aria-labelledby="q" hidden><p id="q"></p><div class="row"><button id="yes">확인</button><button id="first" hidden>1번째 게임부터</button><button id="no">취소</button></div></div>
 </header>
 <style>
 main{max-width:900px;margin:auto;padding:26px 16px 48px}
@@ -94,7 +94,7 @@ const RELAYS=window.BINGO_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broke
 const EC={name:'ECDSA',namedCurve:'P-256'},SG={name:'ECDSA',hash:'SHA-256'};
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 const un64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-let calls=[],okd=[],voided=[],aes,claim=null,view=null,spin=false,nums=[],round=1,seq=0,owner=false,room='',priv,pub,topic,clients=[],packet='',busy=false,act=null,seen=false,saved=null,stuck='';
+let base=0,calls=[],okd=[],voided=[],aes,claim=null,view=null,spin=false,nums=[],round=1,seq=0,owner=false,room='',priv,pub,topic,clients=[],packet='',busy=false,act=null,seen=false,saved=null,stuck='';
 $('board').innerHTML=Array.from({length:MAX},(_,i)=>`<div id="n${i+1}">${i+1}</div>`).join('');
 const valid=a=>Array.isArray(a)&&a.length<=MAX&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=1&&n<=MAX);
 const online=()=>clients.some(c=>c.connected);
@@ -102,7 +102,7 @@ const wait=ms=>new Promise(k=>setTimeout(k,ms));
 // 새 번호가 하나 늘었을 때만 두구두구 연출, 나머지는 바로 반영
 function render(){
   const add=view&&nums.length===view.nums.length+1&&round===view.round&&view.nums.every((n,i)=>n===nums[i]);
-  if(!spin){if(add)roll();else view={nums,round}}
+  if(!spin){if(add)roll();else view={nums,round,base}}
   paint();
 }
 async function roll(){
@@ -110,11 +110,11 @@ async function roll(){
   let prev=0;
   for(let d=55;d<330;d*=1.13){let n;do n=1+Math.floor(Math.random()*MAX);while(n===prev);prev=n;$('now').textContent=n;await wait(d)}
   b.classList.remove('spin');b.classList.add('hold');$('now').textContent='?';await wait(900);
-  b.classList.remove('hold');spin=false;view={nums,round};paint();
+  b.classList.remove('hold');spin=false;view={nums,round,base};paint();
   if(nums.length){void b.offsetWidth;b.classList.add('pop')}
 }
 function paint(){
-  const {nums:v,round:g}=view,last=v[v.length-1],on=new Set(v);
+  const v=view.nums,g=view.round-view.base,last=v[v.length-1],on=new Set(v);
   for(let i=1;i<=MAX;i++)$('n'+i).className=!spin&&i===last?'on last':on.has(i)?'on':'';
   if(!spin)$('now').textContent=last||'–';
   $('list').textContent=v.length?v.join(', '):'아직 나온 번호가 없습니다';
@@ -124,7 +124,8 @@ function paint(){
   const off=busy||spin;
   $('host').hidden=!owner;
   $('draw').disabled=off||v.length===MAX;
-  $('undo').disabled=$('reset').disabled=off||!v.length;
+  $('undo').disabled=off||!v.length;
+  $('reset').disabled=off||(!v.length&&g===1);
   $('copy').disabled=off||!v.length;
   $('me').hidden=owner||!seen||!!stuck;
   $('bingo').disabled=off||!v.length||!!claim;
@@ -173,10 +174,10 @@ const send=c=>{if(owner&&packet&&c.connected)c.publish(topic,packet,{retain:true
 let line=Promise.resolve();
 const sync=()=>line=line.then(async()=>{
   seq=Math.max(seq+1,Date.now());
-  const body=JSON.stringify({nums,round,seq,b:calls.filter(c=>!c.void).map(c=>c.cid),x:calls.filter(c=>c.void).map(c=>c.cid)});
+  const body=JSON.stringify({nums,round,base,seq,b:calls.filter(c=>!c.void).map(c=>c.cid),x:calls.filter(c=>c.void).map(c=>c.cid)});
   const sig=await crypto.subtle.sign(SG,priv,new TextEncoder().encode(topic+body));
   packet=JSON.stringify({body,sig:b64(sig)});
-  saved={...saved,nums,round,seq,calls};
+  saved={...saved,nums,round,base,seq,calls};
   try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
   clients.forEach(send);
 }).catch(()=>{});
@@ -193,7 +194,7 @@ async function receive(raw){
     if(!await crypto.subtle.verify(SG,pub,un64(m.sig),new TextEncoder().encode(topic+m.body)))return;
     const d=JSON.parse(m.body);
     if(!(d.seq>seq)||!valid(d.nums)||!Number.isInteger(d.round))return;
-    if(!seen)view=null;seq=d.seq;nums=d.nums;round=d.round;seen=true;
+    if(!seen)view=null;seq=d.seq;nums=d.nums;round=d.round;base=Number.isInteger(d.base)&&d.base>=0&&d.base<round?d.base:0;seen=true;
     const ids=a=>Array.isArray(a)?a.filter(i=>typeof i==='string'):[];
     okd=ids(d.b);voided=ids(d.x);
     if(claim&&claim.round!==round){claim=null;note='';keep()}
@@ -213,11 +214,16 @@ async function copy(t,b,label){
   try{await navigator.clipboard.writeText(t);$('manual').hidden=true;b.textContent='복사했습니다';setTimeout(()=>b.textContent=label,1500)}
   catch(e){const m=$('manual');m.value=t;m.hidden=false;m.focus();m.select()}
 }
-function ask(t,f){$('q').textContent=t;act=f;$('ask').hidden=false;$('no').focus()}
-const close=()=>{$('ask').hidden=true;act=null};
+function ask(t,f){$('q').textContent=t;act=f;$('first').hidden=true;$('yes').textContent='확인';$('ask').hidden=false;$('no').focus()}
+const close=()=>{$('ask').hidden=$('first').hidden=true;act=null};
+const fresh=b=>{base=b;commit([],round+1)};
 $('draw').onclick=()=>{close();pick()};
 $('undo').onclick=()=>ask(`마지막 번호 ${nums[nums.length-1]}번을 취소할까요?`,()=>commit(nums.slice(0,-1),round));
-$('reset').onclick=()=>ask('나온 번호를 모두 지우고 새 게임을 시작할까요?',()=>commit([],round+1));
+$('reset').onclick=()=>{
+  ask(nums.length?'나온 번호를 모두 지우고 새 게임을 시작할까요?':'판 수를 1번째 게임으로 되돌릴까요?',()=>fresh(nums.length?base:round));
+  $('first').hidden=!nums.length||round-base===1;$('yes').textContent=nums.length?`${round-base+1}번째 게임 시작`:'확인';
+};
+$('first').onclick=()=>{close();fresh(round)};
 $('bingo').onclick=()=>{$('bingo').hidden=true;$('form').hidden=false;$('name').focus()};
 $('back').onclick=()=>{$('form').hidden=true;$('bingo').hidden=false};
 $('form').onsubmit=e=>{
@@ -243,7 +249,7 @@ addEventListener('hashchange',()=>location.reload());
       }
       room=saved.room;
       priv=await crypto.subtle.importKey('jwk',saved.jwk,EC,false,['sign']);
-      if(valid(saved.nums))nums=saved.nums;round=saved.round||1;seq=saved.seq||0;if(Array.isArray(saved.calls))calls=saved.calls;
+      if(valid(saved.nums))nums=saved.nums;round=saved.round||1;base=saved.base||0;seq=saved.seq||0;if(Array.isArray(saved.calls))calls=saved.calls;
     }else pub=await crypto.subtle.importKey('raw',un64(room),EC,false,['verify']);
     aes=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bingo-name'+room)),'AES-GCM',false,['encrypt','decrypt']);
     if(!owner)try{const m=JSON.parse(localStorage.getItem('bingo-me-v1'));if(m){$('name').value=m.name||'';if(m.room===room)claim=m.claim}}catch(e){}
